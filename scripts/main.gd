@@ -11,7 +11,9 @@ func _ready() -> void:
 	Events.request_travel.connect(_on_travel)
 	var args := OS.get_cmdline_user_args()
 	_debug_args(args)
-	if "--autostart" in args:
+	if "--smoke" in args and ResourceLoader.exists("res://tools/test/smoke.gd"):
+		add_child(load("res://tools/test/smoke.gd").new())
+	if "--autostart" in args or "--smoke" in args:
 		var pl := Game.planet_id
 		Game.new_game(1234)
 		Game.planet_id = pl

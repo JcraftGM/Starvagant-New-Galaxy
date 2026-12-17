@@ -40,12 +40,12 @@
  "biomes": {
   "barrens": {
    "ground": [
-    "#4a405a",
-    "#5a4a6a",
-    "#3a3048"
+    "#3e3650",
+    "#4a3e5c",
+    "#332a42"
    ],
-   "spacing": 5.0,
-   "fill": 0.7,
+   "spacing": 4.2,
+   "fill": 0.82,
    "decor": [
     [
      "storm_grass",
@@ -94,8 +94,8 @@
     "#4a3058",
     "#2a2038"
    ],
-   "spacing": 4.0,
-   "fill": 0.85,
+   "spacing": 3.5,
+   "fill": 0.95,
    "dark": 0.45,
    "decor": [
     [
@@ -140,8 +140,8 @@
     "#4a4060",
     "#6a6080"
    ],
-   "spacing": 5.0,
-   "fill": 0.75,
+   "spacing": 4.2,
+   "fill": 0.87,
    "decor": [
     [
      "storm_grass",
@@ -185,8 +185,8 @@
     "#5a4a6a",
     "#7a6a8a"
    ],
-   "spacing": 5.0,
-   "fill": 0.75,
+   "spacing": 4.2,
+   "fill": 0.87,
    "decor": [
     [
      "pebble",

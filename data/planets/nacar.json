@@ -11,8 +11,8 @@
  "landing_biome": "snowfield",
  "water_color": "#9ad8f0",
  "water_deep": "#5a9ac8",
- "fog_color": "#a8d0e0",
- "ambient": "#6a8aa0",
+ "fog_color": "#8ab0c4",
+ "ambient": "#4a6a80",
  "sky_tint": "#b0e0f0",
  "shore_color": "#d8eef8",
  "rock_color": "#8a9aa8",
@@ -42,12 +42,12 @@
  "biomes": {
   "snowfield": {
    "ground": [
-    "#dceef8",
-    "#c8e0f0",
-    "#e8f4fc"
+    "#b8d0e0",
+    "#a8c4d8",
+    "#c4dae8"
    ],
-   "spacing": 5.0,
-   "fill": 0.7,
+   "spacing": 4.3,
+   "fill": 0.7999999999999999,
    "decor": [
     [
      "ice_grass",
@@ -92,12 +92,12 @@
   },
   "frostwood": {
    "ground": [
-    "#b8d8e8",
-    "#a8c8e0",
-    "#c8e4f0"
+    "#98b8cc",
+    "#88accc",
+    "#a8c4d8"
    ],
-   "spacing": 4.0,
-   "fill": 0.85,
+   "spacing": 3.5,
+   "fill": 0.95,
    "decor": [
     [
      "ice_grass",
@@ -136,12 +136,12 @@
   },
   "reef": {
    "ground": [
-    "#8ac8e0",
-    "#7ab8d8",
-    "#9ad8f0"
+    "#6aa8c4",
+    "#5a98bc",
+    "#7ab4cc"
    ],
-   "spacing": 4.5,
-   "fill": 0.8,
+   "spacing": 3.8,
+   "fill": 0.9,
    "dark": 0.1,
    "decor": [
     [
@@ -171,12 +171,12 @@
   },
   "spires": {
    "ground": [
-    "#9aa8b8",
-    "#b0c0d0",
-    "#8a98a8"
+    "#7a8898",
+    "#90a0b0",
+    "#6a7888"
    ],
-   "spacing": 5.0,
-   "fill": 0.75,
+   "spacing": 4.3,
+   "fill": 0.85,
    "decor": [
     [
      "pebble",

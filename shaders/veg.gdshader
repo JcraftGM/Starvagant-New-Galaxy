@@ -43,7 +43,8 @@ void fragment() {
 			vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 			float above = wp.y - player_world_pos.y;
 			float closer = (-pv.z) - (-VERTEX.z);
-			fade = min(fade, 1.0 - smoothstep(4.0, 7.0, above) * smoothstep(2.0, 8.0, closer));
+			float band = max(1.0 - smoothstep(canopy_fade * 2.2, canopy_fade * 3.6, d), smoothstep(14.0, 24.0, closer));
+			fade = min(fade, 1.0 - smoothstep(4.0, 7.0, above) * smoothstep(2.0, 8.0, closer) * band);
 		}
 		if (fade < 0.999) {
 			int x = int(FRAGCOORD.x) % 4;
