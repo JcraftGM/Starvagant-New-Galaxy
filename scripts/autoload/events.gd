@@ -18,3 +18,5 @@ signal planet_ready(planet_id: String)
 signal request_travel(planet_id: String)
 signal open_station(building: Node)
 signal companions_changed
+signal window_opened(kind: String)
+signal tutorial_event(kind: String)

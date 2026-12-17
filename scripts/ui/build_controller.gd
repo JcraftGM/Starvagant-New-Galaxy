@@ -12,6 +12,7 @@ var rot := 0.0
 var pos := Vector3.ZERO
 var reason := ""
 var hint: Label
+var hint_panel: PanelContainer
 
 func _ready() -> void:
 	mat_ok = _mat(Color(0.4, 1.0, 0.6, 0.45))
@@ -41,18 +42,35 @@ func start(p_id: String) -> void:
 	tm.outer_radius = r + 0.1
 	ring.mesh = tm
 	Game.world.add_child(ring)
-	hint = UiTheme.label("", 18, UiTheme.TEXT)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	hint.position.y = -140
-	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	get_parent().root.add_child(hint)
+	hint_panel = PanelContainer.new()
+	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_parent().root.add_child(hint_panel)
+	get_parent().place(hint_panel, Control.PRESET_CENTER_BOTTOM, 112)
+	var hv := VBoxContainer.new()
+	hint_panel.add_child(hv)
+	var th := HBoxContainer.new()
+	th.alignment = BoxContainer.ALIGNMENT_CENTER
+	hv.add_child(th)
+	th.add_child(UiTheme.tex_rect(UiTheme.icon("bld_" + id), 40))
+	th.add_child(UiTheme.title(tr("bld_" + id), 20))
+	hint = UiTheme.label("", 15, UiTheme.GOLD)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hv.add_child(hint)
+	var keys := HBoxContainer.new()
+	keys.alignment = BoxContainer.ALIGNMENT_CENTER
+	keys.add_theme_constant_override("separation", 16)
+	hv.add_child(keys)
+	keys.add_child(UiTheme.key_hint(tr("key_lmb"), tr("hint_k_place"), 13, UiTheme.DIM))
+	keys.add_child(UiTheme.key_hint("Q+R", tr("hint_k_rotate"), 13, UiTheme.DIM))
+	keys.add_child(UiTheme.key_hint("Shift", tr("hint_k_repeat"), 13, UiTheme.DIM))
+	keys.add_child(UiTheme.key_hint(tr("key_rmb"), tr("hint_k_cancel"), 13, UiTheme.DIM))
 	Game.world.camera_rig.locked_rotation = true
 
 func cancel() -> void:
 	if ghost:
 		ghost.queue_free()
 		ring.queue_free()
-		hint.queue_free()
+		hint_panel.queue_free()
 	ghost = null
 	active = false
 	if Game.world:
@@ -76,7 +94,8 @@ func _process(_delta: float) -> void:
 	for s in ghost.mesh.get_surface_count():
 		ghost.set_surface_override_material(s, m)
 	ring.material_override = m
-	hint.text = tr("bld_" + id) + "  —  " + (tr("hint_place") if reason == "" else tr(reason))
+	hint.text = "" if reason == "" else tr(reason)
+	hint.visible = reason != ""
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not active:

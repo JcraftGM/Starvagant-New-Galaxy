@@ -8,9 +8,18 @@ static var _cache := {}
 
 func build() -> void:
 	title_label.text = tr("ui_map") + " — " + tr("planet_" + Game.planet_id)
-	custom_minimum_size = Vector2(720, 760)
+	glyph_name = "map"
+	custom_minimum_size = Vector2(700, 780)
+	var leg := HBoxContainer.new()
+	leg.add_theme_constant_override("separation", 18)
+	body.add_child(leg)
+	for e in [[UiTheme.PINK, "ui_map_you"], [UiTheme.CYAN, "ui_map_colony"], [UiTheme.GOLD, "ui_map_parts"], [UiTheme.DIM, "ui_map_found"]]:
+		var h := HBoxContainer.new()
+		h.add_child(UiTheme.swatch(e[0], 12))
+		h.add_child(UiTheme.label(tr(e[1]), 14, UiTheme.DIM))
+		leg.add_child(h)
 	tex_rect = TextureRect.new()
-	tex_rect.custom_minimum_size = Vector2(680, 680)
+	tex_rect.custom_minimum_size = Vector2(640, 640)
 	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	body.add_child(tex_rect)

@@ -21,7 +21,7 @@ def load(name):
 
 
 S = {}
-for mod in ["s_ui", "s_content", "s_story", "s_robots"]:
+for mod in ["s_ui", "s_ui2", "s_content", "s_story", "s_robots"]:
     part = load(mod)
     dup = set(S) & set(part)
     if dup:

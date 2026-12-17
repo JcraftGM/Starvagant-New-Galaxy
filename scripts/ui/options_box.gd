@@ -2,6 +2,7 @@ extends VBoxContainer
 ## Opciones: idioma, volúmenes, densidad de vegetación, oclusión ambiental, pantalla completa.
 
 func _ready() -> void:
+	add_theme_constant_override("separation", 4)
 	var lang := OptionButton.new()
 	for i in Loc.LANGS.size():
 		lang.add_item(Loc.LANG_NAMES[Loc.LANGS[i]], i)
@@ -43,11 +44,16 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 		Loc.set_setting("video", "fullscreen", on))
 	_row(tr("opt_fullscreen"), fs)
+	var tut := CheckBox.new()
+	tut.button_pressed = Loc.get_setting("general", "tutorial", true)
+	tut.toggled.connect(func(on): Loc.set_setting("general", "tutorial", on))
+	_row(tr("opt_tutorial"), tut)
 
 func _row(text: String, ctrl: Control) -> void:
 	var h := HBoxContainer.new()
+	h.custom_minimum_size = Vector2(0, 36)
 	var l := UiTheme.label(text, 16)
-	l.custom_minimum_size = Vector2(220, 0)
+	l.custom_minimum_size = Vector2(230, 0)
 	h.add_child(l)
 	h.add_child(ctrl)
 	add_child(h)

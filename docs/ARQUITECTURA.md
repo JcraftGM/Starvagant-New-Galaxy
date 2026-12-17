@@ -17,7 +17,11 @@
 - `companion.gd`: los 8 robots (tareas, ánimo, frases). `vehicle.gd`: rover. `creature.gd`: plumbos y chispas.
 
 ## Interfaz
-`scripts/ui/`: HUD, ventanas (construir, inventario, diario, robots, mapa, pausa, opciones) y panel de estación (recetas, dique seco, nodo, transmisor). Tema y fuentes en `ui_theme.gd` (Exo 2 + Noto Sans SC/JP/KR).
+- `scripts/ui/ui_theme.gd`: tema global (Exo 2 + Noto CJK), variaciones `PrimaryButton`, `TabButton`, `FlatButton`, `Card`, `Slot`, `SoftPanel`, `TutorialPanel`, y piezas reutilizables (teclas, chips de coste, iconos).
+- Texturas 9-slice en `assets/ui/skin` (`tools/icons/ui_skin.py`), glifos en `assets/ui/glyphs` (`tools/icons/ui_glyphs.py`) e iconos 3D en `assets/icons`: `tools/blender/build_items.py` modela los 30 objetos y `tools/icons/render_icons.gd` fotografía objetos, edificios, piezas, naves, robot y rover (`godot --path . -s tools/icons/render_icons.gd`, necesita pantalla o xvfb).
+- `hud.gd`: estado y franja del día, objetivo, recursos, barra de acciones clicable, radar, avisos, diálogos con retrato y ventanas. `tutorial.gd`: 11 pasos guiados y consejos de contexto (banderas `tut_*` y `tip_*` en la partida). `help_panel.gd`: ayuda F1.
+- Ventanas (`WindowBase`): construir, inventario, diario, robots, mapa, estación, pausa y ayuda.
+- Capturas de la interfaz: `godot --path . -- --lang=es --uishots=/tmp/ui/a`.
 
 ## Recursos y herramientas
 - Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).

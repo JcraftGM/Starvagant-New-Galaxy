@@ -42,7 +42,7 @@ func _setup_input() -> void:
 		"interact": [KEY_E], "sprint": [KEY_SHIFT], "rotate_left": [KEY_Q], "rotate_right": [KEY_R],
 		"build": [KEY_B], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "quests": [KEY_J],
 		"pulse": [KEY_SPACE], "scan": [KEY_F], "vehicle": [KEY_V], "pause": [KEY_ESCAPE],
-		"companions": [KEY_C], "cancel": [KEY_X],
+		"companions": [KEY_C], "cancel": [KEY_X], "help": [KEY_F1, KEY_H],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):

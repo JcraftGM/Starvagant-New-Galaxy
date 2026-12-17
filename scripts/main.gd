@@ -13,7 +13,12 @@ func _ready() -> void:
 	_debug_args(args)
 	if "--smoke" in args and ResourceLoader.exists("res://tools/test/smoke.gd"):
 		add_child(load("res://tools/test/smoke.gd").new())
-	if "--autostart" in args or "--smoke" in args:
+	var auto := "--autostart" in args or "--smoke" in args
+	for a in args:
+		if a.begins_with("--uishots=") and ResourceLoader.exists("res://tools/test/ui_shots.gd"):
+			add_child(load("res://tools/test/ui_shots.gd").new())
+			auto = true
+	if auto:
 		var pl := Game.planet_id
 		Game.new_game(1234)
 		Game.planet_id = pl
