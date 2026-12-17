@@ -1,0 +1,20 @@
+extends Node
+## Bus de señales global.
+
+signal inventory_changed
+signal item_gained(id: String, amount: int, world_pos: Vector3)
+signal toast(text: String, color: Color)
+signal say(speaker: String, text: String)
+signal phase_changed(phase: String)
+signal hour_changed(hour: int)
+signal day_changed(day: int)
+signal unlocked(flag: String)
+signal part_found(part: String)
+signal building_placed(id: String, node: Node)
+signal quest_updated
+signal energy_changed(value: float, max_value: float)
+signal power_changed(produced: float, consumed: float, stored: float, capacity: float)
+signal planet_ready(planet_id: String)
+signal request_travel(planet_id: String)
+signal open_station(building: Node)
+signal companions_changed

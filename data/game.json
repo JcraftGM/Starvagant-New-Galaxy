@@ -1,0 +1,16 @@
+{
+  "protagonist_name": "RIKO",
+  "ai_name": "SOLA",
+  "ship_name": "Errante",
+  "hour_seconds": 40.0,
+  "day_hours": 23.0,
+  "phases": [
+    {"id": "blue",  "start": 0.0,  "end": 7.0},
+    {"id": "mixed", "start": 7.0,  "end": 10.0},
+    {"id": "pink",  "start": 10.0, "end": 17.0},
+    {"id": "night", "start": 17.0, "end": 23.0}
+  ],
+  "start_hour": 1.0,
+  "robot_battery": 100.0,
+  "max_companions": 8
+}

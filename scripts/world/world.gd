@@ -1,0 +1,640 @@
+extends Node3D
+## Mundo de un planeta: generación por chunks en hilos, consultas de altura y colisión,
+## cosas interactivas, especiales globales (piezas, núcleos, ecos), colonia y criaturas.
+
+const LOAD_RADIUS := 2
+const UNLOAD_RADIUS := 3
+
+var planet_id: String
+var cfg: Dictionary
+var gen: PlanetGen
+var features: Array = []                 # {id, kind, model, pos: Vector2, clear}
+var chunks := {}                         # Vector2i -> Chunk
+var pending := {}                        # Vector2i -> true (en cola o construyéndose)
+var ready_queue: Array = []
+var mutex := Mutex.new()
+var terrain_mat: ShaderMaterial
+var liquid_mat: ShaderMaterial
+var decor_range := 70.0
+var quality := 1.0
+
+var player: Node3D
+var camera_rig: Node3D
+var day_cycle: Node
+var colony: Node
+var creatures: Node
+var hud: CanvasLayer
+var vehicle: Node3D = null
+var _boot_done := false
+var _creature_nodes := {}                # Vector2i -> Array[Node]
+
+signal world_ready
+
+func _ready() -> void:
+	Game.world = self
+	planet_id = Game.planet_id
+	cfg = Data.planet(planet_id)
+	quality = float(Loc.get_setting("video", "density", 1.0))
+	Clock.day_mult = cfg.get("day_mult", 1.0)
+	gen = PlanetGen.new(cfg, Game.seed_value)
+	var ps := Game.planet_state()
+	if ps.landing == null:
+		ps.landing = _choose_landing()
+	gen.landing = Vector2(ps.landing[0], ps.landing[1])
+	_make_materials()
+	_compute_features()
+	_preload_models()
+
+	day_cycle = preload("res://scripts/world/day_cycle.gd").new()
+	day_cycle.name = "DayCycle"
+	add_child(day_cycle)
+	day_cycle.setup(cfg)
+
+	colony = preload("res://scripts/entities/colony.gd").new()
+	colony.name = "Colony"
+	add_child(colony)
+
+	creatures = Node3D.new()
+	creatures.name = "Creatures"
+	add_child(creatures)
+
+	player = preload("res://scripts/player/robot.gd").new()
+	player.name = "Player"
+	add_child(player)
+	var start := Vector3(gen.landing.x + 4.0, 0, gen.landing.y + 6.0)
+	if ps.player != null:
+		start = Vector3(ps.player[0], 0, ps.player[1])
+	start.y = gen.height(start.x, start.z)
+	player.global_position = start
+
+	camera_rig = preload("res://scripts/player/camera_rig.gd").new()
+	camera_rig.name = "CameraRig"
+	add_child(camera_rig)
+	camera_rig.target = player
+	camera_rig.snap()
+
+	hud = preload("res://scenes/hud.tscn").instantiate()
+	add_child(hud)
+
+	colony.load_from_state()
+	# Carga síncrona de los chunks cercanos antes de empezar
+	var pc := chunk_of(player.global_position)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var key := pc + Vector2i(dx, dz)
+			_add_chunk(_build_data(key))
+	if not ps.visited:
+		ps.visited = true
+		colony.place_initial()
+	_spawn_companions()
+	Events.companions_changed.connect(_spawn_companions)
+	if Game.has_upgrade("rover"):
+		_spawn_vehicle(colony.find_one("garage"))
+	Game.set_flag("planet_" + planet_id)
+	_boot_done = true
+	Events.planet_ready.emit(planet_id)
+	world_ready.emit()
+
+func _choose_landing() -> Array:
+	# Busca un sitio llano, seco y no demasiado alto cerca del centro
+	var tmp := PlanetGen.new(cfg, Game.seed_value)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tmp.seed_value + 99
+	var best := Vector2.ZERO
+	var best_s := -INF
+	for i in 200:
+		var p := Vector2(rng.randf_range(-120, 120), rng.randf_range(-120, 120))
+		tmp.landing = Vector2(9999, 9999)
+		var h := tmp.height(p.x, p.y)
+		if h < tmp.water + 1.0:
+			continue
+		var s := -absf(h - tmp.water - 3.0) - p.length() * 0.02
+		var dry := 0
+		for k in 12:
+			var q := p + Vector2(cos(k * TAU / 12.0), sin(k * TAU / 12.0)) * 30.0
+			if tmp.height(q.x, q.y) > tmp.water + 0.5:
+				dry += 1
+		s += dry
+		if s > best_s:
+			best_s = s
+			best = p
+	return [best.x, best.y]
+
+func _make_materials() -> void:
+	var noise := NoiseTexture2D.new()
+	noise.width = 256
+	noise.height = 256
+	noise.seamless = true
+	noise.generate_mipmaps = true
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.03
+	fn.fractal_octaves = 3
+	noise.noise = fn
+	terrain_mat = ShaderMaterial.new()
+	terrain_mat.shader = preload("res://shaders/terrain.gdshader")
+	terrain_mat.set_shader_parameter("detail_noise", noise)
+	terrain_mat.set_shader_parameter("liquid_level", gen.water)
+	if cfg.get("liquid", "water") == "lava":
+		terrain_mat.set_shader_parameter("liquid_glow_color", Vector3(1.0, 0.35, 0.08))
+	liquid_mat = ShaderMaterial.new()
+	liquid_mat.shader = preload("res://shaders/water.gdshader")
+	liquid_mat.set_shader_parameter("noise_tex", noise)
+	liquid_mat.set_shader_parameter("shallow", Color(cfg.get("water_color", "#1c5a5a")))
+	liquid_mat.set_shader_parameter("deep", Color(cfg.get("water_deep", "#0a2a33")))
+	match cfg.get("liquid", "water"):
+		"lava":
+			liquid_mat.set_shader_parameter("emission_strength", 2.5)
+			liquid_mat.set_shader_parameter("roughness_v", 0.6)
+			liquid_mat.set_shader_parameter("alpha_v", 1.0)
+			liquid_mat.set_shader_parameter("wave", 0.3)
+		"ice":
+			liquid_mat.set_shader_parameter("roughness_v", 0.25)
+			liquid_mat.set_shader_parameter("alpha_v", 0.95)
+			liquid_mat.set_shader_parameter("wave", 0.0)
+
+func _preload_models() -> void:
+	var names := {}
+	for bn in cfg.get("biomes", {}):
+		var b: Dictionary = cfg.biomes[bn]
+		for d in b.get("decor", []):
+			names[d[0]] = true
+		for t in b.get("things", []):
+			names[t[0]] = true
+	for f in features:
+		names[f.model] = true
+	var mm: Dictionary = cfg.get("model_map", {})
+	for n in names:
+		Models.mesh(mm.get(n, n))
+
+# ------------------------------------------------------------------ especiales globales
+func _compute_features() -> void:
+	features.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = gen.seed_value + 4242
+	var taken: Array = [gen.landing]
+	var rules: Dictionary = cfg.get("part_rules", {})
+	for part in cfg.get("parts", []):
+		var r: Dictionary = rules.get(part, {})
+		var pos: Vector2
+		if r.get("max", 0) == 0:
+			pos = gen.landing + Vector2(9, -7)
+		else:
+			pos = _spot(rng, r.get("min", 80), r.get("max", 200), r.get("biome", ""), r.get("near_water", false), taken, 60.0)
+		taken.append(pos)
+		features.append({"id": "part_" + part, "kind": "part", "model": "part_" + part, "pos": pos, "clear": 7.0, "part": part})
+	var specials: Dictionary = cfg.get("specials", {})
+	for sk in specials:
+		var count: int = specials[sk]
+		for i in count:
+			var pos := _spot(rng, 50, gen.half - 90, "", false, taken, 45.0)
+			taken.append(pos)
+			var model: String = {"robot_core": "robot_core", "echo": "echo_stone", "node_shard": "node_monolith"}.get(sk, sk)
+			var kind: String = {"robot_core": "core", "echo": "echo", "node_shard": "shard"}.get(sk, sk)
+			features.append({"id": "%s_%s_%d" % [planet_id, sk, i], "kind": kind, "model": model, "pos": pos, "clear": 3.5, "index": i})
+
+func _spot(rng: RandomNumberGenerator, mn: float, mx: float, biome: String, water: bool, taken: Array, sep: float) -> Vector2:
+	for attempt in 12:
+		var p := gen.find_spot(rng, mn, mx, biome, water, 120)
+		var ok := true
+		for q in taken:
+			if p.distance_to(q) < sep:
+				ok = false
+				break
+		if ok:
+			return p
+	return gen.find_spot(rng, mn, mx, biome, water, 60)
+
+func features_in_chunk(key: Vector2i) -> Array:
+	var out := []
+	var s := ChunkBuilder.SIZE
+	for f in features:
+		var p: Vector2 = f.pos
+		if int(floor(p.x / s)) == key.x and int(floor(p.y / s)) == key.y:
+			out.append(f)
+	return out
+
+func feature(fid: String) -> Dictionary:
+	for f in features:
+		if f.id == fid:
+			return f
+	return {}
+
+# ------------------------------------------------------------------ streaming de chunks
+func chunk_of(p: Vector3) -> Vector2i:
+	return Vector2i(int(floor(p.x / ChunkBuilder.SIZE)), int(floor(p.z / ChunkBuilder.SIZE)))
+
+func _build_data(key: Vector2i) -> Dictionary:
+	return ChunkBuilder.build(gen, key.x, key.y, features_in_chunk(key), colony.blocked_circles() if colony else [], quality)
+
+# Hilos propios para generar chunks (se cierran limpiamente al salir).
+var _cancel := false
+var _jobs: Array = []
+var _job_sem := Semaphore.new()
+var _workers: Array[Thread] = []
+
+func _start_workers() -> void:
+	var n := clampi(OS.get_processor_count() - 2, 1, 3)
+	for i in n:
+		var t := Thread.new()
+		t.start(_worker_loop, Thread.PRIORITY_LOW)
+		_workers.append(t)
+
+func _worker_loop() -> void:
+	while true:
+		_job_sem.wait()
+		if _cancel:
+			return
+		mutex.lock()
+		var job: Array = _jobs.pop_front() if _jobs.size() > 0 else []
+		mutex.unlock()
+		if job.is_empty():
+			continue
+		var data := ChunkBuilder.build(gen, job[0].x, job[0].y, job[1], job[2], quality)
+		mutex.lock()
+		ready_queue.append(data)
+		mutex.unlock()
+
+func _queue_build(key: Vector2i, feats: Array, blocked: Array) -> void:
+	if _workers.is_empty():
+		_start_workers()
+	pending[key] = true
+	mutex.lock()
+	_jobs.append([key, feats, blocked])
+	mutex.unlock()
+	_job_sem.post()
+
+func _process(delta: float) -> void:
+	if not _boot_done:
+		return
+	_tick_hazards(delta)
+	_tick_audio()
+	var focus: Vector3 = player.global_position if vehicle == null or not player.driving else vehicle.global_position
+	var pc := chunk_of(focus)
+	var lim := int(gen.half / ChunkBuilder.SIZE)
+	for dz in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
+		for dx in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
+			var key := pc + Vector2i(dx, dz)
+			if key.x < -lim or key.y < -lim or key.x >= lim or key.y >= lim:
+				continue
+			if chunks.has(key) or pending.has(key):
+				continue
+			var feats := features_in_chunk(key)
+			var blocked: Array = colony.blocked_circles()
+			_queue_build(key, feats, blocked)
+	# Integra chunks terminados (como mucho 1 por frame para no dar tirones)
+	mutex.lock()
+	var data: Dictionary = ready_queue.pop_front() if ready_queue.size() > 0 else {}
+	mutex.unlock()
+	if not data.is_empty():
+		var key := Vector2i(data.cx, data.cz)
+		pending.erase(key)
+		if not chunks.has(key):
+			_add_chunk(data)
+	# Descarga lejanos
+	for key in chunks.keys():
+		if absi(key.x - pc.x) > UNLOAD_RADIUS or absi(key.y - pc.y) > UNLOAD_RADIUS:
+			_remove_chunk(key)
+
+func _add_chunk(data: Dictionary) -> void:
+	var c := Chunk.new()
+	c.setup(data, self, terrain_mat, liquid_mat, decor_range)
+	add_child(c)
+	var key := Vector2i(data.cx, data.cz)
+	chunks[key] = c
+	_spawn_creatures(key, c)
+
+func _remove_chunk(key: Vector2i) -> void:
+	var c: Chunk = chunks[key]
+	chunks.erase(key)
+	c.queue_free()
+	if _creature_nodes.has(key):
+		for n in _creature_nodes[key]:
+			if is_instance_valid(n):
+				n.queue_free()
+		_creature_nodes.erase(key)
+
+func _spawn_creatures(key: Vector2i, c: Chunk) -> void:
+	var list := []
+	for s in c.spawns:
+		var cr := preload("res://scripts/entities/creature.gd").new()
+		cr.kind = s.type
+		cr.home = s.pos
+		creatures.add_child(cr)
+		cr.global_position = s.pos
+		list.append(cr)
+	_creature_nodes[key] = list
+
+func _exit_tree() -> void:
+	_cancel = true
+	for t in _workers:
+		_job_sem.post()
+	for t in _workers:
+		t.wait_to_finish()
+	_workers.clear()
+	pending.clear()
+
+# ------------------------------------------------------------------ consultas
+func height_at(x: float, z: float) -> float:
+	var key := Vector2i(int(floor(x / ChunkBuilder.SIZE)), int(floor(z / ChunkBuilder.SIZE)))
+	var c: Chunk = chunks.get(key)
+	if c:
+		return c.height_local(x - c.position.x, z - c.position.z)
+	return gen.height(x, z)
+
+func is_liquid_at(x: float, z: float) -> bool:
+	return height_at(x, z) < gen.water - 0.35
+
+## Empuja una posición fuera de los obstáculos cercanos (troncos, rocas, edificios).
+func resolve_collision(pos: Vector3, radius: float) -> Vector3:
+	var p := Vector2(pos.x, pos.z)
+	var key := chunk_of(pos)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var c: Chunk = chunks.get(key + Vector2i(dx, dz))
+			if c == null:
+				continue
+			for col in c.colliders:
+				p = _push(p, col, radius)
+	for col in colony.colliders:
+		p = _push(p, col, radius)
+	# Límites del mundo
+	var lim := gen.half - 12.0
+	p.x = clampf(p.x, -lim, lim)
+	p.y = clampf(p.y, -lim, lim)
+	return Vector3(p.x, pos.y, p.y)
+
+func _push(p: Vector2, col: Vector3, radius: float) -> Vector2:
+	var d := p - Vector2(col.x, col.y)
+	var rr := col.z + radius
+	var l2 := d.length_squared()
+	if l2 < rr * rr and l2 > 0.000001:
+		var l := sqrt(l2)
+		return Vector2(col.x, col.y) + d / l * rr
+	return p
+
+## Cosa interactiva más cercana (prioriza la que está delante).
+func nearest_thing(pos: Vector3, forward: Vector3, max_dist: float) -> Dictionary:
+	var best := {}
+	var best_score := INF
+	var key := chunk_of(pos)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var c: Chunk = chunks.get(key + Vector2i(dx, dz))
+			if c == null:
+				continue
+			for i in c.things.size():
+				var t: Dictionary = c.things[i]
+				if not t.alive or not Kinds.interactive(t.k):
+					continue
+				var d: Vector3 = t.p - pos
+				d.y = 0.0
+				var reach: float = max_dist + Kinds.collide_radius(t.k) * t.s
+				var l := d.length()
+				if l > reach:
+					continue
+				var facing := 1.0
+				if l > 0.01:
+					facing = 1.4 - 0.4 * forward.dot(d / l)
+				var score: float = (l - Kinds.collide_radius(t.k) * t.s) * facing
+				if score < best_score:
+					best_score = score
+					best = {"chunk": c, "index": i, "thing": t}
+	return best
+
+## Cosecha una cosa: aplica el rendimiento según la fase del día y la marca para reaparecer.
+func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = true) -> Dictionary:
+	var c: Chunk = target.chunk
+	var i: int = target.index
+	var t: Dictionary = c.things[i]
+	if not t.alive:
+		return {}
+	var kd := Kinds.get_kind(t.k)
+	var phase := Clock.phase
+	var gained := {}
+	var y: Dictionary = kd.get("yield", {})
+	if kd.has("need") and not phase in kd.need:
+		y = kd.get("alt", {})
+	for id in y:
+		var amount := int(y[id])
+		if kd.get("double", "") == phase:
+			amount *= 2
+		gained[id] = gained.get(id, 0) + amount
+	if kd.has("bonus"):
+		var b: Array = kd.bonus
+		if randf() < b[1]:
+			gained[b[0]] = gained.get(b[0], 0) + int(b[2])
+	if kd.has("loot"):
+		var loot: Array = kd.loot
+		for k2 in 2:
+			var e: Array = loot[randi() % loot.size()]
+			gained[e[0]] = gained.get(e[0], 0) + int(e[1])
+	var result := {"gained": gained, "kind": t.k, "pos": t.p}
+	for id in gained:
+		Game.add_item(id, gained[id], t.p + Vector3.UP * 1.5)
+	# Especiales
+	if t.k == "part":
+		var f := feature(t.id)
+		Game.part_found(f.part)
+		result["part"] = f.part
+	elif t.k == "echo" or (kd.get("lore", "") != "" and by_player):
+		result["lore"] = _lore_for(t)
+	if t.k == "core":
+		Quests.on_event("core", "", 1)
+	var respawn: float = kd.get("respawn", 30.0)
+	Game.planet_state().harvested[t.id] = -1.0 if respawn < 0.0 else Game.abs_hours() + respawn * (0.5 if Clock.phase == "pink" else 1.0)
+	c.set_alive(i, false)
+	Game.stats.harvested = int(Game.stats.get("harvested", 0)) + 1
+	Quests.on_event("harvest", t.k, 1)
+	return result
+
+func _lore_for(t: Dictionary) -> String:
+	if t.k == "echo":
+		var f := feature(t.id)
+		var key := "echo_%s_%d" % [planet_id, int(f.get("index", 0)) + 1]
+		if not key in Game.echoes:
+			Game.echoes.append(key)
+			Quests.on_event("echo", "", 1)
+		return key
+	if t.k == "probe":
+		return "probe_log_%d" % (1 + absi(hash(t.id)) % 6)
+	if t.k == "altar":
+		return "altar_%s" % planet_id
+	return ""
+
+## Oculta cosas y decoración bajo un edificio nuevo.
+func clear_area(center: Vector3, radius: float) -> void:
+	var key := chunk_of(center)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var c: Chunk = chunks.get(key + Vector2i(dx, dz))
+			if c == null:
+				continue
+			c.clear_decor(center, radius + 0.5)
+			for i in c.things.size():
+				var t: Dictionary = c.things[i]
+				if t.alive and not t.has("fid") and Vector2(t.p.x - center.x, t.p.z - center.z).length() < radius + Kinds.collide_radius(t.k) * t.s:
+					Game.planet_state().harvested[t.id] = -1.0
+					c.set_alive(i, false)
+
+## Raycast contra el terreno (marcha a lo largo del rayo).
+func ray_terrain(from: Vector3, dir: Vector3, max_len: float = 400.0) -> Variant:
+	var step := 1.0
+	var prev := from
+	var t := 0.0
+	while t < max_len:
+		t += step
+		var p := from + dir * t
+		var h := height_at(p.x, p.z)
+		if p.y <= h:
+			# refina con bisección
+			var a := prev
+			var b := p
+			for k in 8:
+				var m := (a + b) * 0.5
+				if m.y <= height_at(m.x, m.z):
+					b = m
+				else:
+					a = m
+			return b
+		prev = p
+	return null
+
+func collect_save() -> void:
+	var ps := Game.planet_state()
+	ps.player = [player.global_position.x, player.global_position.z]
+	colony.save_to_state()
+
+
+# ------------------------------------------------------------------ compañeros, vehículo, peligros
+var _companion_nodes := {}
+var _hazard_t := 3.0
+
+func _spawn_companions() -> void:
+	for c in Game.companions:
+		if _companion_nodes.has(c.id) and is_instance_valid(_companion_nodes[c.id]):
+			continue
+		var n := preload("res://scripts/entities/companion.gd").new()
+		n.setup(c)
+		add_child(n)
+		var b: Node = colony.find_one("beacon")
+		var base: Vector3 = b.global_position if b else player.global_position
+		var p := base + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+		p = resolve_collision(p, 0.5)
+		p.y = height_at(p.x, p.z)
+		n.global_position = p
+		_companion_nodes[c.id] = n
+
+func companion_node(cid: String) -> Node:
+	return _companion_nodes.get(cid)
+
+func companion_bonus(b: Node) -> float:
+	var m := 1.0
+	for cid in _companion_nodes:
+		var n: Node = _companion_nodes[cid]
+		if is_instance_valid(n):
+			m += n.bonus_for(b)
+	return m
+
+func on_upgrade(u: String, from_building: Node) -> void:
+	if u == "robot":
+		_create_robot()
+		return
+	Game.apply_upgrade(u)
+	Events.toast.emit(tr("toast_upgrade") + " " + tr("up_" + u), Color(0.6, 1.0, 0.8))
+	Sfx.play("unlock", -3.0)
+	if u == "rover":
+		_spawn_vehicle(from_building)
+	elif u.begins_with("ship_"):
+		Events.say.emit(Data.game.ai_name, tr("say_" + u))
+		var ships := 0
+		for s2 in ["ship_semilla", "ship_grulla", "ship_faro", "ship_vagabundo"]:
+			if Game.has_upgrade(s2):
+				ships += 1
+		if ships >= 4:
+			Game.set_flag("fleet_ready")
+
+func _create_robot() -> void:
+	var taken := []
+	for c in Game.companions:
+		taken.append(c.id)
+	var order := ["brisa", "kobalt", "pixel", "orbita", "musgo", "chatarra", "vigia", "lira"]
+	for rid in order:
+		if not rid in taken:
+			Game.companions.append({"id": rid, "task": "rest", "mood": 70.0, "missions": 0, "perks": []})
+			Events.companions_changed.emit()
+			var info: Dictionary = Data.robots[rid]
+			Events.toast.emit(tr("toast_robot_born") % info.name, Color(info.color))
+			Sfx.play("robot_voice_%d" % info.voice, 0.0)
+			Events.say.emit(info.name, tr("rob_%s_hello" % rid))
+			Quests.on_event("robot", rid, 1)
+			return
+	Game.add_item("robot_core", 1)
+	Events.toast.emit(tr("toast_max_robots"), Color(1, 0.7, 0.5))
+
+func _spawn_vehicle(near: Node) -> void:
+	if vehicle != null:
+		return
+	vehicle = preload("res://scripts/entities/vehicle.gd").new()
+	vehicle.name = "Rover"
+	add_child(vehicle)
+	var base: Vector3 = near.global_position + Vector3(0, 0, near.radius + 3.0) if near else player.global_position + Vector3(4, 0, 0)
+	base = resolve_collision(base, 1.3)
+	base.y = height_at(base.x, base.z)
+	vehicle.global_position = base
+
+func toggle_vehicle() -> void:
+	if vehicle == null:
+		return
+	if player.driving:
+		player.driving = false
+		player.visible = true
+		var p: Vector3 = vehicle.global_position + vehicle.global_transform.basis.z * 2.2
+		p = resolve_collision(p, 0.5)
+		p.y = height_at(p.x, p.z)
+		player.global_position = p
+		camera_rig.target = player
+		Sfx.play("click")
+	elif player.global_position.distance_to(vehicle.global_position) < 4.0:
+		player.driving = true
+		player.visible = false
+		camera_rig.target = vehicle
+		Sfx.play("build", -8.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("vehicle"):
+		toggle_vehicle()
+
+func _tick_hazards(delta: float) -> void:
+	_hazard_t -= delta
+	if _hazard_t > 0.0:
+		return
+	_hazard_t = 4.0
+	if cfg.get("hazard", "") == "" or Clock.phase != "night":
+		return
+	var n := 0
+	for c in creatures.get_children():
+		if c.kind == "chispa":
+			n += 1
+	var limit := 5 + Clock.day / 3
+	if n >= mini(limit, 9) or colony.lit(player.global_position):
+		return
+	var a := randf() * TAU
+	var p: Vector3 = player.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(20.0, 28.0)
+	p.y = height_at(p.x, p.z) + 2.0
+	var cr := preload("res://scripts/entities/creature.gd").new()
+	cr.kind = cfg.get("hazard", "chispa")
+	cr.home = p
+	creatures.add_child(cr)
+	cr.global_position = p
+
+func _tick_audio() -> void:
+	var m: String
+	if planet_id == "fronda":
+		m = "fronda_" + Clock.phase
+	else:
+		m = planet_id + ("_night" if Clock.phase == "night" else "_day")
+	Sfx.music(m)
+	var amb: String = cfg.get("ambience", "forest")
+	if amb == "forest":
+		amb = "forest_night" if Clock.phase == "night" else "forest_day"
+	Sfx.ambience(amb)

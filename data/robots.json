@@ -1,0 +1,111 @@
+{
+ "brisa": {
+  "name": "BRISA",
+  "color": "#7fd6ff",
+  "voice": 1,
+  "affinity": {
+   "fiber": 1.25,
+   "pollen": 1.4,
+   "wood": 1.0
+  },
+  "likes": "pollen",
+  "dislikes": "ore",
+  "fav_phase": "pink",
+  "speed": 1.0
+ },
+ "kobalt": {
+  "name": "KOBALT",
+  "color": "#5a6aa8",
+  "voice": 2,
+  "affinity": {
+   "ore": 1.35,
+   "stone": 1.3,
+   "crystal": 1.1
+  },
+  "likes": "ore",
+  "dislikes": "pollen",
+  "fav_phase": "night",
+  "speed": 0.85
+ },
+ "pixel": {
+  "name": "PIXEL",
+  "color": "#ffd84a",
+  "voice": 3,
+  "affinity": {
+   "explore": 1.5,
+   "crystal": 1.15
+  },
+  "likes": "explore",
+  "dislikes": "rest",
+  "fav_phase": "mixed",
+  "speed": 1.35
+ },
+ "orbita": {
+  "name": "ÓRBITA",
+  "color": "#c79cff",
+  "voice": 4,
+  "affinity": {
+   "operate": 1.3,
+   "crystal": 1.2
+  },
+  "likes": "operate",
+  "dislikes": "wood",
+  "fav_phase": "blue",
+  "speed": 1.0
+ },
+ "musgo": {
+  "name": "MUSGO",
+  "color": "#6fcf6a",
+  "voice": 5,
+  "affinity": {
+   "farm": 1.5,
+   "wood": 1.15,
+   "sap": 1.3
+  },
+  "likes": "farm",
+  "dislikes": "patrol",
+  "fav_phase": "pink",
+  "speed": 0.8
+ },
+ "chatarra": {
+  "name": "CHATARRA",
+  "color": "#e0904a",
+  "voice": 6,
+  "affinity": {
+   "explore": 1.3,
+   "stone": 1.1,
+   "ore": 1.1
+  },
+  "likes": "explore",
+  "dislikes": "patrol",
+  "fav_phase": "night",
+  "speed": 1.05
+ },
+ "vigia": {
+  "name": "VIGÍA",
+  "color": "#e04848",
+  "voice": 7,
+  "affinity": {
+   "patrol": 1.6,
+   "sap": 1.1
+  },
+  "likes": "patrol",
+  "dislikes": "explore",
+  "fav_phase": "night",
+  "speed": 1.1
+ },
+ "lira": {
+  "name": "LIRA",
+  "color": "#ff8ad8",
+  "voice": 8,
+  "affinity": {
+   "operate": 1.2,
+   "fiber": 1.1
+  },
+  "likes": "rest",
+  "dislikes": "ore",
+  "fav_phase": "mixed",
+  "speed": 0.95,
+  "morale_aura": 0.1
+ }
+}
