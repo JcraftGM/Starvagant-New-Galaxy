@@ -1,0 +1,321 @@
+{
+ "workshop": [
+  {
+   "id": "circuit",
+   "in": {
+    "scrap": 2,
+    "copper_wire": 1
+   },
+   "out": {
+    "circuit": 1
+   },
+   "time": 6
+  },
+  {
+   "id": "bioresin",
+   "in": {
+    "fiber": 2,
+    "sap": 1
+   },
+   "out": {
+    "bioresin": 1
+   },
+   "time": 5
+  },
+  {
+   "id": "solar_cell",
+   "in": {
+    "crystal": 1,
+    "copper_wire": 1
+   },
+   "out": {
+    "solar_cell": 1
+   },
+   "time": 6
+  },
+  {
+   "id": "fuel_cell",
+   "in": {
+    "bioresin": 2,
+    "crystal": 1,
+    "pollen": 1
+   },
+   "out": {
+    "fuel_cell": 1
+   },
+   "time": 10,
+   "unlock": "part_reactor"
+  },
+  {
+   "id": "up_battery",
+   "in": {
+    "iron_plate": 4,
+    "circuit": 2
+   },
+   "out": {},
+   "upgrade": "battery",
+   "time": 12,
+   "unlock": "part_reactor"
+  },
+  {
+   "id": "up_harvest",
+   "in": {
+    "iron_plate": 3,
+    "copper_wire": 2
+   },
+   "out": {},
+   "upgrade": "harvest",
+   "time": 10,
+   "unlock": "part_hull_panel"
+  },
+  {
+   "id": "up_lantern",
+   "in": {
+    "crystal": 2,
+    "copper_wire": 2
+   },
+   "out": {},
+   "upgrade": "lantern",
+   "time": 8,
+   "unlock": "part_heat_shield"
+  },
+  {
+   "id": "up_boots",
+   "in": {
+    "pollen": 4,
+    "bioresin": 2
+   },
+   "out": {},
+   "upgrade": "speed",
+   "time": 10
+  },
+  {
+   "id": "up_scanner",
+   "in": {
+    "circuit": 3,
+    "crystal": 2
+   },
+   "out": {},
+   "upgrade": "scanner",
+   "time": 10,
+   "unlock": "part_antenna"
+  },
+  {
+   "id": "up_capacitor",
+   "in": {
+    "alloy": 4,
+    "cold_plasma": 2
+   },
+   "out": {},
+   "upgrade": "battery2",
+   "time": 14,
+   "unlock": "planet_nacar"
+  }
+ ],
+ "refinery": [
+  {
+   "id": "iron_plate",
+   "in": {
+    "iron_ore": 2
+   },
+   "out": {
+    "iron_plate": 1
+   },
+   "time": 4
+  },
+  {
+   "id": "copper_wire",
+   "in": {
+    "copper_ore": 2
+   },
+   "out": {
+    "copper_wire": 2
+   },
+   "time": 4
+  },
+  {
+   "id": "recycle",
+   "in": {
+    "scrap": 3
+   },
+   "out": {
+    "iron_plate": 1,
+    "copper_wire": 1
+   },
+   "time": 5
+  },
+  {
+   "id": "fuel_cell_ref",
+   "in": {
+    "bioresin": 2,
+    "crystal": 1,
+    "pollen": 1
+   },
+   "out": {
+    "fuel_cell": 1
+   },
+   "time": 10,
+   "unlock": "part_reactor"
+  }
+ ],
+ "foundry": [
+  {
+   "id": "alloy",
+   "in": {
+    "iron_plate": 2,
+    "titanium": 1,
+    "sulfur": 1
+   },
+   "out": {
+    "alloy": 1
+   },
+   "time": 8
+  },
+  {
+   "id": "magma_glass",
+   "in": {
+    "obsidian": 2,
+    "crystal": 1
+   },
+   "out": {
+    "magma_glass": 1
+   },
+   "time": 8
+  },
+  {
+   "id": "hull_frame",
+   "in": {
+    "alloy": 2,
+    "magma_glass": 1
+   },
+   "out": {
+    "hull_frame": 1
+   },
+   "time": 12
+  }
+ ],
+ "exotic_lab": [
+  {
+   "id": "node_core",
+   "in": {
+    "node_shard": 8,
+    "exotic_matter": 6,
+    "cold_plasma": 4
+   },
+   "out": {
+    "node_core": 1
+   },
+   "time": 30
+  },
+  {
+   "id": "exotic_refine",
+   "in": {
+    "exotic_matter": 1,
+    "pearl": 1
+   },
+   "out": {
+    "cold_plasma": 2
+   },
+   "time": 10
+  }
+ ],
+ "garage": [
+  {
+   "id": "rover",
+   "in": {
+    "iron_plate": 6,
+    "copper_wire": 4,
+    "circuit": 2
+   },
+   "out": {},
+   "upgrade": "rover",
+   "time": 20
+  },
+  {
+   "id": "rover_turbo",
+   "in": {
+    "circuit": 4,
+    "fuel_cell": 2
+   },
+   "out": {},
+   "upgrade": "turbo",
+   "time": 15,
+   "unlock": "part_wing"
+  }
+ ],
+ "shipyard": [
+  {
+   "id": "ship_semilla",
+   "in": {
+    "alloy": 8,
+    "hull_frame": 4,
+    "bioresin": 6,
+    "cold_plasma": 2
+   },
+   "out": {},
+   "upgrade": "ship_semilla",
+   "time": 40
+  },
+  {
+   "id": "ship_grulla",
+   "in": {
+    "alloy": 10,
+    "hull_frame": 4,
+    "circuit": 6,
+    "cold_plasma": 3
+   },
+   "out": {},
+   "upgrade": "ship_grulla",
+   "time": 40
+  },
+  {
+   "id": "ship_faro",
+   "in": {
+    "alloy": 10,
+    "hull_frame": 5,
+    "solar_cell": 6,
+    "pearl": 3
+   },
+   "out": {},
+   "upgrade": "ship_faro",
+   "time": 45
+  },
+  {
+   "id": "ship_vagabundo",
+   "in": {
+    "alloy": 12,
+    "hull_frame": 6,
+    "circuit": 8,
+    "titanium": 8
+   },
+   "out": {},
+   "upgrade": "ship_vagabundo",
+   "time": 50
+  },
+  {
+   "id": "fuel_cell_adv",
+   "in": {
+    "cold_plasma": 1,
+    "bioresin": 1
+   },
+   "out": {
+    "fuel_cell": 2
+   },
+   "time": 8
+  }
+ ],
+ "robot_factory": [
+  {
+   "id": "robot",
+   "in": {
+    "robot_core": 1,
+    "alloy": 4,
+    "circuit": 4
+   },
+   "out": {},
+   "upgrade": "robot",
+   "time": 60,
+   "repeatable": true
+  }
+ ]
+}

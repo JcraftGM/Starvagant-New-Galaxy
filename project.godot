@@ -1,0 +1,72 @@
+; Starvagant: New Galaxy — proyecto de Godot 4.8
+config_version=5
+
+[application]
+
+config/name="Starvagant: New Galaxy"
+config/description="Spin-off de Starvagant: gestión de colonia y exploración procedural en el sistema URIANAS."
+config/version="0.3.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.03, 0.05, 0.06, 1)
+config/icon="res://assets/textures/icon.png"
+
+[autoload]
+
+Data="*res://scripts/autoload/data.gd"
+Events="*res://scripts/autoload/events.gd"
+Loc="*res://scripts/autoload/loc.gd"
+Clock="*res://scripts/autoload/clock.gd"
+Game="*res://scripts/autoload/game.gd"
+Quests="*res://scripts/autoload/quests.gd"
+Sfx="*res://scripts/autoload/sfx.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/screen_space_aa=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+textures/default_filters/anisotropic_filtering_level=2
+environment/defaults/default_clear_color=Color(0.02, 0.04, 0.05, 1)
+global_illumination/sdfgi/probe_ray_count=0
+
+[shader_globals]
+
+player_world_pos={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+player_view_pos={
+"type": "vec3",
+"value": Vector3(0, 0, -40)
+}
+canopy_fade={
+"type": "float",
+"value": 0.12
+}
+wind_time={
+"type": "float",
+"value": 0.0
+}
+night_glow={
+"type": "float",
+"value": 0.0
+}
+sun_tint={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}

@@ -1,0 +1,1464 @@
+{
+ "main": {
+  "fronda": [
+   {
+    "id": "f01",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "ai_core"
+     }
+    ],
+    "start": [
+     [
+      "riko",
+      "q_f01_s1"
+     ],
+     [
+      "riko",
+      "q_f01_s2"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f01_e1"
+     ],
+     [
+      "ai",
+      "q_f01_e2"
+     ],
+     [
+      "ai",
+      "q_f01_e3"
+     ]
+    ]
+   },
+   {
+    "id": "f02",
+    "obj": [
+     {
+      "t": "have",
+      "n": 6,
+      "v": "wood"
+     },
+     {
+      "t": "have",
+      "n": 4,
+      "v": "stone"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f02_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f02_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f03",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "workshop"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f03_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f03_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f04",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "solar"
+     },
+     {
+      "t": "build",
+      "n": 1,
+      "v": "lamp"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f04_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f04_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f05",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "hull_panel"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f05_s1"
+     ],
+     [
+      "ai",
+      "q_f05_s2"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f05_e1"
+     ]
+    ],
+    "reward": {
+     "scrap": 4
+    }
+   },
+   {
+    "id": "f06",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "refinery"
+     },
+     {
+      "t": "have",
+      "n": 4,
+      "v": "iron_plate"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f06_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f06_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f07",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "reactor"
+     },
+     {
+      "t": "build",
+      "n": 1,
+      "v": "battery"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f07_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f07_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f08",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "antenna"
+     },
+     {
+      "t": "build",
+      "n": 1,
+      "v": "radar"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f08_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f08_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f09",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "landing_gear"
+     },
+     {
+      "t": "build",
+      "n": 1,
+      "v": "garage"
+     },
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "rover"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f09_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f09_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f10",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "heat_shield"
+     },
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "lantern"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f10_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f10_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f11",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "wing"
+     },
+     {
+      "t": "chispa",
+      "n": 5
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f11_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f11_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f12",
+    "obj": [
+     {
+      "t": "part",
+      "n": 1,
+      "v": "jump_engine"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f12_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f12_e1"
+     ]
+    ]
+   },
+   {
+    "id": "f13",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "drydock"
+     },
+     {
+      "t": "flag",
+      "n": 1,
+      "v": "ship_repaired"
+     },
+     {
+      "t": "have",
+      "n": 4,
+      "v": "fuel_cell"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f13_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_f13_e1"
+     ],
+     [
+      "ai",
+      "q_f13_e2"
+     ]
+    ],
+    "flags": [
+     "unlock_ceniza"
+    ]
+   },
+   {
+    "id": "f14",
+    "obj": [
+     {
+      "t": "planet",
+      "n": 1,
+      "v": "ceniza"
+     }
+    ],
+    "start": [
+     [
+      "riko",
+      "q_f14_s1"
+     ]
+    ],
+    "any_planet": true
+   }
+  ],
+  "ceniza": [
+   {
+    "id": "c01",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "geothermal"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c01_s1"
+     ],
+     [
+      "ai",
+      "q_c01_s2"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_c01_e1"
+     ]
+    ]
+   },
+   {
+    "id": "c02",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "foundry"
+     },
+     {
+      "t": "have",
+      "n": 4,
+      "v": "alloy"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c02_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_c02_e1"
+     ]
+    ]
+   },
+   {
+    "id": "c03",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "robot_factory"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c03_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_c03_e1"
+     ]
+    ]
+   },
+   {
+    "id": "c04",
+    "obj": [
+     {
+      "t": "robots",
+      "n": 1
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c04_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_c04_e1"
+     ]
+    ]
+   },
+   {
+    "id": "c05",
+    "obj": [
+     {
+      "t": "flag",
+      "n": 1,
+      "v": "assigned_task"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c05_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_c05_e1"
+     ]
+    ]
+   },
+   {
+    "id": "c06",
+    "obj": [
+     {
+      "t": "robots",
+      "n": 3
+     },
+     {
+      "t": "have",
+      "n": 10,
+      "v": "titanium"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c06_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_c06_e1"
+     ]
+    ]
+   },
+   {
+    "id": "c07",
+    "obj": [
+     {
+      "t": "have",
+      "n": 4,
+      "v": "fuel_cell"
+     },
+     {
+      "t": "have",
+      "n": 2,
+      "v": "hull_frame"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_c07_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_c07_e1"
+     ]
+    ],
+    "flags": [
+     "unlock_nacar"
+    ]
+   },
+   {
+    "id": "c08",
+    "obj": [
+     {
+      "t": "planet",
+      "n": 1,
+      "v": "nacar"
+     }
+    ],
+    "start": [
+     [
+      "riko",
+      "q_c08_s1"
+     ]
+    ],
+    "any_planet": true
+   }
+  ],
+  "nacar": [
+   {
+    "id": "n01",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "cryo_drill"
+     },
+     {
+      "t": "have",
+      "n": 10,
+      "v": "ice"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_n01_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_n01_e1"
+     ]
+    ]
+   },
+   {
+    "id": "n02",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "plasma_condenser"
+     },
+     {
+      "t": "have",
+      "n": 4,
+      "v": "cold_plasma"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_n02_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_n02_e1"
+     ]
+    ]
+   },
+   {
+    "id": "n03",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "shipyard"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_n03_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_n03_e1"
+     ]
+    ]
+   },
+   {
+    "id": "n04",
+    "obj": [
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "ship_semilla"
+     },
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "ship_grulla"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_n04_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_n04_e1"
+     ]
+    ]
+   },
+   {
+    "id": "n05",
+    "obj": [
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "ship_faro"
+     },
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "ship_vagabundo"
+     }
+    ],
+    "start": [
+     [
+      "riko",
+      "q_n05_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_n05_e1"
+     ]
+    ]
+   },
+   {
+    "id": "n06",
+    "obj": [
+     {
+      "t": "robots",
+      "n": 5
+     },
+     {
+      "t": "have",
+      "n": 4,
+      "v": "fuel_cell"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_n06_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_n06_e1"
+     ]
+    ],
+    "flags": [
+     "unlock_umbra"
+    ]
+   },
+   {
+    "id": "n07",
+    "obj": [
+     {
+      "t": "planet",
+      "n": 1,
+      "v": "umbra"
+     }
+    ],
+    "start": [
+     [
+      "riko",
+      "q_n07_s1"
+     ]
+    ],
+    "any_planet": true
+   }
+  ],
+  "umbra": [
+   {
+    "id": "u01",
+    "obj": [
+     {
+      "t": "have",
+      "n": 8,
+      "v": "node_shard"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_u01_s1"
+     ],
+     [
+      "ai",
+      "q_u01_s2"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_u01_e1"
+     ]
+    ]
+   },
+   {
+    "id": "u02",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "exotic_lab"
+     },
+     {
+      "t": "have",
+      "n": 6,
+      "v": "exotic_matter"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_u02_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_u02_e1"
+     ]
+    ]
+   },
+   {
+    "id": "u03",
+    "obj": [
+     {
+      "t": "have",
+      "n": 1,
+      "v": "node_core"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_u03_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_u03_e1"
+     ]
+    ],
+    "flags": [
+     "node_ready"
+    ]
+   },
+   {
+    "id": "u04",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "node_station"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_u04_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_u04_e1"
+     ]
+    ]
+   },
+   {
+    "id": "u05",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "transmitter"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_u05_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_u05_e1"
+     ]
+    ]
+   },
+   {
+    "id": "u06",
+    "obj": [
+     {
+      "t": "flag",
+      "n": 1,
+      "v": "transmitted"
+     }
+    ],
+    "start": [
+     [
+      "riko",
+      "q_u06_s1"
+     ]
+    ],
+    "end": [
+     [
+      "ai",
+      "q_u06_e1"
+     ]
+    ]
+   }
+  ]
+ },
+ "robots": {
+  "brisa": [
+   {
+    "id": "rb1",
+    "obj": [
+     {
+      "t": "harvest",
+      "n": 10,
+      "v": "flower"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rb1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rb1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rb2",
+    "obj": [
+     {
+      "t": "echoes",
+      "n": 4
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rb2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rb2_e"
+     ]
+    ]
+   },
+   {
+    "id": "rb3",
+    "obj": [
+     {
+      "t": "build",
+      "n": 2,
+      "v": "greenhouse"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rb3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rb3_e"
+     ]
+    ],
+    "perk": "brisa_bloom"
+   }
+  ],
+  "kobalt": [
+   {
+    "id": "rk1",
+    "obj": [
+     {
+      "t": "harvest",
+      "n": 8,
+      "v": "ore_iron"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rk1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rk1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rk2",
+    "obj": [
+     {
+      "t": "have",
+      "n": 15,
+      "v": "titanium"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rk2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rk2_e"
+     ]
+    ]
+   },
+   {
+    "id": "rk3",
+    "obj": [
+     {
+      "t": "build",
+      "n": 3,
+      "v": "extractor"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rk3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rk3_e"
+     ]
+    ],
+    "perk": "kobalt_drill"
+   }
+  ],
+  "pixel": [
+   {
+    "id": "rp1",
+    "obj": [
+     {
+      "t": "echoes",
+      "n": 3
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rp1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rp1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rp2",
+    "obj": [
+     {
+      "t": "chispa",
+      "n": 6
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rp2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rp2_e"
+     ]
+    ]
+   },
+   {
+    "id": "rp3",
+    "obj": [
+     {
+      "t": "have",
+      "n": 40,
+      "v": "titanium_coin"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rp3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rp3_e"
+     ]
+    ],
+    "perk": "pixel_radar",
+    "take": {
+     "titanium_coin": 40
+    }
+   }
+  ],
+  "orbita": [
+   {
+    "id": "ro1",
+    "obj": [
+     {
+      "t": "craft",
+      "n": 8,
+      "v": "circuit"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_ro1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_ro1_e"
+     ]
+    ]
+   },
+   {
+    "id": "ro2",
+    "obj": [
+     {
+      "t": "craft",
+      "n": 8,
+      "v": "alloy"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_ro2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_ro2_e"
+     ]
+    ]
+   },
+   {
+    "id": "ro3",
+    "obj": [
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "scanner"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_ro3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_ro3_e"
+     ]
+    ],
+    "perk": "orbita_lab"
+   }
+  ],
+  "musgo": [
+   {
+    "id": "rm1",
+    "obj": [
+     {
+      "t": "harvest",
+      "n": 10,
+      "v": "shroom"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rm1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rm1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rm2",
+    "obj": [
+     {
+      "t": "build",
+      "n": 2,
+      "v": "greenhouse"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rm2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rm2_e"
+     ]
+    ]
+   },
+   {
+    "id": "rm3",
+    "obj": [
+     {
+      "t": "have",
+      "n": 10,
+      "v": "bioresin"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rm3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rm3_e"
+     ]
+    ],
+    "perk": "musgo_bloom"
+   }
+  ],
+  "chatarra": [
+   {
+    "id": "rc1",
+    "obj": [
+     {
+      "t": "have",
+      "n": 20,
+      "v": "scrap"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rc1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rc1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rc2",
+    "obj": [
+     {
+      "t": "have",
+      "n": 30,
+      "v": "titanium_coin"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rc2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rc2_e"
+     ]
+    ],
+    "take": {
+     "titanium_coin": 30
+    },
+    "reward": {
+     "circuit": 6,
+     "alloy": 4
+    }
+   },
+   {
+    "id": "rc3",
+    "obj": [
+     {
+      "t": "build",
+      "n": 5,
+      "v": "pylon"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rc3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rc3_e"
+     ]
+    ],
+    "perk": "chatarra_deals"
+   }
+  ],
+  "vigia": [
+   {
+    "id": "rv1",
+    "obj": [
+     {
+      "t": "chispa",
+      "n": 8
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rv1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rv1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rv2",
+    "obj": [
+     {
+      "t": "build",
+      "n": 6,
+      "v": "lamp"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rv2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rv2_e"
+     ]
+    ]
+   },
+   {
+    "id": "rv3",
+    "obj": [
+     {
+      "t": "have",
+      "n": 15,
+      "v": "sap"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rv3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rv3_e"
+     ]
+    ],
+    "perk": "vigia_watch"
+   }
+  ],
+  "lira": [
+   {
+    "id": "rl1",
+    "obj": [
+     {
+      "t": "echoes",
+      "n": 6
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rl1_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rl1_e"
+     ]
+    ]
+   },
+   {
+    "id": "rl2",
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "dorm"
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rl2_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rl2_e"
+     ]
+    ]
+   },
+   {
+    "id": "rl3",
+    "obj": [
+     {
+      "t": "robots",
+      "n": 8
+     }
+    ],
+    "start": [
+     [
+      "self",
+      "q_rl3_s"
+     ]
+    ],
+    "end": [
+     [
+      "self",
+      "q_rl3_e"
+     ]
+    ],
+    "perk": "lira_song"
+   }
+  ]
+ }
+}

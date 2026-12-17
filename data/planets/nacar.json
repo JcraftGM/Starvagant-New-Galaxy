@@ -1,0 +1,259 @@
+{
+ "id": "nacar",
+ "index": 2,
+ "size": 896,
+ "day_mult": 1.2,
+ "water_level": -0.5,
+ "height_scale": 16.0,
+ "plateau": 0.6,
+ "terrain_style": "ice",
+ "liquid": "ice",
+ "landing_biome": "snowfield",
+ "water_color": "#9ad8f0",
+ "water_deep": "#5a9ac8",
+ "fog_color": "#8ab0c4",
+ "ambient": "#4a6a80",
+ "sky_tint": "#b0e0f0",
+ "shore_color": "#d8eef8",
+ "rock_color": "#8a9aa8",
+ "hazard": "chispa",
+ "hazard_tint": "#bff0ff",
+ "fauna": [
+  "plumbo"
+ ],
+ "ambience": "ice_wind",
+ "biome_rules": [
+  {
+   "biome": "spires",
+   "h_min": 0.55
+  },
+  {
+   "biome": "reef",
+   "h_max": 0.12
+  },
+  {
+   "biome": "frostwood",
+   "d_min": 0.15
+  },
+  {
+   "biome": "snowfield"
+  }
+ ],
+ "biomes": {
+  "snowfield": {
+   "ground": [
+    "#b8d0e0",
+    "#a8c4d8",
+    "#c4dae8"
+   ],
+   "spacing": 4.3,
+   "fill": 0.7999999999999999,
+   "decor": [
+    [
+     "ice_grass",
+     30,
+     0.8,
+     1.3
+    ],
+    [
+     "pebble",
+     8,
+     0.6,
+     1.3
+    ]
+   ],
+   "things": [
+    [
+     "ice_chunk",
+     12,
+     "ice"
+    ],
+    [
+     "frost_tree_0",
+     8,
+     "frost"
+    ],
+    [
+     "rock_0",
+     4,
+     "rock"
+    ],
+    [
+     "ore_iron",
+     3,
+     "ore_iron"
+    ],
+    [
+     "pearl_clam",
+     3,
+     "pearl"
+    ]
+   ]
+  },
+  "frostwood": {
+   "ground": [
+    "#98b8cc",
+    "#88accc",
+    "#a8c4d8"
+   ],
+   "spacing": 3.5,
+   "fill": 0.95,
+   "decor": [
+    [
+     "ice_grass",
+     30,
+     0.8,
+     1.3
+    ]
+   ],
+   "things": [
+    [
+     "frost_tree_0",
+     16,
+     "frost"
+    ],
+    [
+     "frost_tree_1",
+     16,
+     "frost"
+    ],
+    [
+     "ice_chunk",
+     6,
+     "ice"
+    ],
+    [
+     "ore_copper",
+     3,
+     "ore_copper"
+    ],
+    [
+     "coral_crystal",
+     3,
+     "coral"
+    ]
+   ]
+  },
+  "reef": {
+   "ground": [
+    "#6aa8c4",
+    "#5a98bc",
+    "#7ab4cc"
+   ],
+   "spacing": 3.8,
+   "fill": 0.9,
+   "dark": 0.1,
+   "decor": [
+    [
+     "ice_grass",
+     14,
+     0.8,
+     1.2
+    ]
+   ],
+   "things": [
+    [
+     "coral_crystal",
+     14,
+     "coral"
+    ],
+    [
+     "pearl_clam",
+     10,
+     "pearl"
+    ],
+    [
+     "ice_chunk",
+     8,
+     "ice"
+    ]
+   ]
+  },
+  "spires": {
+   "ground": [
+    "#7a8898",
+    "#90a0b0",
+    "#6a7888"
+   ],
+   "spacing": 4.3,
+   "fill": 0.85,
+   "decor": [
+    [
+     "pebble",
+     10,
+     0.6,
+     1.4
+    ]
+   ],
+   "things": [
+    [
+     "ice_spire_0",
+     10,
+     "ice"
+    ],
+    [
+     "ice_spire_1",
+     8,
+     "ice"
+    ],
+    [
+     "ore_titanium",
+     6,
+     "titanium"
+    ],
+    [
+     "rock_1",
+     6,
+     "rock"
+    ],
+    [
+     "crystal_blue",
+     6,
+     "crystal"
+    ]
+   ]
+  }
+ },
+ "pois": [
+  [
+   "ice_field",
+   10
+  ],
+  [
+   "pearl_bed",
+   8
+  ],
+  [
+   "crystal_garden",
+   5
+  ],
+  [
+   "ruin_arch",
+   4
+  ],
+  [
+   "ruin_pillars",
+   4
+  ],
+  [
+   "altar",
+   2
+  ],
+  [
+   "plumbo_herd",
+   4
+  ]
+ ],
+ "model_map": {
+  "crystal_blue": "coral_crystal",
+  "flower_pink": "pearl_clam",
+  "mushroom_glow": "ice_chunk",
+  "bush_fiber_0": "ice_chunk",
+  "scrap_pile": "ice_chunk"
+ },
+ "parts": [],
+ "part_rules": {},
+ "specials": {
+  "echo": 6
+ }
+}

@@ -1,0 +1,298 @@
+extends WindowBase
+## Panel de un edificio: cola de recetas y secciones especiales (baliza, dique,
+## fábrica de robots, astillero, nodo, transmisor).
+
+var building: Node
+var _queue_box: VBoxContainer
+var _queue_label: Label
+var _queue_bar: ProgressBar
+var _list: VBoxContainer
+
+func build() -> void:
+	custom_minimum_size = Vector2(880, 560)
+	title_label.text = tr("bld_" + building.id)
+	icon_tex = UiTheme.icon("bld_" + building.id)
+	set_subtitle(tr("bld_%s_desc" % building.id))
+	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle_label.custom_minimum_size = Vector2(600, 0)
+	_rebuild()
+
+func _rebuild() -> void:
+	clear_body()
+	_queue_label = null
+	for c in header_extra.get_children():
+		c.queue_free()
+	var needs_power: bool = building.def.get("power", 0.0) < 0.0
+	if needs_power:
+		var chip := HBoxContainer.new()
+		chip.add_child(UiTheme.tex_rect(UiTheme.glyph("bolt"), 18, UiTheme.GREEN if building.powered else UiTheme.RED))
+		chip.add_child(UiTheme.label(tr("ui_powered") if building.powered else tr("ui_unpowered"), 14, UiTheme.GREEN if building.powered else UiTheme.RED))
+		header_extra.add_child(chip)
+	var st: String = building.station()
+	match building.id:
+		"beacon": _beacon()
+		"drydock": _drydock()
+		"node_station": _node()
+		"transmitter": _transmitter()
+	if Data.recipes.has(st):
+		_recipes(st)
+	elif building.def.has("auto") or building.def.has("produce"):
+		var h := HBoxContainer.new()
+		h.add_child(UiTheme.tex_rect(UiTheme.glyph("check"), 20, UiTheme.GREEN))
+		h.add_child(UiTheme.label(tr("ui_auto_working"), 16, UiTheme.GREEN))
+		body.add_child(h)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(spacer)
+	if building.id != "beacon":
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_END
+		body.add_child(row)
+		var dem := UiTheme.icon_button("close", tr("ui_demolish"), func():
+			Game.world.colony.remove(building)
+			hud.close_window())
+		dem.add_theme_color_override("font_color", UiTheme.RED)
+		row.add_child(dem)
+
+func _recipes(st: String) -> void:
+	_queue_box = VBoxContainer.new()
+	var qp := PanelContainer.new()
+	qp.theme_type_variation = "SoftPanel"
+	qp.add_child(_queue_box)
+	body.add_child(qp)
+	_queue_label = UiTheme.label("", 15, UiTheme.CYAN)
+	_queue_box.add_child(_queue_label)
+	_queue_bar = UiTheme.bar(UiTheme.CYAN, 6)
+	_queue_bar.max_value = 1.0
+	_queue_box.add_child(_queue_bar)
+	_list = scroll(320)
+	for r in Data.recipes[st]:
+		if r.has("unlock") and not Game.has_flag(r.unlock):
+			continue
+		if r.has("upgrade") and not r.get("repeatable", false) and Game.has_upgrade(r.upgrade):
+			continue
+		var can: bool = Game.has_items(r.get("in", {}))
+		if r.id == "robot" and Game.companions.size() >= int(Data.game.get("max_companions", 8)):
+			can = false
+		var p := PanelContainer.new()
+		p.theme_type_variation = "Card"
+		_list.add_child(p)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 14)
+		p.add_child(h)
+		h.add_child(UiTheme.tex_rect(_out_icon(r), 58))
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 4)
+		h.add_child(v)
+		var th := HBoxContainer.new()
+		v.add_child(th)
+		th.add_child(UiTheme.title(tr("rec_" + r.id), 18, UiTheme.TEXT if can else UiTheme.DIM))
+		th.add_child(UiTheme.label("→ " + _out_text(r), 14, UiTheme.GREEN))
+		var cr := HBoxContainer.new()
+		cr.add_theme_constant_override("separation", 12)
+		v.add_child(cr)
+		cr.add_child(UiTheme.cost_row(r.get("in", {}), 14))
+		var tl := HBoxContainer.new()
+		tl.add_child(UiTheme.tex_rect(UiTheme.glyph("sun"), 12, UiTheme.DIM))
+		tl.add_child(UiTheme.label("%d s" % int(r.time), 13, UiTheme.DIM))
+		cr.add_child(tl)
+		var bv := VBoxContainer.new()
+		bv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(bv)
+		var mk := button(tr("ui_make"), func():
+			if building.enqueue(r.id):
+				Sfx.play("click", -6.0)
+				_rebuild(), not can)
+		mk.theme_type_variation = "PrimaryButton" if can else ""
+		mk.custom_minimum_size = Vector2(130, 0)
+		bv.add_child(mk)
+		if not r.has("upgrade"):
+			var rep := CheckBox.new()
+			rep.text = tr("ui_repeat")
+			rep.add_theme_font_size_override("font_size", 13)
+			rep.button_pressed = building.repeat_recipe == r.id
+			rep.toggled.connect(func(on): building.repeat_recipe = r.id if on else "")
+			bv.add_child(rep)
+
+func _out_icon(r: Dictionary) -> Texture2D:
+	if r.has("upgrade"):
+		var u: String = r.upgrade
+		for cand in [u, "item_" + u, "bld_" + u]:
+			if UiTheme.icon(cand):
+				return UiTheme.icon(cand)
+		return UiTheme.icon("robot") if u == "robot" else UiTheme.glyph("star")
+	for k in r.get("out", {}):
+		return UiTheme.icon("item_" + k)
+	return null
+
+func _out_text(r: Dictionary) -> String:
+	if r.has("upgrade"):
+		return tr("up_" + r.upgrade)
+	var parts := []
+	for k in r.get("out", {}):
+		parts.append("%d %s" % [int(r.out[k]), tr("item_" + k)])
+	return ", ".join(parts)
+
+func _process(_delta: float) -> void:
+	if _queue_label and is_instance_valid(building):
+		if building.queue.is_empty():
+			_queue_label.text = tr("ui_queue_empty")
+			_queue_bar.value = 0.0
+		else:
+			var names := []
+			for q in building.queue:
+				names.append(tr("rec_" + q))
+			var t: float = building.recipe(building.queue[0]).get("time", 1.0)
+			_queue_label.text = tr("ui_queue") + " " + ", ".join(names)
+			_queue_bar.value = building.progress / t
+
+# ------------------------------------------------------------------ baliza: guardar y viajar
+func _beacon() -> void:
+	var h := HBoxContainer.new()
+	body.add_child(h)
+	h.add_child(UiTheme.icon_button("check", tr("ui_save"), func():
+		Game.save_game()
+		hud.toast(tr("toast_saved"), UiTheme.GREEN)))
+	if Game.has_flag("ship_repaired"):
+		section(tr("ui_travel"), body)
+		body.add_child(UiTheme.label(tr("ui_travel_cost"), 14, UiTheme.DIM))
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		for pid in Data.planet_order:
+			if pid == Game.planet_id:
+				continue
+			var ok: bool = Game.has_flag("unlock_" + pid) or Game.has_flag("planet_" + pid)
+			if not ok:
+				continue
+			var b := button(tr("planet_" + pid), func(): _travel(pid), Game.count("fuel_cell") < 2)
+			b.theme_type_variation = "PrimaryButton"
+			row.add_child(b)
+
+func _travel(pid: String) -> void:
+	if not Game.take_items({"fuel_cell": 2}):
+		return
+	hud.close_window()
+	Events.request_travel.emit(pid)
+
+# ------------------------------------------------------------------ dique: reparar la nave
+func _drydock() -> void:
+	var installed: Array = building.extra.get("installed", [])
+	section(tr("ui_parts") + "  %d/8" % installed.size(), body)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	body.add_child(grid)
+	for part in Data.planet("fronda").parts:
+		var have: bool = part in Game.parts_found
+		var inst: bool = part in installed
+		var p := PanelContainer.new()
+		p.theme_type_variation = "Card" if have else "CardLocked"
+		p.custom_minimum_size = Vector2(196, 0)
+		grid.add_child(p)
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		p.add_child(v)
+		var ic := UiTheme.tex_rect(UiTheme.icon("part_" + part), 64)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if not have:
+			ic.modulate = Color(0.2, 0.25, 0.28, 0.8)
+		v.add_child(ic)
+		var nl := UiTheme.label(tr("part_" + part), 14, UiTheme.GREEN if inst else (UiTheme.TEXT if have else UiTheme.DIM))
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nl)
+		if inst:
+			var ok := UiTheme.label("✓ " + tr("ui_installed"), 13, UiTheme.GREEN)
+			ok.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(ok)
+		elif have:
+			var b := button(tr("ui_install"), func():
+				installed.append(part)
+				building.extra["installed"] = installed
+				Sfx.play("build")
+				_rebuild())
+			b.theme_type_variation = "PrimaryButton"
+			v.add_child(b)
+		else:
+			var m := UiTheme.label(tr("ui_missing"), 13, UiTheme.DIM)
+			m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(m)
+	if installed.size() >= 8 and not Game.has_flag("ship_repaired"):
+		var cost := {"iron_plate": 10, "circuit": 6, "solar_cell": 4}
+		var h := HBoxContainer.new()
+		body.add_child(h)
+		h.add_child(UiTheme.label(tr("ui_repair_hull"), 15))
+		h.add_child(UiTheme.cost_row(cost))
+		var b := button(tr("ui_repair"), func():
+			if Game.take_items(cost):
+				Game.set_flag("ship_repaired")
+				Sfx.play("part_found")
+				Events.say.emit(Data.game.ai_name, tr("say_ship_repaired"))
+				_rebuild(), not Game.has_items(cost))
+		b.theme_type_variation = "PrimaryButton"
+		h.add_child(b)
+	if Game.has_flag("ship_repaired"):
+		body.add_child(UiTheme.label(tr("ui_ship_ready"), 16, UiTheme.GREEN))
+		if not Game.has_flag("planet_ceniza"):
+			var h2 := HBoxContainer.new()
+			body.add_child(h2)
+			var b2 := button(tr("ui_launch"), func():
+				if Game.take_items({"fuel_cell": 4}):
+					hud.close_window()
+					Events.request_travel.emit("ceniza"), Game.count("fuel_cell") < 4)
+			b2.theme_type_variation = "PrimaryButton"
+			h2.add_child(b2)
+			h2.add_child(UiTheme.cost_row({"fuel_cell": 4}))
+
+# ------------------------------------------------------------------ final
+func _node() -> void:
+	if Game.has_flag("node_online"):
+		body.add_child(UiTheme.title(tr("ui_node_online"), 20, UiTheme.PINK))
+		return
+	var ships := 0
+	var grid := HBoxContainer.new()
+	body.add_child(grid)
+	for s in ["ship_semilla", "ship_grulla", "ship_faro", "ship_vagabundo"]:
+		var ok := Game.has_upgrade(s)
+		if ok:
+			ships += 1
+		var p := PanelContainer.new()
+		p.theme_type_variation = "Card" if ok else "CardLocked"
+		p.custom_minimum_size = Vector2(196, 0)
+		grid.add_child(p)
+		var v := VBoxContainer.new()
+		p.add_child(v)
+		var ic := UiTheme.tex_rect(UiTheme.icon(s), 72)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if not ok:
+			ic.modulate = Color(0.25, 0.3, 0.35, 0.8)
+		v.add_child(ic)
+		var l := UiTheme.label(tr("up_" + s), 14, UiTheme.GREEN if ok else UiTheme.DIM)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var b := button(tr("ui_node_activate"), func():
+		Game.set_flag("node_online")
+		Sfx.play("jump")
+		Events.say.emit(Data.game.ai_name, tr("say_node_online"))
+		_rebuild(), ships < 4 or not building.powered)
+	b.theme_type_variation = "PrimaryButton"
+	body.add_child(b)
+
+func _transmitter() -> void:
+	if not Game.has_flag("node_online"):
+		body.add_child(UiTheme.label(tr("ui_need_node"), 16, UiTheme.PINK))
+		return
+	body.add_child(UiTheme.label(tr("ui_message_prompt"), 16))
+	var te := TextEdit.new()
+	te.custom_minimum_size = Vector2(780, 150)
+	te.placeholder_text = tr("ui_message_placeholder")
+	te.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	body.add_child(te)
+	var b := button(tr("ui_transmit"), func():
+		Game.player_message = te.text.strip_edges().left(600)
+		Game.set_flag("transmitted")
+		hud.close_window()
+		Events.request_travel.emit("__ending__"), not building.powered)
+	b.theme_type_variation = "PrimaryButton"
+	body.add_child(b)

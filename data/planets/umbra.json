@@ -1,0 +1,270 @@
+{
+ "id": "umbra",
+ "index": 3,
+ "size": 1024,
+ "day_mult": 1.0,
+ "water_level": -3.0,
+ "height_scale": 28.0,
+ "plateau": 0.48,
+ "terrain_style": "storm",
+ "liquid": "water",
+ "landing_biome": "barrens",
+ "water_color": "#3a2a6a",
+ "water_deep": "#140a2a",
+ "fog_color": "#4a3a6a",
+ "ambient": "#3a2a5a",
+ "sky_tint": "#7a5aa8",
+ "shore_color": "#3a3048",
+ "rock_color": "#4a4058",
+ "hazard": "chispa",
+ "hazard_tint": "#ff7ae0",
+ "fauna": [],
+ "ambience": "storm",
+ "biome_rules": [
+  {
+   "biome": "mesa",
+   "h_min": 0.55
+  },
+  {
+   "biome": "ruins",
+   "d_min": 0.25
+  },
+  {
+   "biome": "thicket",
+   "m_min": 0.15
+  },
+  {
+   "biome": "barrens"
+  }
+ ],
+ "biomes": {
+  "barrens": {
+   "ground": [
+    "#3e3650",
+    "#4a3e5c",
+    "#332a42"
+   ],
+   "spacing": 4.2,
+   "fill": 0.82,
+   "decor": [
+    [
+     "storm_grass",
+     30,
+     0.8,
+     1.3
+    ],
+    [
+     "pebble",
+     10,
+     0.6,
+     1.3
+    ]
+   ],
+   "things": [
+    [
+     "storm_tree_0",
+     8,
+     "stormtree"
+    ],
+    [
+     "exotic_crystal",
+     5,
+     "exotic"
+    ],
+    [
+     "rock_0",
+     8,
+     "rock"
+    ],
+    [
+     "ore_titanium",
+     4,
+     "titanium"
+    ],
+    [
+     "ore_copper",
+     3,
+     "ore_copper"
+    ]
+   ]
+  },
+  "thicket": {
+   "ground": [
+    "#3a2a4a",
+    "#4a3058",
+    "#2a2038"
+   ],
+   "spacing": 3.5,
+   "fill": 0.95,
+   "dark": 0.45,
+   "decor": [
+    [
+     "storm_grass",
+     30,
+     0.8,
+     1.4
+    ],
+    [
+     "mushroom_glow",
+     8,
+     0.7,
+     1.2
+    ]
+   ],
+   "things": [
+    [
+     "storm_tree_0",
+     14,
+     "stormtree"
+    ],
+    [
+     "storm_tree_1",
+     14,
+     "stormtree"
+    ],
+    [
+     "exotic_crystal",
+     5,
+     "exotic"
+    ],
+    [
+     "mushroom_glow",
+     6,
+     "shroom"
+    ]
+   ]
+  },
+  "ruins": {
+   "ground": [
+    "#5a5070",
+    "#4a4060",
+    "#6a6080"
+   ],
+   "spacing": 4.2,
+   "fill": 0.87,
+   "decor": [
+    [
+     "storm_grass",
+     20,
+     0.8,
+     1.2
+    ],
+    [
+     "pebble",
+     10,
+     0.6,
+     1.3
+    ]
+   ],
+   "things": [
+    [
+     "ruin_pillar_0",
+     10,
+     "ruin"
+    ],
+    [
+     "ruin_pillar_1",
+     8,
+     "ruin"
+    ],
+    [
+     "exotic_crystal",
+     8,
+     "exotic"
+    ],
+    [
+     "storm_tree_1",
+     4,
+     "stormtree"
+    ]
+   ]
+  },
+  "mesa": {
+   "ground": [
+    "#6a5a7a",
+    "#5a4a6a",
+    "#7a6a8a"
+   ],
+   "spacing": 4.2,
+   "fill": 0.87,
+   "decor": [
+    [
+     "pebble",
+     12,
+     0.6,
+     1.4
+    ],
+    [
+     "storm_grass",
+     10,
+     0.7,
+     1.1
+    ]
+   ],
+   "things": [
+    [
+     "rock_1",
+     8,
+     "rock"
+    ],
+    [
+     "rock_2",
+     4,
+     "rock"
+    ],
+    [
+     "ore_titanium",
+     8,
+     "titanium"
+    ],
+    [
+     "exotic_crystal",
+     6,
+     "exotic"
+    ],
+    [
+     "ore_iron",
+     5,
+     "ore_iron"
+    ]
+   ]
+  }
+ },
+ "pois": [
+  [
+   "giant_ruin",
+   8
+  ],
+  [
+   "exotic_vein",
+   8
+  ],
+  [
+   "ruin_arch",
+   5
+  ],
+  [
+   "altar",
+   3
+  ],
+  [
+   "scrap_site",
+   3
+  ],
+  [
+   "ore_outcrop",
+   4
+  ]
+ ],
+ "model_map": {
+  "crystal_blue": "exotic_crystal",
+  "flower_pink": "exotic_crystal",
+  "bush_fiber_0": "storm_tree_0"
+ },
+ "parts": [],
+ "part_rules": {},
+ "specials": {
+  "node_shard": 10,
+  "echo": 6
+ }
+}

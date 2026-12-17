@@ -1,0 +1,182 @@
+class_name PlanetGen
+extends RefCounted
+## Generador procedural de un planeta: alturas, biomas y color del suelo.
+## Es determinista (semilla) y se puede llamar desde hilos: solo lee.
+
+var cfg: Dictionary
+var seed_value: int
+var size: float
+var half: float
+var hs: float              # escala de altura
+var water: float           # nivel del líquido
+var plateau: float
+var liquid: String         # "water" | "lava" | "ice"
+var biome_rules: Array
+var biome_names: Array
+var biome_cfg: Dictionary
+var landing := Vector2.ZERO
+var landing_biome: String
+
+var n_base := FastNoiseLite.new()
+var n_detail := FastNoiseLite.new()
+var n_plat := FastNoiseLite.new()
+var n_moist := FastNoiseLite.new()
+var n_dense := FastNoiseLite.new()
+var n_color := FastNoiseLite.new()
+var n_ridge := FastNoiseLite.new()
+
+func _init(p_cfg: Dictionary, p_seed: int) -> void:
+	cfg = p_cfg
+	seed_value = p_seed + int(cfg.get("index", 0)) * 7919
+	size = cfg.get("size", 1024)
+	half = size * 0.5
+	hs = cfg.get("height_scale", 22.0)
+	water = cfg.get("water_level", -1.2)
+	plateau = cfg.get("plateau", 0.55)
+	liquid = cfg.get("liquid", "water")
+	biome_cfg = cfg.get("biomes", {})
+	biome_names = biome_cfg.keys()
+	biome_rules = cfg.get("biome_rules", [])
+	landing_biome = cfg.get("landing_biome", biome_names[0] if biome_names.size() > 0 else "")
+
+	n_base.seed = seed_value
+	n_base.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n_base.frequency = cfg.get("base_freq", 0.0035)
+	n_base.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n_base.fractal_octaves = 4
+	n_base.domain_warp_enabled = true
+	n_base.domain_warp_amplitude = 40.0
+	n_base.domain_warp_frequency = 0.004
+
+	n_detail.seed = seed_value + 1
+	n_detail.frequency = 0.02
+	n_detail.fractal_octaves = 3
+
+	n_plat.seed = seed_value + 2
+	n_plat.frequency = 0.006
+	n_plat.fractal_octaves = 2
+
+	n_moist.seed = seed_value + 3
+	n_moist.frequency = 0.006
+	n_moist.fractal_octaves = 2
+
+	n_dense.seed = seed_value + 4
+	n_dense.frequency = 0.008
+	n_dense.fractal_octaves = 3
+
+	n_color.seed = seed_value + 5
+	n_color.frequency = 0.08
+	n_color.fractal_octaves = 2
+
+	n_ridge.seed = seed_value + 6
+	n_ridge.frequency = 0.01
+	n_ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	n_ridge.fractal_octaves = 3
+
+## Altura del terreno en coordenadas de mundo (metros).
+func height(x: float, z: float) -> float:
+	var c := n_base.get_noise_2d(x, z)
+	var h := c * 0.6 + 0.1
+	h += n_detail.get_noise_2d(x, z) * 0.09
+	# Mesetas con escalones
+	var p := (n_plat.get_noise_2d(x, z) * 0.5 + 0.5)
+	var pm := smoothstep(plateau, plateau + 0.07, p)
+	if pm > 0.0:
+		var ridge := n_ridge.get_noise_2d(x, z) * 0.08
+		h += pm * (0.55 + ridge)
+	var style: String = cfg.get("terrain_style", "forest")
+	if style == "volcanic":
+		# Cauces de lava: el ridged invertido corta canales
+		var ch := 1.0 - absf(n_ridge.get_noise_2d(x * 0.5, z * 0.5))
+		h -= smoothstep(0.82, 0.97, ch) * 0.5
+	elif style == "ice":
+		h = lerpf(h, floor(h * 6.0) / 6.0, 0.35)
+	elif style == "storm":
+		h += absf(n_ridge.get_noise_2d(x * 0.7, z * 0.7)) * 0.25
+	# Zona de aterrizaje llana
+	var dl := Vector2(x, z).distance_to(landing)
+	h = lerpf(0.12, h, smoothstep(26.0, 60.0, dl))
+	# Bordes del mundo: montañas
+	var e := maxf(absf(x), absf(z))
+	h += smoothstep(half - 70.0, half - 5.0, e) * 1.6
+	return h * hs
+
+func is_liquid(x: float, z: float) -> bool:
+	return height(x, z) < water
+
+func moisture(x: float, z: float) -> float:
+	return n_moist.get_noise_2d(x, z)
+
+func density(x: float, z: float) -> float:
+	return n_dense.get_noise_2d(x, z)
+
+## Bioma en un punto, según las reglas del JSON del planeta (la primera que encaja gana).
+func biome(x: float, z: float, h: float = INF) -> String:
+	if h == INF:
+		h = height(x, z)
+	if Vector2(x, z).distance_to(landing) < 34.0:
+		return landing_biome
+	var hn := (h - water) / hs
+	var m := moisture(x, z)
+	var d := density(x, z)
+	for r in biome_rules:
+		if r.has("h_min") and hn < r.h_min: continue
+		if r.has("h_max") and hn > r.h_max: continue
+		if r.has("m_min") and m < r.m_min: continue
+		if r.has("m_max") and m > r.m_max: continue
+		if r.has("d_min") and d < r.d_min: continue
+		if r.has("d_max") and d > r.d_max: continue
+		return r.biome
+	return biome_names[0]
+
+## Color del suelo (rgb) + oscuridad del dosel (a).
+func ground_color(x: float, z: float, h: float, slope: float) -> Color:
+	var b := biome(x, z, h)
+	var bc: Dictionary = biome_cfg.get(b, {})
+	var pal: Array = bc.get("ground", ["#4f8a3a", "#6aa548", "#8ab858"])
+	var t := n_color.get_noise_2d(x, z) * 0.5 + 0.5
+	var c0 := Color(pal[0])
+	var c1 := Color(pal[1])
+	var c2 := Color(pal[2])
+	var col := c0.lerp(c1, clampf(t * 2.0, 0.0, 1.0)) if t < 0.5 else c1.lerp(c2, clampf((t - 0.5) * 2.0, 0.0, 1.0))
+	# Orillas
+	var shore: Color = Color(cfg.get("shore_color", "#6a6a48"))
+	var sh := 1.0 - smoothstep(water, water + 1.2, h)
+	col = col.lerp(shore, sh * 0.8)
+	# Pendientes: roca
+	var rock: Color = Color(cfg.get("rock_color", "#6b6f66"))
+	col = col.lerp(rock, smoothstep(0.55, 0.85, slope))
+	col.a = bc.get("dark", 0.0)
+	return col
+
+## Busca una posición que cumpla una regla (para piezas de la nave y especiales).
+func find_spot(rng: RandomNumberGenerator, min_d: float, max_d: float, want_biome: String = "", near_water: bool = false, tries: int = 400) -> Vector2:
+	var best := Vector2.ZERO
+	var best_score := -INF
+	for i in tries:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(min_d, max_d)
+		var p := landing + Vector2(cos(a), sin(a)) * d
+		if absf(p.x) > half - 80.0 or absf(p.y) > half - 80.0:
+			continue
+		var h := height(p.x, p.y)
+		if h < water + 0.4:
+			continue
+		var score := rng.randf() * 0.5
+		if want_biome != "" and biome(p.x, p.y, h) == want_biome:
+			score += 2.0
+		if near_water:
+			var wet := false
+			for k in 8:
+				var q := p + Vector2(cos(k * TAU / 8.0), sin(k * TAU / 8.0)) * 14.0
+				if height(q.x, q.y) < water:
+					wet = true
+					break
+			if wet:
+				score += 2.0
+		if score > best_score:
+			best_score = score
+			best = p
+			if score > 2.4:
+				break
+	return best

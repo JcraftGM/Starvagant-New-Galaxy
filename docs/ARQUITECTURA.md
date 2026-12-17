@@ -1,0 +1,35 @@
+# Arquitectura técnica
+
+## Motor y estructura
+- **Godot 4.8**, GDScript, renderizador Forward+. Escena principal `scenes/main.tscn` (`scripts/main.gd`): menú → intro → planeta → viajes → final.
+- **Autoloads** (en este orden): `Data` (lee `data/*.json`), `Events` (bus de señales), `Loc` (idiomas y ajustes), `Clock` (hora, fases y soles), `Game` (partida, inventario, banderas, guardado), `Quests` (misiones), `Sfx` (música, ambiente y efectos).
+- Casi todo el contenido es **dato**: objetos, edificios, recetas, misiones, robots y planetas viven en `data/`. Añadir un planeta = un JSON nuevo en `data/planets/` + entrada de viaje en misiones.
+
+## Mundo
+- `scripts/world/planet_gen.gd`: altura, biomas y color del suelo con `FastNoiseLite` (domain warp), montañas en el borde, zona de aterrizaje aplanada.
+- `chunk_builder.gd`: chunks de 64 m (malla 64×64) generados en **hilos propios** (`world.gd`, `_worker_loop`) e integrados uno por frame. Vegetación y rocas en `MultiMesh` con rangos de visibilidad; recursos con colisión y reaparición.
+- `kinds.gd`: comportamiento de cada cosa recolectable. `models.gd`: carga los GLB y les pone los shaders propios (viento, emisión, corte de copas).
+- `day_cycle.gd`: dos soles (ALFA azul, OMEGA rosa) más luz estelar, cielo propio, niebla y uniformes globales.
+
+## Jugador y colonia
+- `scripts/player/robot.gd`: movimiento, batería solar, linterna, recolección, pulso y escáner. `camera_rig.gd`: cámara isométrica (FOV 30, giro de 90°, zoom, inclinación automática si algo tapa al robot).
+- `scripts/entities/colony.gd`: colocación, red eléctrica (BFS desde la baliza y torres), iluminación y cargadores. `building.gd`: colas de fabricación, producción automática.
+- `companion.gd`: los 8 robots (tareas, ánimo, frases). `vehicle.gd`: rover. `creature.gd`: plumbos y chispas.
+
+## Interfaz
+- `scripts/ui/ui_theme.gd`: tema global (Exo 2 + Noto CJK), variaciones `PrimaryButton`, `TabButton`, `FlatButton`, `Card`, `Slot`, `SoftPanel`, `TutorialPanel`, y piezas reutilizables (teclas, chips de coste, iconos).
+- Texturas 9-slice en `assets/ui/skin` (`tools/icons/ui_skin.py`), glifos en `assets/ui/glyphs` (`tools/icons/ui_glyphs.py`) e iconos 3D en `assets/icons`: `tools/blender/build_items.py` modela los 30 objetos y `tools/icons/render_icons.gd` fotografía objetos, edificios, piezas, naves, robot y rover (`godot --path . -s tools/icons/render_icons.gd`, necesita pantalla o xvfb).
+- `hud.gd`: estado y franja del día, objetivo, recursos, barra de acciones clicable, radar, avisos, diálogos con retrato y ventanas. `tutorial.gd`: 11 pasos guiados y consejos de contexto (banderas `tut_*` y `tip_*` en la partida). `help_panel.gd`: ayuda F1.
+- Ventanas (`WindowBase`): construir, inventario, diario, robots, mapa, estación, pausa y ayuda.
+- Capturas de la interfaz: `godot --path . -- --lang=es --uishots=/tmp/ui/a`.
+
+## Recursos y herramientas
+- Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).
+- Audio: `tools/audio/` genera música, ambiente y efectos (`assets/audio/`).
+- Textos: `tools/i18n/` → `localization/<idioma>.json` (es, en, zh, pt, ko, ja).
+- Prueba de humo: `godot --path . -- --smoke` recorre edificios, ventanas, robots, vehículo, guardado, viaje y final.
+- Capturas: `godot --path . -- --autostart --planet=umbra --shots=/tmp/x:8,12`.
+
+## Exportar
+`export_presets.cfg` trae «Windows Desktop» y «Linux» con el .pck incrustado:
+`godot --headless --export-release "Windows Desktop" build/windows/StarvagantNewGalaxy.exe`
