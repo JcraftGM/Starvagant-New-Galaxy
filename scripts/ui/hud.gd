@@ -204,7 +204,7 @@ func _process(delta: float) -> void:
 	clock_label.text = Clock.clock_text()
 	phase_label.text = tr("phase_" + Clock.phase) + ("  ◆" if Clock.phase == "mixed" else "")
 	phase_label.add_theme_color_override("font_color", PHASE_COLORS.get(Clock.phase, Color.WHITE))
-	day_label.text = "%s · %s %d" % [tr("planet_" + w.planet_id), tr("ui_day"), Clock.day]
+	day_label.text = "%s · %s" % [tr("planet_" + w.planet_id), tr("ui_day_n") % Clock.day]
 	phase_bar.value = Clock.phase_progress()
 	battery_bar.max_value = Game.battery_max
 	battery_bar.value = Game.battery

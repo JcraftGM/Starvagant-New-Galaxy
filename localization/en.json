@@ -712,5 +712,6 @@
  "up_ship_semilla": "Semilla, the garden ship",
  "up_ship_vagabundo": "Vagabundo, a tribute to Starvagant",
  "up_speed": "Pollen wheel (+15% speed)",
- "up_turbo": "Rover turbo"
+ "up_turbo": "Rover turbo",
+ "ui_day_n": "Day %d"
 }

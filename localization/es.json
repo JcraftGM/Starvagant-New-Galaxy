@@ -712,5 +712,6 @@
  "up_ship_semilla": "Semilla, la nave jardín",
  "up_ship_vagabundo": "Vagabundo, homenaje a Starvagant",
  "up_speed": "Rueda de polen (+15 % velocidad)",
- "up_turbo": "Turbo del rover"
+ "up_turbo": "Turbo del rover",
+ "ui_day_n": "Día %d"
 }

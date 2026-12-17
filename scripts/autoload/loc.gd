@@ -23,6 +23,9 @@ func _ready() -> void:
 			t.add_message(key, txt)
 		TranslationServer.add_translation(t)
 	var lang: String = settings.get_value("general", "lang", "")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--lang="):
+			lang = a.substr(7)
 	if lang == "":
 		lang = OS.get_locale_language()
 		if not lang in LANGS:

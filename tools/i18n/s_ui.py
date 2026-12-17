@@ -4,6 +4,7 @@ S = {
     "ui_battery": ("Batería", "Battery"),
     "ui_power": ("Energía +%.0f W / −%.0f W · reserva %.0f/%.0f", "Power +%.0f W / −%.0f W · storage %.0f/%.0f"),
     "ui_day": ("Día", "Day"),
+    "ui_day_n": ("Día %d", "Day %d"),
     "ui_missions": ("MISIONES", "MISSIONS"),
     "ui_saved": ("Partida guardada", "Game saved"),
     "hint_controls": ("WASD mover · E usar · Espacio pulso · F escáner · B construir · Tab inventario · M mapa · J diario · C robots · V rover · Q/R girar cámara",
