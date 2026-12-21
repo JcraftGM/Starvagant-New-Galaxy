@@ -127,6 +127,7 @@ func _shot(w: Node, path: String) -> void:
 			mid += b.global_position / w.colony.buildings.size()
 		w.camera_rig.process_mode = Node.PROCESS_MODE_DISABLED
 		var cam: Camera3D = root.get_viewport().get_camera_3d()
+		RenderingServer.global_shader_parameter_set("canopy_fade", 0.0001)   # sin recorte
 		cam.global_position += mid + Vector3.UP * 2.5 - w.player.global_position
 		await process_frame
 	await RenderingServer.frame_post_draw
