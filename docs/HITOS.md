@@ -7,5 +7,6 @@
 | 0.3.0 | Interfaz nueva (tema propio, iconos 3D de Blender, barra de acciones, radar, retratos), tutorial guiado, consejos de contexto y ayuda F1. | Entregado (.exe Windows) |
 | 0.4.0 | Correcciones 1 y 2 de Inge: RIKO y los 8 compañeros hechos con el creador de personajes del Starvagant original, con sus animaciones y herramientas; Errante, Vagabundo y deslizador del original; piezas de la nave más grandes y llamativas. | Entregado (.exe Windows) |
 | 0.5.0 | Corrección 3 de Inge: gráficos nuevos (suelo con texturas, hierba densa, naturaleza nueva en los 4 planetas, agua, luz, partículas y 4 niveles de calidad). | Entregado (.exe Windows) |
-| Siguiente | Correcciones en marcha: tutoriales y edificios. | En curso |
+| 0.6.0 | Los 24 edificios rediseñados, cada uno con modelo propio y partes que giran con energía. | Entregado (.exe Windows) |
+| Siguiente | Corrección en marcha: tutoriales. | En curso |
 | Después | Canciones con voz (prompts en `PROMPTS_CANCIONES.md`), nombre definitivo del robot protagonista, más planetas. | Pendiente |
