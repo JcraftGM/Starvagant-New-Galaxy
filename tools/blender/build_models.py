@@ -170,9 +170,13 @@ class Builder:
         self._xf(allv, loc, rot)
         return self._finish(allv, color, mat)
 
+    def recalc(self):
+        """Orienta las caras hacia fuera."""
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces[:])
+
     def build(self, name):
         me = bpy.data.meshes.new(name)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces[:])
+        self.recalc()
         self.bm.to_mesh(me)
         self.bm.free()
         # El exportador glTF usa el atributo de color activo
@@ -761,140 +765,6 @@ def ship_faro():
 # Edificios de la colonia
 # ----------------------------------------------------------------------------
 
-def bld_base(b, w=3.0, d=3.0):
-    b.box((w + 0.4, d + 0.4, 0.3), loc=(0, 0, 0.15), color=P["metal_d"], mat="Metal")
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            b.box((0.2, 0.2, 0.2), loc=(sx * (w / 2 + 0.05), sy * (d / 2 + 0.05), 0.35), color=P["paint2"])
-
-
-def building(kind):
-    def fn(b):
-        rng = b.rng
-        if kind == "beacon":
-            bld_base(b, 3.2, 3.2)
-            b.cyl(1.2, 1.5, 1.4, 8, loc=(0, 0, 1.0), color=P["hull"], mat="Metal")
-            b.cyl(0.18, 0.12, 4.0, 6, loc=(0, 0, 3.5), color=P["metal"], mat="Metal")
-            b.ico(0.4, 2, loc=(0, 0, 5.6), color=P["paint2"], mat="Glow")
-            b.torus(0.9, 0.08, 16, 6, loc=(0, 0, 4.3), color=P["eye"], mat="Glow")
-            b.box((1.6, 0.6, 0.6), loc=(0, 1.4, 0.6), color=P["paint"])
-            b.box((0.8, 0.05, 0.3), loc=(0, 1.71, 0.7), color=P["eye"], mat="Glow")
-        elif kind == "workshop":
-            bld_base(b, 4, 3)
-            b.box((4, 3, 0.2), loc=(0, 0, 2.6), rot=(0.08, 0, 0), color=P["paint"])
-            for sx in (-1.8, 1.8):
-                for sy in (-1.3, 1.3):
-                    b.cyl(0.1, 0.1, 2.4, 5, loc=(sx, sy, 1.4), color=P["metal_d"], mat="Metal")
-            b.box((2.5, 1.0, 0.9), loc=(0, -0.5, 0.75), color=P["wood_plank"])
-            b.box((0.6, 0.6, 0.6), loc=(-1.2, 0.8, 0.6), color=P["hull_d"], mat="Metal")
-            b.cyl(0.25, 0.25, 0.3, 8, loc=(0.6, -0.5, 1.35), color=P["metal"], mat="Metal")
-            b.box((0.4, 0.05, 0.3), loc=(1.5, -1.0, 1.1), color=P["eye"], mat="Glow")
-        elif kind == "solar":
-            bld_base(b, 2.4, 2.4)
-            b.cyl(0.12, 0.12, 1.6, 6, loc=(0, 0, 1.0), color=P["metal"], mat="Metal")
-            b.box((2.6, 1.8, 0.08), loc=(0, 0, 1.9), rot=(0.5, 0, 0), color=hexcol("1c3d7a"), mat="Metal")
-            for i in range(4):
-                b.box((0.04, 1.75, 0.09), loc=(-0.97 + i * 0.65, 0, 1.9), rot=(0.5, 0, 0), color=P["crystal"], mat="Glow")
-        elif kind == "battery":
-            bld_base(b, 2.4, 2.4)
-            for i in range(3):
-                b.cyl(0.4, 0.4, 1.8, 10, loc=(-0.8 + i * 0.8, 0, 1.2), color=P["hull_d"], mat="Metal")
-                b.cyl(0.42, 0.42, 0.25, 10, loc=(-0.8 + i * 0.8, 0, 1.6), color=P["glow_green"], mat="Glow")
-        elif kind == "lamp":
-            b.cyl(0.4, 0.5, 0.3, 6, loc=(0, 0, 0.15), color=P["metal_d"], mat="Metal")
-            b.cyl(0.08, 0.06, 3.0, 6, loc=(0, 0, 1.6), color=P["wood_plank"])
-            b.ico(0.32, 1, loc=(0, 0, 3.2), color=P["paint2"], mat="Glow")
-            b.cyl(0.4, 0.1, 0.25, 6, loc=(0, 0, 3.55), color=P["metal_d"], mat="Metal")
-        elif kind == "refinery":
-            bld_base(b, 4, 3.5)
-            b.cyl(1.1, 1.3, 2.6, 10, loc=(-0.8, 0, 1.6), color=P["hull_d"], mat="Metal")
-            b.cyl(0.25, 0.25, 2.2, 6, loc=(-0.8, 0.0, 3.8), color=P["metal_d"], mat="Metal")
-            b.box((1.6, 2.4, 1.4), loc=(1.1, 0, 1.0), color=P["paint"])
-            b.box((0.05, 1.2, 0.4), loc=(1.92, 0, 1.2), color=hexcol("ff9a3a"), mat="Glow")
-            b.torus(1.15, 0.08, 16, 5, loc=(-0.8, 0, 2.2), color=hexcol("ff9a3a"), mat="Glow")
-        elif kind == "extractor":
-            bld_base(b, 3, 3)
-            for i in range(3):
-                a = i * math.tau / 3
-                b.cyl(0.12, 0.08, 4.2, 5, loc=(math.cos(a) * 0.8, math.sin(a) * 0.8, 2.0), rot=(-0.2 * math.sin(a), 0.2 * math.cos(a), 0), color=P["paint2"], mat="Metal")
-            b.box((0.9, 0.9, 0.9), loc=(0, 0, 3.7), color=P["hull_d"], mat="Metal")
-            b.cyl(0.25, 0.05, 2.0, 8, loc=(0, 0, 1.4), color=P["metal"], mat="Metal")
-            b.box((1.0, 0.8, 0.8), loc=(1.1, 1.0, 0.7), color=P["metal_d"], mat="Metal")
-        elif kind == "harvester":
-            bld_base(b, 3, 3)
-            b.box((2.2, 2.2, 1.2), loc=(0, 0, 0.9), color=P["leaf_d"])
-            b.cyl(0.08, 0.08, 2.0, 5, loc=(0, 0, 2.3), color=P["metal"], mat="Metal")
-            for i in range(4):
-                a = i * math.pi / 2
-                b.box((1.4, 0.15, 0.05), loc=(math.cos(a) * 0.7, math.sin(a) * 0.7, 3.3), rot=(0, 0.2, a), color=P["paint"])
-            b.box((0.05, 1.0, 0.3), loc=(1.12, 0, 1.0), color=P["glow_green"], mat="Glow")
-        elif kind == "greenhouse":
-            bld_base(b, 4, 4)
-            b.sphere(2.0, 12, 6, loc=(0, 0, 0.3), scale=(1, 1, 0.9), color=hexcol("9fe8d8", 1), mat="Glow")
-            for i in range(5):
-                b.ico(0.4, 1, loc=(rng.uniform(-1, 1), rng.uniform(-1, 1), 0.7), color=P[rng.choice(["leaf_l", "pink", "leaf"])])
-        elif kind == "radar":
-            bld_base(b, 2.6, 2.6)
-            b.cyl(0.6, 0.8, 1.6, 8, loc=(0, 0, 1.1), color=P["hull_d"], mat="Metal")
-            b.sphere(1.5, 14, 6, loc=(0, 0, 2.6), scale=(1, 1, 0.35), rot=(0.7, 0, 0), color=P["hull"], mat="Metal")
-            b.cyl(0.04, 0.04, 1.2, 4, loc=(0, -0.4, 3.1), rot=(0.7, 0, 0), color=P["metal"], mat="Metal")
-            b.ico(0.1, 1, loc=(0, -0.8, 3.6), color=P["red"], mat="Glow")
-        elif kind == "garage":
-            bld_base(b, 5, 4)
-            b.box((5, 4, 0.25), loc=(0, 0, 3.0), color=P["hull_d"], mat="Metal")
-            b.box((0.3, 4, 3.0), loc=(-2.35, 0, 1.6), color=P["paint"])
-            b.box((5, 0.3, 3.0), loc=(0, 1.85, 1.6), color=P["paint"])
-            b.box((0.2, 0.2, 0.2), loc=(2.4, -1.8, 3.2), color=P["paint2"], mat="Glow")
-            b.box((0.8, 0.8, 1.2), loc=(-1.6, 1.2, 0.9), color=P["metal_d"], mat="Metal")
-        elif kind == "drydock":
-            bld_base(b, 9, 7)
-            for sx in (-4, 4):
-                for sy in (-3, 3):
-                    b.cyl(0.25, 0.25, 6.0, 6, loc=(sx, sy, 3.2), color=P["paint2"], mat="Metal")
-            for sy in (-3, 3):
-                b.box((8.5, 0.35, 0.35), loc=(0, sy, 6.0), color=P["metal_d"], mat="Metal")
-            b.box((0.35, 6.5, 0.35), loc=(0, 0, 6.2), color=P["metal_d"], mat="Metal")
-            b.box((0.4, 0.4, 1.2), loc=(0, 0, 5.4), color=P["metal"], mat="Metal")
-            for sx in (-4, 4):
-                b.ico(0.15, 1, loc=(sx, 3, 6.3), color=P["red"], mat="Glow")
-        elif kind == "charger":
-            b.cyl(0.6, 0.7, 0.2, 8, loc=(0, 0, 0.1), color=P["metal_d"], mat="Metal")
-            b.box((0.5, 0.3, 1.4), loc=(0, 0.3, 0.8), color=P["hull"], mat="Metal")
-            b.box((0.3, 0.05, 0.4), loc=(0, 0.14, 1.1), color=P["glow_green"], mat="Glow")
-            b.torus(0.5, 0.05, 14, 5, loc=(0, 0, 0.25), color=P["glow_green"], mat="Glow")
-        elif kind == "pylon":
-            b.cyl(0.3, 0.35, 0.2, 6, loc=(0, 0, 0.1), color=P["metal_d"], mat="Metal")
-            b.cyl(0.06, 0.06, 3.0, 5, loc=(0, 0, 1.6), color=P["metal"], mat="Metal")
-            b.torus(0.25, 0.05, 10, 4, loc=(0, 0, 3.0), color=P["eye"], mat="Glow")
-        elif kind == "robot_factory":
-            bld_base(b, 6, 5)
-            b.box((5, 4, 3), loc=(0, 0, 1.8), color=P["hull_d"], mat="Metal")
-            b.box((2.0, 0.1, 2.0), loc=(0, -2.02, 1.4), color=P["dark"])
-            b.box((1.8, 0.05, 0.2), loc=(0, -2.08, 2.6), color=P["eye"], mat="Glow")
-            b.cyl(0.4, 0.4, 2.0, 8, loc=(1.8, 1.2, 4.0), color=P["metal_d"], mat="Metal")
-            b.ico(0.7, 2, loc=(-1.2, 0.6, 3.9), color=P["glow_cyan"], mat="Glow")
-            b.torus(0.9, 0.1, 16, 5, loc=(-1.2, 0.6, 3.9), rot=(1.2, 0, 0), color=P["metal"], mat="Metal")
-        elif kind == "transmitter":
-            bld_base(b, 6, 6)
-            b.cyl(0.4, 0.15, 12.0, 6, loc=(0, 0, 6.2), color=P["metal"], mat="Metal")
-            b.sphere(3.0, 16, 6, loc=(0, 0, 10.5), scale=(1, 1, 0.3), rot=(0.4, 0, 0), color=P["hull"], mat="Metal")
-            b.ico(0.4, 2, loc=(0, -1.0, 12.5), color=P["glow_pink"], mat="Glow")
-            for i in range(3):
-                a = i * math.tau / 3
-                b.cyl(0.15, 0.1, 6.0, 5, loc=(math.cos(a) * 1.5, math.sin(a) * 1.5, 3.0), rot=(0.25 * math.sin(a), -0.25 * math.cos(a), 0), color=P["paint"], mat="Metal")
-        elif kind == "node":
-            # El nodo: anillo gigante como los del sistema Saily
-            b.torus(8.0, 0.9, 40, 10, loc=(0, 0, 10), rot=(math.pi / 2, 0, 0), color=P["hull_d"], mat="Metal")
-            b.torus(7.0, 0.2, 40, 6, loc=(0, 0, 10), rot=(math.pi / 2, 0, 0), color=P["glow_pink"], mat="Glow")
-            b.torus(8.9, 0.15, 40, 6, loc=(0, 0, 10), rot=(math.pi / 2, 0, 0), color=P["glow_cyan"], mat="Glow")
-            for i in range(8):
-                a = i * math.tau / 8
-                b.box((1.2, 1.2, 1.8), loc=(math.cos(a) * 8.0, 0, 10 + math.sin(a) * 8.0), rot=(0, -a, 0), color=P["paint"], mat="Metal")
-            b.box((6, 3, 2), loc=(0, 0, 1.0), color=P["metal_d"], mat="Metal")
-            b.cyl(0.6, 0.6, 2.0, 8, loc=(0, 0, 2.5), color=P["metal"], mat="Metal")
-    return fn
-
-
 
 # ----------------------------------------------------------------------------
 # Especiales y planetas 2-4
@@ -1146,9 +1016,8 @@ def main():
     single("ship_semilla", ship_semilla(), seed=403)
     single("ship_grulla", ship_grulla(), seed=404)
     single("ship_faro", ship_faro(), seed=405)
-    for k in ["beacon", "workshop", "solar", "battery", "lamp", "refinery", "extractor", "harvester",
-              "greenhouse", "radar", "garage", "drydock", "charger", "pylon", "robot_factory", "transmitter", "node"]:
-        single("bld_" + k, building(k), seed=500 + len(k))
+    import buildings  # los 24 edificios, también en su propio archivo
+    buildings.build_all()
     single("echo_stone", echo_stone(), seed=600)
     single("node_monolith", node_monolith(), seed=601)
     for i in range(2):

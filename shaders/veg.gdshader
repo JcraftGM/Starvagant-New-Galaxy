@@ -8,7 +8,7 @@ uniform float emissive = 0.0;      // 0 = no emite
 uniform float metallic_v = 0.0;
 uniform float roughness_v = 0.85;
 uniform vec4 tint : source_color = vec4(1.0);
-uniform float fade_canopy = 0.0;   // 1 = se desvanece si tapa al jugador
+uniform float fade_canopy = 0.0;   // 1 = se desvanece si tapa al jugador o le hace de techo; 0.5 = solo si lo tapa
 uniform float glow_night_boost = 1.5;
 
 global uniform float wind_time;
@@ -32,7 +32,7 @@ void fragment() {
 	if (fade_canopy > 0.0 && !IN_SHADOW_PASS) {
 		// Corte isométrico: lo que está entre la cámara y el robot se tramea.
 		// 1) Cerca del robot en pantalla (cualquier altura).
-		// 2) En el primer plano, todo lo que esté muy por encima del robot (copas altas).
+		// 2) En el primer plano, todo lo que esté muy por encima del robot (copas altas; los edificios no).
 		vec3 pv = player_view_pos;
 		float fade = 1.0;
 		if (-VERTEX.z < -pv.z - 1.5) {
@@ -44,7 +44,7 @@ void fragment() {
 			float above = wp.y - player_world_pos.y;
 			float closer = (-pv.z) - (-VERTEX.z);
 			float band = max(1.0 - smoothstep(canopy_fade * 2.2, canopy_fade * 3.6, d), smoothstep(14.0, 24.0, closer));
-			fade = min(fade, 1.0 - smoothstep(4.0, 7.0, above) * smoothstep(2.0, 8.0, closer) * band);
+			fade = min(fade, 1.0 - smoothstep(4.0, 7.0, above) * smoothstep(2.0, 8.0, closer) * band * step(0.75, fade_canopy));
 		}
 		if (fade < 0.999) {
 			int x = int(FRAGCOORD.x) % 4;

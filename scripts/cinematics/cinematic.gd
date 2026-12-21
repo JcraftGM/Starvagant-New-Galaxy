@@ -187,7 +187,7 @@ func _ending() -> void:
 	var umbra: MeshInstance3D = space.planets["umbra"]
 	space.ship.visible = false
 	var node := MeshInstance3D.new()
-	node.mesh = Models.mesh("bld_node")
+	node.mesh = Models.building_afloat("bld_node")
 	node.position = umbra.position + Vector3(30, 0, 30)
 	node.scale = Vector3.ONE * 0.8
 	space.add_child(node)

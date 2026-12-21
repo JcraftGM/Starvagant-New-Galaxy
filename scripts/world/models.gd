@@ -15,23 +15,23 @@ const WIND := {
 	"ash_tree_0": 0.1, "ash_tree_1": 0.1, "frost_tree_0": 0.15, "frost_tree_1": 0.15, "storm_tree_0": 0.35, "storm_tree_1": 0.35,
 	"ash_grass": 2.0, "ice_grass": 1.5, "storm_grass": 3.2, "ember_flower": 1.5,
 }
-## Modelos cuyo dosel se desvanece si tapa al robot.
+## Modelos cuyo dosel se desvanece si tapa al robot o le hace de techo. Los edificios («bld_») solo si lo tapan.
 const CANOPY := ["tree_giant_0", "tree_giant_1", "tree_fronda_0", "tree_fronda_1", "tree_fronda_2", "tree_fronda_blue",
 	"tree_fronda_pink", "tree_pine_0", "tree_pine_1", "tree_glow_0", "tree_glow_1", "ash_tree_0", "ash_tree_1", "frost_tree_0", "frost_tree_1", "storm_tree_0", "storm_tree_1",
-	"ruin_arch", "ruin_pillar_0", "ruin_pillar_1", "bld_drydock", "bld_garage", "bld_workshop", "bld_transmitter", "bld_node",
+	"ruin_arch", "ruin_pillar_0", "ruin_pillar_1",
 	"obsidian_spire_0", "obsidian_spire_1", "ice_spire_0", "ice_spire_1", "node_monolith"]
 
 static var _mesh_cache := {}
 static var _mat_cache := {}
 
-static func material(kind: String, wind: float = 0.0, fade: bool = false, tint: Color = Color.WHITE) -> ShaderMaterial:
-	var key := "%s|%.2f|%s|%s" % [kind, wind, fade, tint.to_html()]
+static func material(kind: String, wind: float = 0.0, fade: float = 0.0, tint: Color = Color.WHITE) -> ShaderMaterial:
+	var key := "%s|%.2f|%.1f|%s" % [kind, wind, fade, tint.to_html()]
 	if _mat_cache.has(key):
 		return _mat_cache[key]
 	var m := ShaderMaterial.new()
 	m.shader = VEG_SHADER
 	m.set_shader_parameter("wind", wind)
-	m.set_shader_parameter("fade_canopy", 1.0 if fade else 0.0)
+	m.set_shader_parameter("fade_canopy", fade)
 	m.set_shader_parameter("tint", tint)
 	match kind:
 		"Glow":
@@ -60,7 +60,7 @@ static func mesh(name: String, tint: Color = Color.WHITE) -> Mesh:
 	var inst := scene.instantiate()
 	var out := ArrayMesh.new()
 	var wind: float = WIND.get(name, 0.0)
-	var fade: bool = name in CANOPY
+	var fade := 1.0 if name in CANOPY else (0.5 if name.begins_with("bld_") else 0.0)
 	for mi in _mesh_instances(inst):
 		var src: Mesh = mi.mesh
 		var xf: Transform3D = _rel_transform(mi, inst)
@@ -82,6 +82,31 @@ static func mesh(name: String, tint: Color = Color.WHITE) -> Mesh:
 	_mesh_cache[key] = out
 	return out
 
+## Copia de un edificio sin el cimiento que va bajo tierra, para verlo suelto (iconos, final).
+static func building_afloat(name: String) -> Mesh:
+	var src := mesh(name)
+	var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var arrays := src.surface_get_arrays(s)
+		var vs: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for i in vs.size():
+			vs[i].y = maxf(vs[i].y, -0.4)
+		arrays[Mesh.ARRAY_VERTEX] = vs
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(s, src.surface_get_material(s))
+	return out
+
+## Parte giratoria de un edificio («spin» en data/buildings.json), colocada en su eje, o null.
+## La malla es <modelo>_spin y gira sobre «axis» (vertical si no se indica).
+static func spin_part(def: Dictionary) -> MeshInstance3D:
+	if not def.has("spin"):
+		return null
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh(def.model + "_spin")
+	var p: Array = def.spin.pos
+	mi.position = Vector3(p[0], p[1], p[2])
+	return mi
+
 ## Instancia un modelo con piezas separadas (robot, rover) con los materiales del juego.
 static func scene(name: String, tint: Color = Color.WHITE) -> Node3D:
 	var path := DIR % name
@@ -89,7 +114,7 @@ static func scene(name: String, tint: Color = Color.WHITE) -> Node3D:
 	for mi in _mesh_instances(inst):
 		var src: Mesh = mi.mesh
 		for s in src.get_surface_count():
-			mi.set_surface_override_material(s, material(_mat_name(src.surface_get_material(s)), 0.0, false, tint))
+			mi.set_surface_override_material(s, material(_mat_name(src.surface_get_material(s)), 0.0, 0.0, tint))
 	return inst
 
 static func _mat_name(m: Material) -> String:

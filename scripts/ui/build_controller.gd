@@ -34,6 +34,10 @@ func start(p_id: String) -> void:
 	ghost = MeshInstance3D.new()
 	ghost.mesh = Models.mesh(d.model)
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var spin := Models.spin_part(d)
+	if spin:
+		spin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ghost.add_child(spin)
 	Game.world.add_child(ghost)
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -87,12 +91,12 @@ func _process(_delta: float) -> void:
 	pos = hit
 	pos.y = w.height_at(pos.x, pos.z)
 	reason = w.colony.check_place(id, pos)
-	ghost.global_position = pos
+	ghost.global_position = Vector3(pos.x, w.colony.seat_height(pos, Data.building(id).get("radius", 2.0)), pos.z)
 	ghost.rotation.y = rot
 	ring.global_position = pos + Vector3.UP * 0.15
 	var m := mat_ok if reason == "" else mat_bad
-	for s in ghost.mesh.get_surface_count():
-		ghost.set_surface_override_material(s, m)
+	for g in [ghost] + ghost.get_children():
+		g.material_override = m
 	ring.material_override = m
 	hint.text = "" if reason == "" else tr(reason)
 	hint.visible = reason != ""

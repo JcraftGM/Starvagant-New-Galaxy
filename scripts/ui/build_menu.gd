@@ -75,8 +75,6 @@ func _card(id: String, unlocked: bool) -> Control:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(h)
 	var ic := UiTheme.tex_rect(UiTheme.icon("bld_" + id), 84)
-	if d.has("tint"):
-		ic.modulate = Color(d.tint).lerp(Color.WHITE, 0.45)
 	if not unlocked:
 		ic.modulate = Color(0.25, 0.3, 0.33, 0.9)
 	h.add_child(ic)

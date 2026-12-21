@@ -26,7 +26,10 @@
 
 ## Recursos y herramientas
 - Piezas de la nave: `tools/blender/ship_parts.py` (8 piezas + `part_crater`, con oclusión horneada en los vértices). Se llama desde `build_models.py` o suelto: `python tools/blender/ship_parts.py assets/models wing`. En el mundo, `scripts/entities/part_marker.gd` añade el cráter amoldado al terreno, la columna de luz dorada, el anillo y el humo. Capturas: `godot --path . -s tools/test/part_shots.gd -- --autostart --out=/tmp/piezas`.
-- Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).
+- Edificios: `tools/blender/buildings.py` (los 24, cada uno con modelo propio) sobre las piezas comunes de `building_kit.py`. Se llama desde `build_models.py` o suelto: `python tools/blender/buildings.py assets/models radar garage`. Reglas: el frente es -Y y el lado bueno +X (lo que ve la cámara sin girarlo), no salirse del `radius` de `data/buildings.json` y los colores «Glow» oscuros y saturados, o se queman a blanco. Bajo la plataforma llevan un cimiento de piedra que tapa los desniveles (`Colony.seat_height` los asienta en el punto más alto); `Models.building_afloat` lo quita para iconos y cinemáticas.
+- Partes que giran: `"spin": {"pos", "axis", "speed"}` en `data/buildings.json` y el modelo `<modelo>_spin`. Giran con energía (`building.gd`); más despacio si el edificio no está trabajando.
+- Capturas de edificios: `godot --path . -s tools/test/building_shots.gd -- --autostart --planet=ceniza --ids=foundry,dorm --at=10,22 --out=/tmp/edif`.
+- Modelos: `tools/blender/build_models.py` genera los GLB de `assets/models/` con Blender (`bpy`).
 - Del Starvagant original: `tools/original/` lee una copia de sus fuentes (solo lectura) y exporta robots (`aspectos.json` + `exportar_robots.ts` → `assets/models/original/robots`) y naves, deslizador, herramientas y estructuras (`objetos.json` + `exportar_objetos.ts`).
 - Capturas de revisión: `-- --robots=ruta:clip1,clip2`, `-- --modelos=ruta:modelo` y `-- --acciones=ruta` (robots en faena dentro del juego).
 - Audio: `tools/audio/` genera música, ambiente y efectos (`assets/audio/`).
