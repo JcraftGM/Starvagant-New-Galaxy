@@ -25,6 +25,7 @@
 - Capturas de la interfaz: `godot --path . -- --lang=es --uishots=/tmp/ui/a`.
 
 ## Recursos y herramientas
+- Piezas de la nave: `tools/blender/ship_parts.py` (8 piezas + `part_crater`, con oclusión horneada en los vértices). Se llama desde `build_models.py` o suelto: `python tools/blender/ship_parts.py assets/models wing`. En el mundo, `scripts/entities/part_marker.gd` añade el cráter amoldado al terreno, la columna de luz dorada, el anillo y el humo. Capturas: `godot --path . -s tools/test/part_shots.gd -- --autostart --out=/tmp/piezas`.
 - Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).
 - Del Starvagant original: `tools/original/` lee una copia de sus fuentes (solo lectura) y exporta robots (`aspectos.json` + `exportar_robots.ts` → `assets/models/original/robots`) y naves, deslizador, herramientas y estructuras (`objetos.json` + `exportar_objetos.ts`).
 - Capturas de revisión: `-- --robots=ruta:clip1,clip2`, `-- --modelos=ruta:modelo` y `-- --acciones=ruta` (robots en faena dentro del juego).

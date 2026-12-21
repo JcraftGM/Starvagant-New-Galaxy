@@ -692,56 +692,8 @@ def build_rover():
 
 
 # ----------------------------------------------------------------------------
-# Nave y piezas
+# Naves (las piezas sueltas de la Errante están en ship_parts.py)
 # ----------------------------------------------------------------------------
-
-def ship_part(kind):
-    def fn(b):
-        rng = b.rng
-        if kind == "ai_core":
-            b.box((1.2, 1.2, 1.0), loc=(0, 0, 0.5), color=P["hull_d"], mat="Metal")
-            b.ico(0.5, 2, loc=(0, 0, 1.2), color=P["eye"], mat="Glow")
-            b.torus(0.7, 0.08, 16, 6, loc=(0, 0, 1.2), rot=(0.4, 0, 0), color=P["paint"])
-        elif kind == "hull_panel":
-            b.box((3.0, 2.0, 0.2), loc=(0, 0, 0.6), rot=(0.4, 0.2, 0.3), color=P["hull"], mat="Metal")
-            b.box((2.8, 0.3, 0.22), loc=(0, 0.2, 0.9), rot=(0.4, 0.2, 0.3), color=P["paint"])
-            b.box((0.4, 0.4, 0.4), loc=(1.0, -0.5, 0.2), color=P["dark"])
-        elif kind == "reactor":
-            b.cyl(0.9, 0.9, 2.0, 12, loc=(0, 0, 0.9), rot=(1.4, 0, 0.3), color=P["hull_d"], mat="Metal")
-            b.torus(0.95, 0.12, 16, 6, loc=(0, 0, 0.9), rot=(1.4 + math.pi / 2, 0, 0.3), color=P["paint2"], mat="Glow")
-            b.ico(0.5, 1, loc=(0.25, -0.9, 1.0), color=P["glow_cyan"], mat="Glow")
-        elif kind == "antenna":
-            b.cyl(0.1, 0.06, 3.5, 6, loc=(0, 0, 1.7), rot=(0.25, 0, 0), color=P["metal"], mat="Metal")
-            b.sphere(1.0, 12, 5, loc=(0, -0.45, 3.4), scale=(1, 1, 0.3), rot=(0.6, 0, 0), color=P["hull"], mat="Metal")
-            b.ico(0.12, 1, loc=(0, -0.75, 3.8), color=P["red"], mat="Glow")
-            b.box((1.0, 1.0, 0.3), loc=(0, 0, 0.15), color=P["hull_d"], mat="Metal")
-        elif kind == "landing_gear":
-            b.cyl(0.15, 0.15, 2.2, 6, loc=(0, 0, 1.0), rot=(0.6, 0, 0), color=P["metal"], mat="Metal")
-            b.cyl(0.6, 0.6, 0.4, 10, loc=(0, 0.7, 0.2), rot=(math.pi / 2, 0, 0.4), color=P["rubber"])
-            b.box((0.8, 0.5, 0.4), loc=(0, -0.6, 1.9), color=P["hull_d"], mat="Metal")
-        elif kind == "heat_shield":
-            b.sphere(2.0, 14, 6, loc=(0, 0, 0.2), scale=(1, 1, 0.35), color=P["dark"])
-            for i in range(10):
-                a = rng.uniform(0, math.tau)
-                d = rng.uniform(0.3, 1.8)
-                b.box((0.4, 0.4, 0.1), loc=(math.cos(a) * d, math.sin(a) * d, 0.55), color=P["paint"], mat="Glow")
-        elif kind == "wing":
-            b.box((4.0, 1.6, 0.18), loc=(0, 0, 0.8), rot=(0.25, 0.1, 0.2), color=P["hull"], mat="Metal")
-            b.box((3.8, 0.25, 0.2), loc=(0.1, -0.6, 0.65), rot=(0.25, 0.1, 0.2), color=P["paint"])
-            b.cyl(0.35, 0.25, 1.2, 8, loc=(-1.8, 0, 0.9), rot=(0, math.pi / 2, 0.2), color=P["metal_d"], mat="Metal")
-        elif kind == "jump_engine":
-            b.cyl(1.2, 0.8, 2.6, 12, loc=(0, 0, 1.2), rot=(1.3, 0, 0.5), color=P["metal_d"], mat="Metal")
-            b.torus(1.25, 0.15, 18, 6, loc=(0, 0.2, 1.2), rot=(1.3 + math.pi / 2, 0, 0.5), color=P["glow_pink"], mat="Glow")
-            b.torus(0.9, 0.12, 18, 6, loc=(0, -0.6, 1.3), rot=(1.3 + math.pi / 2, 0, 0.5), color=P["glow_cyan"], mat="Glow")
-            b.ico(0.5, 1, loc=(0, -1.2, 1.1), color=P["white"], mat="Glow")
-        # escombros alrededor
-        for i in range(6):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(1.5, 3.0)
-            b.box((rng.uniform(0.2, 0.7), rng.uniform(0.1, 0.5), 0.08), loc=(math.cos(a) * d, math.sin(a) * d, 0.05), rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(0, 3)), color=P[rng.choice(["hull", "hull_d", "paint"])], mat="Metal")
-        b.ico(0.6, 1, loc=(0, 0, -0.05), scale=(3.5, 3.5, 0.12), color=P["bark_dark"], noise=0.2)  # tierra quemada
-    return fn
-
 
 def ship_full(broken=False):
     """La nave de RIKO (Errante). Se usa en la cinemática y en el dique de reparación."""
@@ -1185,8 +1137,9 @@ def main():
     single("hollow_stump", hollow_stump(), seed=225)
     single("creature_plumbo", creature_plumbo(), seed=230)
     single("creature_chispa", creature_chispa(), seed=231)
-    for k in ["ai_core", "hull_panel", "reactor", "antenna", "landing_gear", "heat_shield", "wing", "jump_engine"]:
-        single("part_" + k, ship_part(k), seed=300 + len(k))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ship_parts  # las 8 piezas de la nave viven en su propio archivo
+    ship_parts.build_all()
     single("ship_errante", ship_full(False), seed=400)
     single("ship_errante_broken", ship_full(True), seed=401)
     single("ship_vagabundo", ship_vagabundo(), seed=402)
