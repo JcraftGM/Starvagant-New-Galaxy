@@ -1,9 +1,9 @@
 {
  "lessons": [
   {"id": "camera", "topic": "survive", "icon": "glyph:target", "when": ["time:12"], "done": ["did:camera"], "keys": "Q+R"},
+  {"id": "phases", "topic": "survive", "icon": "glyph:sun", "when": ["quest_done:f02", "time:90"], "spot": "clock"},
   {"id": "energy", "topic": "survive", "icon": "glyph:battery", "when": ["battery_below:0.93", "harvested:2"], "spot": "battery"},
   {"id": "sprint", "topic": "survive", "icon": "glyph:arrow", "when": ["far:45"], "done": ["did:sprint"], "keys": "Shift"},
-  {"id": "phases", "topic": "survive", "icon": "glyph:sun", "when": ["quest:f03b|time:260"], "spot": "clock"},
   {"id": "mixed", "topic": "survive", "icon": "glyph:star", "when": ["phase:mixed"], "urgent": true, "spot": "clock"},
   {"id": "night_soon", "topic": "survive", "icon": "glyph:moon", "when": ["hours:14.5:17"], "urgent": true, "spot": "clock"},
   {"id": "night", "topic": "survive", "icon": "glyph:pulse", "when": ["phase:night"], "done": ["did:pulse"], "keys": "Space", "urgent": true},

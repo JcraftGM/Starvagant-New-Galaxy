@@ -12,7 +12,8 @@ extends Node
 ##   metas   no juega: pide la guía para cada edificio, receta y mejora en varios momentos
 ## Con --planet=ceniza (o nacar, umbra) «todo» empieza ahí, con lo anterior dado por hecho, y
 ## acaba al viajar al planeta siguiente: así los cuatro tramos se prueban a la vez.
-## Con --calmado lee cada paso, mira los menús y no corre, como alguien que juega por primera vez.
+## Con --ritmo=1 lee cada paso, mira los menús y no corre. Con 2 o 3, el doble o el triple de
+## despacio: más o menos lo que tarda alguien que juega por primera vez.
 ## Termina con «[jugador] BIEN» o «[jugador] MAL» y el código de salida 0 o 1.
 
 const Guide := preload("res://scripts/tutorial/guide.gd")
@@ -56,6 +57,7 @@ var _granted := {}
 var _spot_cache := {}
 var _robot_q := ""
 var _calm := false
+var _pace := 0.0                # 0 = tan rápido como se pueda
 var _leg := ""                  # planeta en el que empezó el tramo
 var _cost := [0, 0, 0]          # planificar un paso: veces, microsegundos en total y el peor
 var _read := 0.0                # leyendo un paso nuevo
@@ -64,7 +66,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--jugador="):
 			mode = a.substr(10)
-	_calm = "--calmado" in OS.get_cmdline_user_args()
+		if a.begins_with("--ritmo="):
+			_pace = float(a.substr(8))
+	_calm = _pace > 0.0
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Events.request_travel.connect(_on_travel)
 	Events.toast.connect(func(t, _c): _say("    aviso: " + str(t)))
@@ -145,6 +149,8 @@ func _watch(delta: float) -> void:
 	var s: Dictionary = hud.tutorial.step if hud.tutorial.guide_visible() else {}
 	var sig: String = s.get("sig", "")
 	if hud.dialog.visible:
+		if _calm and not _seen.has(hud.dialog_text.text):
+			_say("    «%s»" % hud.dialog_text.text)
 		_count("diálogo", hud.dialog_text.text)
 	var l: Dictionary = hud.tutorial.lessons.current
 	if not l.is_empty() and not l.id in _lessons:
@@ -175,7 +181,7 @@ func _watch(delta: float) -> void:
 		_sig = sig
 		_sig_t = _t
 		if _calm and not _seen.has(s.get("text", "")):
-			_read = 1.5 + s.get("text", "").split(" ").size() * 0.4
+			_read = (1.5 + s.get("text", "").split(" ").size() * 0.4) * _pace
 		_count("guía", s.get("text", ""))
 		if sig != "" and (s.get("text", "").contains("{") or s.get("text", "").contains("gd_") or s.get("text", "") == ""):
 			_problem("texto roto en %s: %s" % [sig, s.get("text", "")])
@@ -367,7 +373,7 @@ func _place(id: String) -> void:
 		bc.off_grid = false
 	if bc.reason != "" or bc.pos.distance_to(spot) > 1.5 or _act_cd > 0.0:
 		return
-	_act_cd = 3.0 if _calm else 0.6
+	_act_cd = maxf(0.6, _pace * 3.0)
 	for down in [true, false]:
 		var cl := InputEventMouseButton.new()
 		cl.button_index = MOUSE_BUTTON_LEFT
@@ -467,13 +473,13 @@ func _jump(to: Vector3) -> void:
 func _key(action: String, cd: float = 0.5) -> void:
 	if _act_cd > 0.0:
 		return
-	_act_cd = cd * (2.0 if _calm else 1.0)
+	_act_cd = cd * maxf(1.0, _pace * 2.0)
 	hud.press_action(action)
 
 func _press(b) -> bool:
 	if b == null or _act_cd > 0.0:
 		return false
-	_act_cd = 1.6 if _calm else 0.6
+	_act_cd = maxf(0.6, _pace * 1.6)
 	if b.disabled:
 		_problem("el botón que pide la guía está apagado: %s" % step.get("text", ""))
 		_finish("botón apagado")
