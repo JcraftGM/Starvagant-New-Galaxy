@@ -14,6 +14,7 @@ var grid: GridContainer
 var _wanted := ""              # lo que pide la guía ahora mismo
 
 func build() -> void:
+	live = true
 	title_label.text = tr("ui_build")
 	glyph_name = "build"
 	set_subtitle(tr("ui_build_sub"))
@@ -31,6 +32,9 @@ func build() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	list.add_child(grid)
+	_fill(_last_cat)
+
+func refresh() -> void:
 	_fill(_last_cat)
 
 func _fill(ci: int) -> void:

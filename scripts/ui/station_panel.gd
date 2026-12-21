@@ -16,6 +16,7 @@ var _first := ""               # receta que pedía la guía al abrir: va arriba
 var _wanted := ""              # la que pide ahora
 
 func build() -> void:
+	live = true
 	custom_minimum_size = Vector2(880, 560)
 	title_label.text = tr("bld_" + building.id)
 	icon_tex = UiTheme.icon("bld_" + building.id)
@@ -23,6 +24,9 @@ func build() -> void:
 	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle_label.custom_minimum_size = Vector2(600, 0)
 	_first = hud.tutorial.focus("recipe")
+	_rebuild()
+
+func refresh() -> void:
 	_rebuild()
 
 func _rebuild() -> void:
@@ -73,8 +77,11 @@ func _recipes(st: String) -> void:
 	_queue_bar = UiTheme.bar(UiTheme.CYAN, 6)
 	_queue_bar.max_value = 1.0
 	_queue_box.add_child(_queue_bar)
+	var before := (_list.get_parent() as ScrollContainer).scroll_vertical if is_instance_valid(_list) else 0
 	_list = scroll(320)
+	var asked := _wanted
 	_wanted = hud.tutorial.focus("recipe")
+	_settle(before, _wanted != asked)
 	var list: Array = Data.recipes[st].filter(func(r): return r.id == _first) + Data.recipes[st].filter(func(r): return r.id != _first)
 	for r in list:
 		if r.has("unlock") and not Game.has_flag(r.unlock):
@@ -119,7 +126,7 @@ func _recipes(st: String) -> void:
 		bv.add_child(mk)
 		if r.id == _wanted:
 			UiTheme.glow(p)
-			_show_card.call_deferred(p)
+			p.set_meta("wanted", true)
 		elif not can and not hud.tutorial.act1_on() and Game.companions.size() < int(Data.game.get("max_companions", 8)):
 			var g := UiTheme.icon_button("target", tr("gd_guide_me"), func():
 				var once: bool = r.has("upgrade") and not r.get("repeatable", false)
@@ -138,9 +145,14 @@ func _recipes(st: String) -> void:
 			rep.toggled.connect(func(on): building.repeat_recipe = r.id if on else "")
 			bv.add_child(rep)
 
-func _show_card(c: Control) -> void:
-	if is_instance_valid(c) and c.is_inside_tree():
-		(_list.get_parent() as ScrollContainer).ensure_control_visible(c)
+## Al rehacer la lista se queda donde estaba, salvo que la guía pida otra receta.
+func _settle(at: int, show_wanted: bool) -> void:
+	var sc := _list.get_parent() as ScrollContainer
+	sc.draw.connect(func():
+		sc.scroll_vertical = at
+		for c in sc.get_child(0).get_children():
+			if show_wanted and c.has_meta("wanted"):
+				sc.ensure_control_visible(c), CONNECT_ONE_SHOT)
 
 func _out_icon(r: Dictionary) -> Texture2D:
 	if r.has("upgrade"):

@@ -92,6 +92,7 @@ func start() -> void:
 	Events.building_placed.connect(_touch.unbind(2))
 	Events.window_opened.connect(_touch.unbind(1))
 	Events.tutorial_event.connect(_touch.unbind(1))
+	Events.request_travel.connect(_on_travel)
 	for p in PARTS:
 		hud.reveal(p, _revealed(p))
 	if Game.away_seconds > RECAP_AFTER and mode() != "off":
@@ -181,6 +182,19 @@ func _check_asked() -> void:
 			g.asked = ""
 	if g.get("asked", "") == "pin" and g.get("pin", {}).is_empty():
 		g.asked = ""
+
+## Al salir hacia otro planeta: qué se iba a buscar y para cuál. Al volver, se olvida.
+func _on_travel(to: String) -> void:
+	var q := Quests.current_main()
+	var home: String = q.obj[0].v if q.get("virtual", false) else Game.planet_id
+	var e: Dictionary = Game.guide_state.get("errand", {})
+	if to == home:
+		e = {}
+	elif step.has("errand") and guide_visible():
+		if e.get("home", "") != home:
+			e = {"home": home, "items": {}}
+		e.items.merge(step.errand, true)
+	Game.guide_state["errand"] = e
 
 # ------------------------------------------------------------------ pedir y quitar ayuda
 ## Tecla G: en los primeros pasos enseña la pista; después muestra u oculta la guía.

@@ -10,6 +10,8 @@ extends Node
 ##           y tras recoger algo una vez recibe un montón
 ##   robots  las misiones personales de los ocho robots, con los mismos atajos
 ##   metas   no juega: pide la guía para cada edificio, receta y mejora en varios momentos
+## Con --planet=ceniza (o nacar, umbra) «todo» empieza ahí, con lo anterior dado por hecho, y
+## acaba al viajar al planeta siguiente: así los cuatro tramos se prueban a la vez.
 ## Con --calmado lee cada paso, mira los menús y no corre, como alguien que juega por primera vez.
 ## Termina con «[jugador] BIEN» o «[jugador] MAL» y el código de salida 0 o 1.
 
@@ -31,6 +33,8 @@ var _detour := 0.0
 var _detour_a := 0.0
 var _check_t := 0.0
 var _check_p := Vector3.ZERO
+var _orbit := 0.0
+var _blocked := 0
 var _wander := 0.0
 var _wander_a := 0.0
 var _seen := {}                 # frases ya contadas
@@ -42,6 +46,9 @@ var _times := []
 var _problems := []
 var _hist := []                 # últimos pasos, para ver si la guía duda
 var _flicker := 0
+var _doubts := {}
+var _news := 0.0                # última vez que pasó algo que no había pasado
+var _state := ""
 var _gap := 0.0
 var _end_t := 0.0
 var _over := false
@@ -49,6 +56,8 @@ var _granted := {}
 var _spot_cache := {}
 var _robot_q := ""
 var _calm := false
+var _leg := ""                  # planeta en el que empezó el tramo
+var _cost := [0, 0, 0]          # planificar un paso: veces, microsegundos en total y el peor
 var _read := 0.0                # leyendo un paso nuevo
 
 func _ready() -> void:
@@ -57,8 +66,11 @@ func _ready() -> void:
 			mode = a.substr(10)
 	_calm = "--calmado" in OS.get_cmdline_user_args()
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	Events.request_travel.connect(func(pid): _say("--> viaje a " + str(pid)))
+	Events.request_travel.connect(_on_travel)
 	Events.toast.connect(func(t, _c): _say("    aviso: " + str(t)))
+
+func _on_travel(pid: String) -> void:
+	_say("--> viaje a %s con %s; encargo: %s" % [pid, Game.inventory, Game.guide_state.get("errand", {})])
 
 func _say(t: String) -> void:
 	print("[jugador] %s  %s" % [_clock(_t), t])
@@ -96,6 +108,15 @@ func _physics_process(delta: float) -> void:
 		return
 	if mode == "robots":
 		_robot_quests()
+	if mode == "todo":
+		if _leg == "":
+			_leg = Game.planet_id
+			_skip_to(_leg)
+			return
+		if Game.planet_id != _leg and "--planet=" + _leg in OS.get_cmdline_user_args() and Data.planet_order.find(Game.planet_id) > Data.planet_order.find(_leg):
+			_finish("tramo de %s completado" % _leg)
+			return
+	_measure()
 	_watch(delta)
 	if _over:
 		return
@@ -149,6 +170,8 @@ func _watch(delta: float) -> void:
 		_hist.append([sig, _t])
 		if _hist.size() >= 3 and _hist[-3][0] == sig and _t - _hist[-3][1] < 3.0:
 			_flicker += 1
+			var pair := "%s <-> %s" % [_hist[-2][0], sig]
+			_doubts[pair] = _doubts.get(pair, 0) + 1
 		_sig = sig
 		_sig_t = _t
 		if _calm and not _seen.has(s.get("text", "")):
@@ -158,14 +181,38 @@ func _watch(delta: float) -> void:
 			_problem("texto roto en %s: %s" % [sig, s.get("text", "")])
 	if not _seen.has("s:" + show):
 		_seen["s:" + show] = true
+		_news = _t
 		if not sig.begins_with("wait") and not sig.begins_with("busy"):
 			_say("%s [%s] %s%s" % [_quest, sig, s.get("text", ""), "  (%s)" % s.note if s.get("note", "") != "" else ""])
 	var limit: float = LIMIT.get(mode, 120.0) * (3.0 if s.get("wait", false) else 1.0)
 	if sig.begins_with("search") or sig.begins_with("follow") or sig.begins_with("scan"):
 		limit *= 2.0
-	if _t - _sig_t > limit:
-		_problem("atascado %d s en %s: %s (yo en %s, destino %s)" % [int(_t - _sig_t), sig, s.get("text", ""), w.player.global_position, s.get("pos")])
+	var st := "%s %s %s" % [q.get("id", ""), Game.inventory, w.colony.buildings.size()]
+	if st != _state:
+		_state = st
+		_news = _t
+	if _t - _news > limit * 1.5 and not s.get("wait", false):
+		_problem("%d s dando vueltas en %s: %s, últimos pasos %s (%s)" % [int(_t - _news), sig, s.get("text", ""), _hist.slice(-6).map(func(h): return h[0]), _where()])
+		_finish("vueltas")
+	elif _t - _sig_t > limit:
+		_problem("atascado %d s en %s: %s (%s)" % [int(_t - _sig_t), sig, s.get("text", ""), _where()])
 		_finish("atasco")
+
+## Dónde está y qué tiene delante, para entender un atasco.
+func _where() -> String:
+	var p: Node = w.player
+	return "yo en %s, destino %s, ventana «%s», construyendo %s, bloqueado %s, pausa %s, conduciendo %s, delante %s / %s, recogiendo %s" % [
+		p.global_position, step.get("pos"), hud.window_kind(), hud.build_ctrl.active, p.input_locked, get_tree().paused, p.driving,
+		p.target.get("thing", {}).get("k", "nada"), p.target_building.id if p.target_building != null else "nada", not p.harvesting.is_empty()]
+
+## Cuánto cuesta calcular un paso (una vez por segundo de juego).
+func _measure() -> void:
+	if int(_t) == int(_t - _dt) or not hud.tutorial.guide_visible():
+		return
+	var t0 := Time.get_ticks_usec()
+	hud.tutorial.guide.next_step(hud.tutorial.tracked())
+	var us := Time.get_ticks_usec() - t0
+	_cost = [_cost[0] + 1, _cost[1] + us, maxi(_cost[2], us)]
 
 func _count(kind: String, text: String) -> void:
 	if text == "" or _seen.has(text):
@@ -197,8 +244,13 @@ func _do(s: Dictionary) -> void:
 		"place":
 			_place(s.focus.building)
 		"make":
+			if win != "station_panel":
+				return
 			var card = _find(hud.window._list, func(n): return n is PanelContainer and _find(n, func(m): return m is Label and m.text == tr("rec_" + s.focus.recipe)) != null)
-			_press(_button(card, [tr("ui_make")]) if card != null else null)
+			var st: Node = hud.window.building
+			if _press(_button(card, [tr("ui_make")]) if card != null else null) and mode != "act1":
+				for i in int(s.focus.times) - 1:
+					st.enqueue(s.focus.recipe)
 		"scan":
 			_key("scan", 3.2)
 		"follow":
@@ -218,6 +270,9 @@ func _do(s: Dictionary) -> void:
 			else:
 				_key("companions")
 		"install", "repair", "launch", "travel", "node", "transmit":
+			if win == "station_panel" and s.pos != null:
+				_key("pause")      # es la ventana de otro edificio
+				return
 			if win != "station_panel":
 				_walk_and_use(s, "enter")
 				return
@@ -236,6 +291,9 @@ func _walk_and_use(s: Dictionary, kind: String) -> void:
 	if kind == "charge":
 		_go(s.pos, 3.6)
 		return
+	if kind == "enter" and p.target_building != null and p.target_building.global_position.distance_to(s.pos) < 1.0:
+		_key("interact", 0.8)
+		return
 	if not _go(s.pos, reach):
 		return
 	if kind == "site":
@@ -243,11 +301,10 @@ func _walk_and_use(s: Dictionary, kind: String) -> void:
 	if not p.harvesting.is_empty():
 		return
 	if kind == "enter":
-		if p.target_building != null:
-			_key("interact", 0.8)
-		else:
-			_go(s.pos, 0.3)
-	elif not p.target.is_empty():
+		# Hay otra cosa más cerca (un árbol, otro edificio): probar por otro lado.
+		_orbit += _dt * 0.9
+		_go(s.pos + Vector3(cos(_orbit), 0, sin(_orbit)) * (float(s.get("size", 2.0)) + 0.9), 0.4)
+	elif not p.target.is_empty() and p.target.thing.p.distance_to(s.pos) < 1.0:
 		_key("interact", 0.6)
 	else:
 		_go(s.pos, 0.3)
@@ -308,7 +365,7 @@ func _place(id: String) -> void:
 		bc.pos = spot
 		bc.reason = w.colony.check_place(id, spot)
 		bc.off_grid = false
-	if bc.reason != "" or bc.off_grid or bc.pos.distance_to(spot) > 1.5 or _act_cd > 0.0:
+	if bc.reason != "" or bc.pos.distance_to(spot) > 1.5 or _act_cd > 0.0:
 		return
 	_act_cd = 3.0 if _calm else 0.6
 	for down in [true, false]:
@@ -320,8 +377,12 @@ func _place(id: String) -> void:
 		get_viewport().push_input(cl)
 	_spot_cache.erase(id)
 
-## Un sitio donde el edificio se vería verde, lo más cerca posible.
+## Un sitio donde el edificio se vería verde, lo más cerca posible y con red si se puede.
 func _good_spot(id: String) -> Variant:
+	var spot = _scan_spot(id, BuildingScript.uses_grid(Data.building(id)))
+	return spot if spot != null else _scan_spot(id, false)
+
+func _scan_spot(id: String, grid: bool) -> Variant:
 	var d := Data.building(id)
 	var from: Vector3 = step.pos if step.get("pos") != null else w.player.global_position
 	if step.get("pos") == null and not w.colony.in_grid(from, 0.0):
@@ -331,7 +392,7 @@ func _good_spot(id: String) -> Variant:
 		var r := 1.4 * sqrt(float(i))
 		var q := from + Vector3(cos(a), 0, sin(a)) * r
 		q.y = w.height_at(q.x, q.z)
-		if w.colony.check_place(id, q) == "" and (not BuildingScript.uses_grid(d) or w.colony.in_grid(q, d.get("radius", 2.0) - 0.4)):
+		if (not grid or w.colony.in_grid(q, d.get("radius", 2.0) - 0.4)) and w.colony.check_place(id, q) == "":
 			return q
 	return null
 
@@ -341,6 +402,7 @@ func _go(to: Vector3, stop: float) -> bool:
 	var me: Vector3 = p.global_position
 	var d := Vector2(to.x - me.x, to.z - me.z)
 	if d.length() <= stop:
+		_blocked = 0
 		return true
 	if mode != "act1" and d.length() > stop + 6.0 and hud.window == null:
 		_jump(to + Vector3(-d.x, 0, -d.y).normalized() * (stop + 1.0))
@@ -350,6 +412,12 @@ func _go(to: Vector3, stop: float) -> bool:
 		if me.distance_to(_check_p) < 0.7 and _detour <= 0.0:
 			_detour = 1.3
 			_detour_a = atan2(d.y, d.x) + (1.4 if randf() < 0.5 else -1.4)
+			_blocked += 1
+			if mode != "act1" and _blocked > 4:
+				_blocked = 0
+				var ja := randf() * TAU
+				_jump(to + Vector3(cos(ja), 0, sin(ja)) * maxf(stop, 1.5))
+				return false
 		_check_t = 0.0
 		_check_p = me
 	var a := atan2(d.y, d.x)
@@ -402,18 +470,21 @@ func _key(action: String, cd: float = 0.5) -> void:
 	_act_cd = cd * (2.0 if _calm else 1.0)
 	hud.press_action(action)
 
-func _press(b) -> void:
+func _press(b) -> bool:
 	if b == null or _act_cd > 0.0:
-		return
-	_act_cd = 1.6 if _calm else 0.35
+		return false
+	_act_cd = 1.6 if _calm else 0.6
 	if b.disabled:
 		_problem("el botón que pide la guía está apagado: %s" % step.get("text", ""))
 		_finish("botón apagado")
-		return
+		return false
 	b.pressed.emit()
+	return true
 
+## Botón con uno de estos textos; si hay varios, uno que se pueda pulsar.
 func _button(root: Node, texts: Array) -> Button:
-	return _find(root, func(n): return n is Button and n.text in texts)
+	var on := _find(root, func(n): return n is Button and n.text in texts and not n.disabled)
+	return on if on != null else _find(root, func(n): return n is Button and n.text in texts)
 
 func _find(n: Node, ok: Callable) -> Node:
 	if n == null:
@@ -429,12 +500,14 @@ func _find(n: Node, ok: Callable) -> Node:
 # ------------------------------------------------------------------ atajos del recorrido largo
 func _shortcuts() -> void:
 	Game.battery = Game.battery_max
+	for b in w.colony.buildings:
+		b.progress += _dt * 9.0       # las estaciones van diez veces más deprisa
 	var kind: String = step.get("sig", "").get_slice(":", 0)
 	match kind:
 		"take":
 			# Recogido una vez, ya se sabe hacer: el resto llega solo.
 			var id: String = step.sig.get_slice(":", 1)
-			if Data.items.has(id) and _granted.get(id, 0) != Game.count(id) and _t - _sig_t > 6.0:
+			if Data.items.has(id) and _granted.get(id, 0) != Game.count(id) and _t - _sig_t > 3.0:
 				Game.add_item(id, 40)
 				_granted[id] = Game.count(id)
 		"wait":
@@ -452,6 +525,39 @@ func _skip_cinematic() -> void:
 	if c.get("kind") != null and not c.has_meta("skipped"):
 		c.set_meta("skipped", true)
 		c._finish.call_deferred()
+
+## Deja la partida como si se hubiera completado todo lo anterior a este planeta. Llega con lo
+## que la guía aconseja llevar o, con --vacio, sin nada; sin colonia en los demás planetas.
+func _skip_to(pid: String) -> void:
+	var at := Data.planet_order.find(pid)
+	if at <= 0:
+		return
+	for i in at:
+		for q in Data.quests.main[Data.planet_order[i]]:
+			Game.quest_state.done.append(q.id)
+			for f in q.get("flags", []):
+				Game.set_flag(f)
+		Game.set_flag("planet_" + Data.planet_order[i])
+	Game.set_flag("planet_" + pid)
+	Game.set_flag("ship_repaired")
+	for p in Data.planet("fronda").parts:
+		Game.set_flag("part_" + p)
+		Game.parts_found.append(p)
+	for i in [0, 0, 3, 5][at]:
+		w.on_upgrade("robot", null)
+	if at == 3:
+		for s in Guide.SHIPS:
+			Game.upgrades[s] = true
+	Game.guide_state.act1 = true
+	if not "--vacio" in OS.get_cmdline_user_args():
+		var pack: Dictionary = hud.tutorial.guide._pack(pid)
+		pack["fuel_cell"] = pack.get("fuel_cell", 0) + 2
+		if pid == "ceniza":
+			pack["robot_core"] = 3
+		for id in pack:
+			Game.add_item(id, pack[id])
+		_say("equipaje: %s" % pack)
+	Events.quest_updated.emit()
 
 # ------------------------------------------------------------------ misiones de los robots
 func _robot_quests() -> void:
@@ -520,7 +626,9 @@ func _finish(why: String) -> void:
 	print("[jugador] %s en %s (día %d, %s h)" % [why, _clock(_t), Clock.day, Clock.clock_text()])
 	print("[jugador] por misión: ", ", ".join(_times.map(func(e): return "%s %s" % [e[0], _clock(e[1])])))
 	print("[jugador] palabras: %s · lecciones (%d): %s" % [_words, _lessons.size(), ", ".join(_lessons)])
-	print("[jugador] dudas de la guía: %d" % _flicker)
+	print("[jugador] dudas de la guía: %d %s" % [_flicker, _doubts])
+	if _cost[0] > 0:
+		print("[jugador] calcular un paso: %.2f ms de media, %.2f ms el peor" % [_cost[1] / 1000.0 / _cost[0], _cost[2] / 1000.0])
 	for p in _problems:
 		print("[jugador] problema: ", p)
 	print("[jugador] ", "BIEN" if _problems.is_empty() else "MAL")

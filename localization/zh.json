@@ -1085,5 +1085,10 @@
  "a_part_jump_engine": "跳跃引擎",
  "a_part_landing_gear": "起落架",
  "a_part_reactor": "反应堆",
- "a_part_wing": "机翼"
+ "a_part_wing": "机翼",
+ "gd_travel_free": "点击“{b}”",
+ "gd_note_pack": "{p} 上弄不到，提前带上。",
+ "gd_note_free": "没有燃料电池时只能返回 FRONDA，而且免费。到那里再做。",
+ "gd_note_story": "跟随主线剧情即可解锁。",
+ "gd_trip": "前往 {p}"
 }

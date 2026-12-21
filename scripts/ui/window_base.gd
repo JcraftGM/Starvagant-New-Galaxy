@@ -12,6 +12,8 @@ var body: VBoxContainer
 var pause_game := false
 var glyph_name := ""
 var icon_tex: Texture2D = null
+var live := false              # enseña costes: se pone al día cuando cambia el inventario
+var _late: Timer
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -58,6 +60,12 @@ func _ready() -> void:
 	if pause_game:
 		get_tree().paused = true
 	build()
+	if live:
+		_late = Timer.new()
+		_late.one_shot = true
+		_late.timeout.connect(_on_late)
+		add_child(_late)
+		Events.inventory_changed.connect(_on_inventory)
 	if icon_tex != null:
 		header_icon.texture = icon_tex
 		header_icon.modulate = Color.WHITE
@@ -77,6 +85,21 @@ func _ready() -> void:
 
 func build() -> void:
 	pass
+
+## Vuelve a dibujar lo que depende del inventario (solo si `live`).
+func refresh() -> void:
+	pass
+
+func _on_inventory() -> void:
+	if _late.is_stopped():
+		_late.start(0.2)
+
+func _on_late() -> void:
+	# Con el ratón pulsado se espera: rehacer un botón a mitad de clic se lo come.
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_late.start(0.05)
+	else:
+		refresh()
 
 func set_subtitle(t: String) -> void:
 	subtitle_label.text = t

@@ -1085,5 +1085,10 @@
  "a_part_jump_engine": "跳躍エンジン",
  "a_part_landing_gear": "着陸脚",
  "a_part_reactor": "リアクター",
- "a_part_wing": "翼"
+ "a_part_wing": "翼",
+ "gd_travel_free": "「{b}」を押そう",
+ "gd_note_pack": "{p}では手に入らないので、持っていこう。",
+ "gd_note_free": "燃料電池がないときは FRONDA にだけ無料で戻れます。そこで作り足そう。",
+ "gd_note_story": "物語を進めると解放されます。",
+ "gd_trip": "{p}への旅"
 }

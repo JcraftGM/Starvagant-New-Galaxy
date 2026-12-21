@@ -1085,5 +1085,10 @@
  "a_part_jump_engine": "o Motor de salto",
  "a_part_landing_gear": "o Trem de pouso",
  "a_part_reactor": "o Reator",
- "a_part_wing": "a Asa"
+ "a_part_wing": "a Asa",
+ "gd_travel_free": "Aperte {b}",
+ "gd_note_pack": "Leve pronto: em {p} não dá para conseguir.",
+ "gd_note_free": "Sem células só dá para voltar a FRONDA, e é grátis. Lá você faz mais.",
+ "gd_note_story": "É liberado seguindo a história.",
+ "gd_trip": "a viagem a {p}"
 }

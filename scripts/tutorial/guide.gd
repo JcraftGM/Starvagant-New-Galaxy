@@ -12,12 +12,18 @@ extends RefCounted
 ##   note    aclaración que se ve siempre     hint   pista que sale si se atasca
 ##   wait    true si solo queda esperar       focus  qué resaltar en las ventanas
 ##   scan    qué debe buscar el escáner       action botón de la barra que se resalta
+##   secs    segundos que faltan, si se saben at     estación que lo está fabricando
+##   away    true si hay que ir a otro planeta
+##   errand  {id: n} que se va a buscar a otro planeta
 ##   walk    nombre con artículo de lo que hay en pos, para «Camina hacia…»
 
 const StationPanel := preload("res://scripts/ui/station_panel.gd")
 const MAX_BATCH := 6              # unidades que se piden de una vez
 const SIGHT := 26.0               # a esta distancia una pieza se da por vista
-const SPARE_FUEL := 2             # células para poder volver de un planeta sin combustible
+const SITE := 24.0                # y a esta, el sitio de un extractor o una geotérmica
+const SHORT_WAIT := 20.0          # segundos de fabricación que se esperan sin mandar otra cosa
+const SPARE_FUEL := 2             # células para poder volver de un planeta donde no se fabrican
+const PACK := 30                  # unidades que se piden de una vez para llevar a otro planeta
 const WANTED_CORES := 3           # núcleos que conviene llevar a CENIZA
 const SHIPS := ["ship_semilla", "ship_grulla", "ship_faro", "ship_vagabundo"]
 
@@ -25,7 +31,10 @@ var hud: Node
 var _path: Array = []             # objetos que se están resolviendo (evita ciclos)
 var _stick := {}                  # último recurso elegido por tipo (evita que baile)
 var _charging := false
-static var _sources := {}         # objeto -> tipos de cosa que lo dan
+var _memo := {}                   # respuestas de _local mientras no cambie la colonia
+var _memo_key := ""
+var _sites := {}                  # tipo de yacimiento -> el más cercano a la red
+static var _sources := {}         # objeto -> {yield: tipos de cosa que lo dan, alt: los que lo dan fuera de su hora}
 static var _native := {}          # planeta -> tipos de cosa que tiene
 
 # ------------------------------------------------------------------ entrada
@@ -34,9 +43,15 @@ func next_step(q: Dictionary) -> Dictionary:
 	_path.clear()
 	if Game.world == null or q.is_empty():
 		return {}
+	var now := str([Game.planet_id, _colony().buildings.size(), Game.flags.size()])
+	if now != _memo_key:
+		_memo_key = now
+		_memo.clear()
+		_sites.clear()
 	var low := _charge()
-	if not low.is_empty():
-		return low
+	return low if not low.is_empty() else _quest(q)
+
+func _quest(q: Dictionary) -> Dictionary:
 	var steps := []
 	var objs: Array = q.get("obj", [])
 	for i in objs.size():
@@ -60,7 +75,7 @@ func _objective(o: Dictionary, left: int) -> Dictionary:
 		"parts_all": return _part(Quests.next_part())
 		"upgrade": return _recipe(_find_recipe("upgrade", v), 1)
 		"craft": return _recipe(_find_recipe("id", v), left)
-		"harvest": return _harvest([v])
+		"harvest": return _harvest([v]) if v in natives(Game.planet_id) else _elsewhere(v)
 		"chispa": return _chispa()
 		"echoes": return _feature("echo")
 		"cores": return _feature("core")
@@ -162,25 +177,36 @@ func _item_step(id: String, need: int) -> Dictionary:
 		return _feature("core")
 	if id == "node_shard":
 		return _feature("shard")
-	var maker := _maker(id)
-	var raw := _kinds_for(id)
-	if maker != "" and raw.is_empty() and (id == "cold_plasma" or _can_make(maker)):
-		return _machine(maker, id, need)
 	var coming := _coming(id)
 	if coming.n >= left:
 		return _busy(coming.recipe)
 	left -= coming.n
 	var r := _recipe_for(id, left)
+	var ready: bool = not r.is_empty() and _station(r.station) != null and Game.has_items(r.get("in", {}))
+	if not ready and not _local(id, Game.planet_id):
+		var away := _fetch(id, need)
+		if not away.is_empty():
+			return away
+	var maker := _maker(id)
+	var raw := _kinds_for(id)
+	if maker != "" and raw.is_empty() and (id == "cold_plasma" or _can_make(maker)):
+		return _machine(maker, id, need)
 	if not r.is_empty():
 		return _recipe(r, _times(r, id, left) + _colony().queued(r.id))
-	if raw.is_empty():
-		return _not_here(id, need)
-	return _harvest(raw, id)
+	if not raw.is_empty():
+		return _harvest(raw, id)
+	if id == "sap":
+		return _chispa().merged({"note": tr("gd_note_sap"), "cost": {id: need}, "for": tr("item_sap")}, true)
+	return {}
 
 ## Todo lo que falta de una lista de materiales. Se queda con lo que se pueda hacer ya y,
 ## entre lo que hay que recoger, con lo más cercano (sin cambiar de idea a cada paso).
 func _items(cost: Dictionary, what: String) -> Dictionary:
-	var steps := []
+	var key := "cost:" + "+".join(cost.keys())
+	var waiting := {}
+	var best := {}
+	var pick := ""
+	var bd := INF
 	for id in cost:
 		if Game.count(id) >= int(cost[id]):
 			continue
@@ -190,31 +216,41 @@ func _items(cost: Dictionary, what: String) -> Dictionary:
 		if not s.has("cost"):
 			s["cost"] = cost
 			s["for"] = what
-		steps.append(s)
-	if steps.is_empty():
-		return {}
-	var ready := steps.filter(func(s): return not s.wait)
-	if ready.is_empty():
-		return steps[0]
-	for s in ready:
-		if s.sig == _stick.get("sig", ""):
-			return s
-	ready.sort_custom(func(a, b): return _reach(a) < _reach(b))
-	_stick["sig"] = ready[0].sig
-	return ready[0]
+		if s.wait:
+			if waiting.is_empty():
+				waiting = s
+			continue
+		var d := _reach(s) - (1000.0 if _stick.get(key, "") == id else 0.0) + (3000.0 if s.get("away", false) else 0.0)
+		if d < bd:
+			bd = d
+			best = s
+			pick = id
+	# Nadie se va a otro planeta mientras aquí se está fabricando algo que hace falta.
+	if best.is_empty() or (best.get("away", false) and not waiting.is_empty()):
+		return waiting
+	_stick[key] = pick
+	return best
 
+## Lo lejos que queda un paso. Lo que se fabrica en la ventana que ya está abierta, lo primero.
 func _reach(s: Dictionary) -> float:
+	if s.sig.begins_with("make:"):
+		return -5000.0
 	return _flat(s.pos, _me()) if s.pos != null else 40.0
 
-## Tipos de cosa que dan un objeto y existen en este planeta.
-func _kinds_for(id: String) -> Array:
+## Tipos de cosa que dan un objeto en un planeta. Los que solo lo dan fuera de su hora (una flor
+## de noche suelta fibra) valen si no hay nada mejor.
+func _kinds_for(id: String, pid: String = Game.planet_id) -> Array:
 	if _sources.is_empty():
 		for k in Kinds.T:
-			for it in Kinds.T[k].get("yield", {}):
-				if not _sources.has(it):
-					_sources[it] = []
-				_sources[it].append(k)
-	return _sources.get(id, []).filter(func(k): return k in natives(Game.planet_id))
+			for by in ["yield", "alt"]:
+				for it in Kinds.T[k].get(by, {}):
+					_sources.get_or_add(it, {"yield": [], "alt": []})[by].append(k)
+	var here := natives(pid)
+	for by in ["yield", "alt"]:
+		var out: Array = _sources.get(id, {}).get(by, []).filter(func(k): return k in here)
+		if not out.is_empty():
+			return out
+	return []
 
 ## Tipos de cosa que genera un planeta (biomas y puntos de interés).
 static func natives(pid: String) -> Array:
@@ -238,10 +274,11 @@ func _harvest(kinds: Array, id: String = "") -> Dictionary:
 	var later := ""
 	for k in kinds:
 		var kd := Kinds.get_kind(k)
-		var alt: Dictionary = kd.get("alt", {})
-		if not kd.has("need") or Clock.phase in kd.need or alt.has(id) or (id == "" and not alt.is_empty()):
+		var main: Dictionary = kd.get("yield", {})
+		var gives: Dictionary = main if not kd.has("need") or Clock.phase in kd.need else kd.get("alt", {})
+		if gives.has(id) or (id == "" and not gives.is_empty()):
 			now.append(k)
-		else:
+		elif id == "" or main.has(id):
 			var h := Clock.hours_until(kd.need)
 			if h < soon:
 				soon = h
@@ -250,6 +287,8 @@ func _harvest(kinds: Array, id: String = "") -> Dictionary:
 	if t.is_empty() and later != "":
 		var kind: String = {"flower": "pink", "crystal": "blue", "pearl": "pearl", "exotic": "exotic"}.get(later, "night")
 		return _step("wait:" + later, "gd_wait_" + kind, {"t": clock(Clock.to_seconds(soon))}, {"wait": true, "hint": tr("gd_h_wait")})
+	if now.is_empty():
+		return {}
 	if t.is_empty():
 		return _step("search:" + now[0], "gd_search", {"x": _a("thing_" + now[0])}, {"hint": tr("gd_h_search")})
 	return _step("take:" + (id if id != "" else str(t.k)), "", {}, {"text": _do_text(Kinds.get_kind(t.k).verb, "thing_" + t.k), "keys": "E", "pos": t.p,
@@ -268,18 +307,31 @@ func _nearest(kinds: Array) -> Dictionary:
 		var cz: float = maxf(absf(c.position.z + half - me.z) - half, 0.0)
 		if cx * cx + cz * cz >= bd * bd:
 			continue
-		for t in c.things:
-			if not t.alive or not t.k in kinds:
-				continue
-			var d := _flat(t.p, me)
-			if d < bd:
-				bd = d
-				best = t
+		var sorted := by_kind(c)
+		for k in kinds:
+			for t in sorted.get(k, []):
+				if not t.alive:
+					continue
+				var d := _flat(t.p, me)
+				if d < bd:
+					bd = d
+					best = t
 	var old: Dictionary = _stick.get(key, {})
 	if not old.is_empty() and old.alive and old.k in kinds and _flat(old.p, me) < bd + 6.0:
 		return old
 	_stick[key] = best
 	return best
+
+## Las cosas de un trozo del mundo agrupadas por tipo. Se calcula una vez por trozo.
+static func by_kind(c: Chunk) -> Dictionary:
+	if c.has_meta("by_kind"):
+		return c.get_meta("by_kind")
+	var out := {}
+	for t in c.things:
+		out.get_or_add(t.k, []).append(t)
+	if not c.things.is_empty():
+		c.set_meta("by_kind", out)
+	return out
 
 ## Edificio que produce este objeto sin parar (invernadero, condensador…).
 func _maker(id: String) -> String:
@@ -300,25 +352,133 @@ func _machine(bid: String, id: String, need: int) -> Dictionary:
 	return _step("machine:" + id, "gd_machine", {"s": tr("bld_" + bid), "x": low(tr("item_" + id))},
 		{"wait": true, "cost": {id: need}, "for": tr("item_" + id), "hint": tr("gd_h_wait")})
 
-## Este planeta no lo tiene: las chispas dan savia; lo demás, de otro planeta conocido.
-func _not_here(id: String, need: int) -> Dictionary:
-	if id == "sap" and Game.count("fuel_cell") < 2:
-		var c := _chispa()
-		c["note"] = tr("gd_note_sap")
-		c["cost"] = {id: need}
-		c["for"] = tr("item_sap")
-		return c
+# ------------------------------------------------------------------ qué hay en cada planeta
+func _has_building(bid: String, pid: String) -> bool:
+	if pid == Game.planet_id:
+		return _colony().count(bid) > 0
+	return Game.planets_state.get(pid, {}).get("buildings", []).any(func(e): return e.id == bid)
+
+## ¿Se puede conseguir algo sin salir de un planeta? Vale lo que hay allí y lo que se puede
+## fabricar con ello. `sure` son edificios que se dan por construidos.
+func _local(id: String, pid: String, sure: Array = [], path: Array = []) -> bool:
+	var key := "" if sure.size() + path.size() > 0 else pid + ":" + id
+	if _memo.has(key):
+		return _memo[key]
+	var yes := _find_local(id, pid, sure, path)
+	if key != "":
+		_memo[key] = yes
+	return yes
+
+func _find_local(id: String, pid: String, sure: Array, path: Array) -> bool:
+	match id:
+		"robot_core": return pid == "fronda"
+		"node_shard": return pid == "umbra"
+	if not _kinds_for(id, pid).is_empty():
+		return true
+	if id in path:
+		return false
+	var deeper := path + [id]
+	var here := func(x): return _local(x, pid, sure, deeper)
+	var can_build := func(bid):
+		var d := Data.building(bid)
+		return bid in sure or _has_building(bid, pid) or (Game.has_flag(d.get("unlock", "start")) and d.get("cost", {}).keys().all(here))
+	var maker := _maker(id)
+	if maker != "" and can_build.call(maker):
+		return true
+	for st in Data.recipes:
+		for r in Data.recipes[st]:
+			if r.get("out", {}).has(id) and Game.has_flag(r.get("unlock", "")) and r["in"].keys().all(here) and can_build.call(_station_building(st)):
+				return true
+	return false
+
+## Planeta conocido donde se puede conseguir algo; "" si en ninguno.
+func _where(id: String) -> String:
+	if _local(id, Game.planet_id):
+		return Game.planet_id
 	for pid in Data.planet_order:
-		if pid == Game.planet_id or not Game.has_flag("planet_" + pid):
-			continue
-		for k in _sources.get(id, []):
-			if k in natives(pid):
-				var s := _planet(pid)
-				if s.is_empty():
-					continue
-				s["note"] = tr("gd_note_elsewhere").format({"x": low(tr("item_" + id)), "p": tr("planet_" + pid)})
-				return s
+		if Game.has_flag("planet_" + pid) and _local(id, pid):
+			return pid
+	return ""
+
+## Traer algo de otro planeta. El recado se apunta al despegar (ver tutorial.gd) para que allí
+## no se olvide a qué se iba.
+func _fetch(id: String, need: int) -> Dictionary:
+	var s := _go_for(_where(id), low(tr("item_" + id)))
+	if not s.is_empty():
+		s["errand"] = {id: need}
+	return s
+
+## Ir al primer planeta conocido que tenga esta cosa (una flor, una veta…).
+func _elsewhere(kind: String) -> Dictionary:
+	for pid in Data.planet_order:
+		if Game.has_flag("planet_" + pid) and kind in natives(pid):
+			return _go_for(pid, low(tr("thing_" + kind)))
 	return {}
+
+func _go_for(pid: String, what: String) -> Dictionary:
+	var s := _planet(pid) if pid != "" else {}
+	if s.is_empty():
+		return {}
+	s["away"] = true
+	if not s.get("firm", false):
+		s["note"] = tr("gd_note_elsewhere").format({"x": what, "p": tr("planet_" + pid)})
+	return s
+
+## Lo que hay que llevar hecho a un planeta: lo que piden sus próximas misiones y allí no se
+## puede conseguir. Junta varias misiones mientras no sea demasiado (PACK).
+func _pack(pid: String) -> Dictionary:
+	var out := {}
+	var sure := []
+	for q in Data.quests.get("main", {}).get(pid, []):
+		if Quests.is_done(q.id):
+			continue
+		var all := out.duplicate()
+		for o in q.get("obj", []):
+			match o.t:
+				"build":
+					if not _has_building(o.v, pid):
+						_need(all, Data.building(o.v).get("cost", {}), int(o.n), pid, sure)
+						sure.append(o.v)
+				"have": _need(all, {o.v: o.n}, 1, pid, sure)
+				"robots":
+					# Sin fábrica en ningún sitio habrá que montarla allí.
+					var left := int(o.n) - Game.companions.size()
+					if left > 0 and not _factory_near():
+						_need(all, Data.building("robot_factory").cost, 1, pid, sure)
+						_need(all, _find_recipe("id", "robot")["in"], left, pid, sure)
+				"craft": _need(all, _find_recipe("id", o.v).get("in", {}), int(o.n), pid, sure)
+				"upgrade":
+					if not Game.has_upgrade(o.v):
+						_need(all, _find_recipe("upgrade", o.v).get("in", {}), 1, pid, sure)
+		var n := 0
+		for id in all:
+			n += all[id]
+		if n > PACK and not out.is_empty():
+			break
+		out = all
+		if n > PACK:
+			break
+	var errand: Dictionary = Game.guide_state.get("errand", {})
+	if errand.get("home", "") == pid:
+		for id in errand.items:
+			out[id] = maxi(out.get(id, 0), int(errand.items[id]))
+	if out.has("fuel_cell"):
+		out.fuel_cell += StationPanel.TRAVEL_FUEL
+	return out
+
+## Apunta en `out` lo que falta de una lista de materiales en un planeta. Lo que no se consigue
+## ya hecho en ninguno se cambia por sus ingredientes.
+func _need(out: Dictionary, cost: Dictionary, times: int, pid: String, sure: Array, depth: int = 0) -> void:
+	for id in cost:
+		var n := int(cost[id]) * times
+		if _local(id, pid, sure):
+			continue
+		if _where(id) != "":
+			out[id] = out.get(id, 0) + n
+		elif depth < 4:
+			var r := _find_recipe("id", id)
+			if not r.is_empty():
+				_need(out, r["in"], _times(r, id, n), pid, sure, depth + 1)
 
 # ------------------------------------------------------------------ recetas
 func _find_recipe(field: String, value: String) -> Dictionary:
@@ -378,7 +538,7 @@ func _station(st: String) -> Node:
 ## Otro planeta en cuya colonia ya está construido (la fábrica, el astillero…).
 func _built_on(bid: String) -> String:
 	for pid in Game.planets_state:
-		if pid != Game.planet_id and Game.planets_state[pid].get("buildings", []).any(func(e): return e.id == bid):
+		if pid != Game.planet_id and _has_building(bid, pid):
 			return pid
 	return ""
 
@@ -410,17 +570,20 @@ func _recipe(r: Dictionary, times: int) -> Dictionary:
 	var cost := _scaled(r.get("in", {}), times)
 	if not Game.has_items(cost):
 		var s := _items(cost, tr("rec_" + r.id))
-		var some: bool = Game.has_items(r.get("in", {}))
+		# Si queda mucha espera se va fabricando lo que ya se puede. Si es poca, o si lo que falta
+		# sale de esta misma estación (hace una cosa cada vez), se espera a tenerlo todo.
+		var some: bool = Game.has_items(r.get("in", {})) and s.get("secs", INF) > SHORT_WAIT and s.get("at") != st
 		if not s.is_empty() and not (s.wait and some):
 			return s
-		if some:
-			while times > 1 and not Game.has_items(_scaled(r["in"], times)):
-				times -= 1
+		if not Game.has_items(r.get("in", {})):
+			return {}
+		while times > 1 and not Game.has_items(_scaled(r["in"], times)):
+			times -= 1
 	return _make(st, r, times)
 
 func _make(st: Node, r: Dictionary, times: int) -> Dictionary:
 	var what := tr("rec_" + r.id) + (" ×%d" % times if times > 1 else "")
-	var extra := {"cost": _scaled(r.get("in", {}), times), "for": tr("rec_" + r.id), "focus": {"recipe": r.id}}
+	var extra := {"cost": _scaled(r.get("in", {}), times), "for": tr("rec_" + r.id), "focus": {"recipe": r.id, "times": times}}
 	if _inside(st):
 		return _step("make:" + r.id, "gd_make", {"x": what}, extra)
 	extra.merge({"keys": "E", "pos": st.global_position, "name": tr("bld_" + st.id), "size": st.radius, "hint": tr("gd_h_station")})
@@ -437,7 +600,7 @@ func _busy(rid: String) -> Dictionary:
 		for i in at + 1:
 			t += b.recipe(b.queue[i]).get("time", 5.0)
 		t /= maxf(0.1, b.efficiency * Game.world.companion_bonus(b))
-		return _step("busy:" + rid, "gd_busy", {"s": tr("bld_" + b.id), "x": tr("rec_" + rid), "t": clock(t)}, {"wait": true, "hint": tr("gd_h_wait")})
+		return _step("busy:" + rid, "gd_busy", {"s": tr("bld_" + b.id), "x": tr("rec_" + rid), "t": clock(t)}, {"wait": true, "secs": t, "at": b, "hint": tr("gd_h_wait")})
 	return {}
 
 # ------------------------------------------------------------------ edificios
@@ -461,8 +624,10 @@ func _building(id: String) -> Dictionary:
 	if site != null:
 		extra["pos"] = site
 		extra["name"] = tr("bld_" + id)
-		if _flat(site, _me()) > 24.0 and _window() == "" and not hud.build_ctrl.active:
+		var there: bool = _stick.get("site", Vector3.INF) == site
+		if _flat(site, _me()) > SITE * (1.5 if there else 1.0) and _window() == "" and not hud.build_ctrl.active:
 			return _step("site:" + id, "gd_site", {"x": _a("bld_" + id)}, extra)
+		_stick["site"] = site
 	if hud.build_ctrl.active and hud.build_ctrl.id == id:
 		extra["keys"] = tr("key_lmb")
 		extra["hint"] = tr("gd_h_place")
@@ -490,19 +655,27 @@ func _site(d: Dictionary) -> Variant:
 	var kinds := _site_kinds(d)
 	if kinds.is_empty():
 		return null
+	var key := "%s/%d" % [kinds[0], Game.world.chunks.size()]
+	if _sites.has(key) and _sites[key].alive:
+		return _sites[key].p
 	var nodes: Array = _colony().grid_nodes()
 	var best = null
 	var bd := INF
 	for ck in Game.world.chunks:
-		for t in Game.world.chunks[ck].things:
-			if not t.alive or not kinds.any(func(k): return t.k == k or t.k.begins_with(k + "_")):
+		var sorted := by_kind(Game.world.chunks[ck])
+		for k in sorted:
+			if not kinds.any(func(x): return k == x or k.begins_with(x + "_")):
 				continue
-			for n in nodes:
-				var dist := _flat(t.p, n.global_position)
-				if dist < bd:
-					bd = dist
-					best = t.p
-	return best
+			for t in sorted[k]:
+				for n in nodes:
+					var dist := _flat(t.p, n.global_position)
+					if t.alive and dist < bd:
+						bd = dist
+						best = t
+	if best == null:
+		return null
+	_sites[key] = best
+	return best.p
 
 func _unlock(flag: String) -> Dictionary:
 	if flag.begins_with("part_"):
@@ -641,45 +814,97 @@ func _launch() -> Dictionary:
 	return _step("launch", "gd_launch", {}, {"keys": "E", "pos": dock.global_position, "name": tr("bld_drydock"), "size": dock.radius})
 
 func _planet(pid: String) -> Dictionary:
-	if Game.planet_id == pid or "planet" in _path:
+	if Game.planet_id == pid or "planet:" + pid in _path or _path.filter(func(p): return p.begins_with("planet:")).size() > 1:
 		return {}
-	_path.append("planet")
+	_path.append("planet:" + pid)
 	var s := _planet_step(pid)
 	_path.pop_back()
 	return s
 
 func _planet_step(pid: String) -> Dictionary:
+	if pid != "fronda" and not Game.has_flag("unlock_" + pid) and not Game.has_flag("planet_" + pid):
+		return _story()
 	if not Game.has_flag("ship_repaired") or (pid == "ceniza" and not Game.has_flag("planet_ceniza")):
 		return _launch()
-	# De vuelta en FRONDA a por robots: que no se vaya con las manos vacías.
-	if Game.planet_id == "fronda" and _robots_wanted(pid) > Game.count("robot_core"):
+	# Los núcleos solo están en FRONDA y los robots se montan en CENIZA: de paso, que no falten.
+	if Game.planet_id == "fronda" and pid == "ceniza" and _robots_wanted() > Game.count("robot_core"):
 		var core := _feature("core")
 		if not core.is_empty() and core.sig.contains("core"):
-			core["note"] = tr("gd_note_cores").format({"n": Game.count("robot_core"), "m": _robots_wanted(pid)})
+			core["note"] = tr("gd_note_cores").format({"n": Game.count("robot_core"), "m": _robots_wanted()})
 			return core
+	# Lo que allí no se puede conseguir se lleva hecho: primero lo de este planeta.
+	var pack := _items(_pack(pid), tr("gd_trip").format({"p": tr("planet_" + pid)}))
+	if pack.is_empty() or pack.get("away", false):
+		var crew := _crew(pid)
+		if not crew.is_empty():
+			return crew
+	if not pack.is_empty():
+		if pack.note == "":
+			pack["note"] = tr("gd_note_pack").format({"p": tr("planet_" + pid)})
+		return pack
+	return _fly(pid)
+
+## Despegar hacia un planeta. Sin combustible ni forma de hacerlo aquí, la vuelta a FRONDA es gratis.
+func _fly(pid: String) -> Dictionary:
 	var beacon: Node = _colony().find_one("beacon")
 	if beacon == null:
 		return {}
-	var free: bool = pid == "fronda" and Game.count("fuel_cell") < StationPanel.TRAVEL_FUEL
-	if not free:
-		var fuel := _item("fuel_cell", StationPanel.TRAVEL_FUEL)
+	var have := Game.count("fuel_cell")
+	var makes := _local("fuel_cell", Game.planet_id)
+	var free: bool = have < StationPanel.TRAVEL_FUEL and (pid == "fronda" or not makes)
+	var extra := {"focus": {"button": "travel:" + pid}}
+	if free:
+		extra = {"focus": {"button": "travel:fronda"}, "firm": pid != "fronda", "note": tr("gd_note_free") if pid != "fronda" else ""}
+		pid = "fronda"
+	elif makes:
+		var need := StationPanel.TRAVEL_FUEL + (0 if _local("fuel_cell", pid) else SPARE_FUEL)
+		var fuel := _item("fuel_cell", need)
 		if not fuel.is_empty():
 			return fuel
-	var focus := {"focus": {"button": "travel:" + pid}}
 	if _inside(beacon):
-		return _step("travel:" + pid, "gd_travel_pick", {"p": tr("planet_" + pid)}, focus)
-	return _step("travel:" + pid, "gd_travel", {"p": tr("planet_" + pid)},
-		focus.merged({"keys": "E", "pos": beacon.global_position, "name": tr("bld_beacon"), "size": beacon.radius}))
+		return _step("travel:" + pid, "gd_travel_free" if free else "gd_travel_pick", {"p": tr("planet_" + pid), "b": tr("ui_emergency")}, extra)
+	extra.merge({"keys": "E", "pos": beacon.global_position, "name": tr("bld_beacon"), "size": beacon.radius})
+	return _step("travel:" + pid, "gd_travel", {"p": tr("planet_" + pid)}, extra)
 
-## Robots que aún faltan para las misiones pendientes de un planeta.
-func _robots_wanted(pid: String) -> int:
+## Un planeta que aún no está abierto se abre siguiendo la historia.
+func _story() -> Dictionary:
+	if "story" in _path:
+		return {}
+	_path.append("story")
+	var s := _quest(Quests.current_main())
+	_path.pop_back()
+	if not s.is_empty() and s.note == "":
+		s["note"] = tr("gd_note_story")
+	return s
+
+## Robots que faltan para las próximas misiones que los piden.
+func _robots_wanted() -> int:
+	for pid in Data.planet_order:
+		var n := 0
+		for q in Data.quests.get("main", {}).get(pid, []):
+			if not Quests.is_done(q.id):
+				for o in q.get("obj", []):
+					if o.t == "robots":
+						n = maxi(n, int(o.n))
+		if n > 0:
+			return maxi(0, n - Game.companions.size())
+	return 0
+
+func _factory_near() -> bool:
+	return _has_building("robot_factory", Game.planet_id) or _built_on("robot_factory") != ""
+
+## Montar los robots que pide la próxima misión de un planeta que no tiene la fábrica.
+func _crew(pid: String) -> Dictionary:
+	if _has_building("robot_factory", pid) or not _factory_near():
+		return {}
 	for q in Data.quests.get("main", {}).get(pid, []):
 		if Quests.is_done(q.id):
 			continue
 		for o in q.get("obj", []):
-			if o.t == "robots":
-				return maxi(0, int(o.n) - Game.companions.size())
-	return 0
+			if o.t == "robots" and int(o.n) > Game.companions.size():
+				return _recipe(_find_recipe("id", "robot"), int(o.n) - Game.companions.size())
+		break
+	return {}
 
 func _transmit() -> Dictionary:
 	var t: Node = _colony().find_one("transmitter")
