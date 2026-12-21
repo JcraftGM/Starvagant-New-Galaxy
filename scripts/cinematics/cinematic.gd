@@ -118,7 +118,7 @@ func _intro() -> void:
 	for p in parts:
 		var m := MeshInstance3D.new()
 		m.mesh = Models.mesh(p)
-		m.scale = Vector3.ONE * 0.35
+		m.scale = Vector3.ONE * 0.16
 		space.add_child(m)
 		m.position = ship.position
 		var v := (fronda.position - ship.position).normalized() * 3.0 + Vector3(randf_range(-2, 2), randf_range(-1.5, 1.5), randf_range(-2, 2))

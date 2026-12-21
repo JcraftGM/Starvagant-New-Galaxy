@@ -12,6 +12,7 @@ var hgrid: PackedFloat32Array
 var spawns: Array = []
 var _mm_by_model := {}          # modelo -> MultiMesh
 var _decor_mm := {}             # modelo -> MultiMeshInstance3D
+var _markers := {}              # índice de la pieza -> PartMarker
 var _respawn_timer := 0.0
 var world: Node
 
@@ -82,7 +83,17 @@ func setup(data: Dictionary, p_world: Node, terrain_mat: Material, liquid_mat: M
 			var at: float = harvested[t.id]
 			if at < 0.0 or at > now:
 				alive = false
+		if t.has("gone"):
+			alive = false
 		t["alive"] = alive
+		if t.k == "part":
+			var marker := preload("res://scripts/entities/part_marker.gd").new()
+			marker.position = t.p - position
+			marker.setup(t.r, _ground_basis(t), t.ground, alive)
+			add_child(marker)
+			_markers[i] = marker
+			for c in world.colony.blocked_circles():
+				_cover_craters(Vector3(c.x, 0, c.y), c.z)
 		if not by_model.has(t.m):
 			by_model[t.m] = []
 		t["mi"] = by_model[t.m].size()
@@ -109,8 +120,13 @@ func setup(data: Dictionary, p_world: Node, terrain_mat: Material, liquid_mat: M
 		_mm_by_model[model] = mm
 	_rebuild_colliders()
 
+## Giro de la cosa y, si trae la normal del suelo, inclinación con la ladera.
+func _ground_basis(t: Dictionary) -> Basis:
+	var b := Basis(Vector3.UP, t.r)
+	return Basis(Quaternion(Vector3.UP, t.n)) * b if t.has("n") else b
+
 func _xf(t: Dictionary) -> Transform3D:
-	var b := Basis(Vector3.UP, t.r).scaled(Vector3.ONE * t.s)
+	var b := _ground_basis(t).scaled(Vector3.ONE * t.s)
 	return Transform3D(b, t.p - position)
 
 func _hidden() -> Transform3D:
@@ -134,6 +150,8 @@ func set_alive(i: int, alive: bool) -> void:
 	t.alive = alive
 	var mm: MultiMesh = _mm_by_model[t.m]
 	mm.set_instance_transform(t.mi, _xf(t) if alive else _hidden())
+	if not alive and _markers.has(i):
+		_markers[i].collect()
 	_rebuild_colliders()
 
 ## Despeja vegetación decorativa en un círculo (al construir).
@@ -145,6 +163,14 @@ func clear_decor(center: Vector3, radius: float) -> void:
 			var o := mm.get_instance_transform(i).origin
 			if Vector2(o.x - local.x, o.z - local.z).length() < radius:
 				mm.set_instance_transform(i, _hidden())
+	_cover_craters(center, radius)
+
+## Un cráter vacío desaparece si se construye encima.
+func _cover_craters(center: Vector3, radius: float) -> void:
+	for i in _markers:
+		var p: Vector3 = things[i].p
+		if not things[i].alive and Vector2(p.x - center.x, p.z - center.z).length() < radius + 5.0:
+			_markers[i].visible = false
 
 func _process(delta: float) -> void:
 	_respawn_timer -= delta
@@ -156,7 +182,7 @@ func _process(delta: float) -> void:
 	var changed := false
 	for i in things.size():
 		var t: Dictionary = things[i]
-		if t.alive or not harvested.has(t.id):
+		if t.alive or t.has("gone") or not harvested.has(t.id):
 			continue
 		var at: float = harvested[t.id]
 		if at >= 0.0 and at <= now:

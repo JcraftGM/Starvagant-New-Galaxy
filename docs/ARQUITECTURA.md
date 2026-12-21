@@ -24,6 +24,7 @@
 - Capturas de la interfaz: `godot --path . -- --lang=es --uishots=/tmp/ui/a`.
 
 ## Recursos y herramientas
+- Piezas de la nave: `tools/blender/ship_parts.py` (8 piezas + `part_crater`, con oclusión horneada en los vértices). Se llama desde `build_models.py` o suelto: `python tools/blender/ship_parts.py assets/models wing`. En el mundo, `scripts/entities/part_marker.gd` añade el cráter amoldado al terreno, la columna de luz dorada, el anillo y el humo. Capturas: `godot --path . -s tools/test/part_shots.gd -- --autostart --out=/tmp/piezas`.
 - Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).
 - Audio: `tools/audio/` genera música, ambiente y efectos (`assets/audio/`).
 - Textos: `tools/i18n/` → `localization/<idioma>.json` (es, en, zh, pt, ko, ja).
