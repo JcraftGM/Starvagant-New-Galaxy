@@ -6,6 +6,7 @@ extends RefCounted
 const SIZE := 64.0
 const RES := 64              # celdas por lado (1 m)
 const STEP := SIZE / RES
+const COARSE := 4.0          # paso de la rejilla de color y capas del suelo (m)
 
 ## Recetas de puntos de interés: listas de [modelo, tipo, cantidad_min, cantidad_max, radio_min, radio_max]
 const POIS := {
@@ -73,9 +74,11 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 			normals[k] = nrm
 			var b := gen.biome(x, z, h)
 			biome_idx[k] = maxi(0, bnames.find(b))
-			colors[k] = gen.ground_color(x, z, h, 1.0 - nrm.y)
 			if h < gen.water:
 				has_liquid = true
+	var weights := PackedByteArray()
+	var ctrl := PackedByteArray()
+	_paint_ground(gen, ox, oz, hgrid, g, blocked, features, colors, weights, ctrl)
 	var indices := PackedInt32Array()
 	indices.resize(RES * RES * 6)
 	var t := 0
@@ -93,6 +96,7 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_CUSTOM0] = weights
 	arrays[Mesh.ARRAY_INDEX] = indices
 
 	var ctx := {
@@ -211,6 +215,8 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 		if _blocked(ctx.occ, px, pz, 0.0):
 			continue
 		var e := _weighted_entry(rng, dlist)
+		if GrassField.is_grass(e[0]):
+			continue      # la hierba la dibuja GrassField
 		var mname: String = model_map.get(e[0], e[0])
 		var sc := rng.randf_range(e[2], e[3])
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc, sc))
@@ -224,7 +230,64 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 	return {
 		"cx": cx, "cz": cz, "arrays": arrays, "liquid": has_liquid, "things": ctx.things,
 		"decor": decor, "spawns": ctx.spawns, "hgrid": hgrid,
+		"ctrl": Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, ctrl),
+		"height_img": Image.create_from_data(g, g, false, Image.FORMAT_RF, hgrid.to_byte_array()),
 	}
+
+## Color, capas de textura y densidad de hierba del suelo. Se calculan en una rejilla de
+## 4 m con los bordes de bioma ondulados y se interpolan: transiciones suaves y más barato
+## que evaluar el bioma en cada vértice.
+static func _paint_ground(gen: PlanetGen, ox: float, oz: float, hgrid: PackedFloat32Array, g: int, blocked: Array, features: Array,
+		colors: PackedColorArray, weights: PackedByteArray, ctrl: PackedByteArray) -> void:
+	var n := RES + 1
+	var cn := int(SIZE / COARSE) + 1
+	var ratio := int(COARSE / STEP)
+	var ccol: Array[Color] = []
+	var cwei: Array[Color] = []
+	var cden := PackedFloat32Array()
+	for j in cn:
+		for i in cn:
+			var x := ox + i * COARSE
+			var z := oz + j * COARSE
+			var h := hgrid[(j * ratio + 1) * g + (i * ratio + 1)]
+			var s := gen.ground_at(x, z, h)
+			ccol.append(s.color)
+			cwei.append(s.weights)
+			cden.append(s.grass)
+	weights.resize(n * n * 4)
+	ctrl.resize(n * n * 4)
+	var clear: Array = []
+	for b in blocked:
+		if b.x > ox - b.z - 2.0 and b.x < ox + SIZE + b.z + 2.0 and b.y > oz - b.z - 2.0 and b.y < oz + SIZE + b.z + 2.0:
+			clear.append(b)
+	for f in features:
+		clear.append(Vector3(f.pos.x, f.pos.y, float(f.get("clear", 5.0)) * 0.55))
+	for j in n:
+		var cj := mini(j / ratio, cn - 2)
+		var fz := float(j - cj * ratio) / ratio
+		for i in n:
+			var ci := mini(i / ratio, cn - 2)
+			var fx := float(i - ci * ratio) / ratio
+			var q := cj * cn + ci
+			var col := ccol[q].lerp(ccol[q + 1], fx).lerp(ccol[q + cn].lerp(ccol[q + cn + 1], fx), fz)
+			var w := cwei[q].lerp(cwei[q + 1], fx).lerp(cwei[q + cn].lerp(cwei[q + cn + 1], fx), fz)
+			var d := lerpf(lerpf(cden[q], cden[q + 1], fx), lerpf(cden[q + cn], cden[q + cn + 1], fx), fz)
+			for c in clear:
+				var dx: float = ox + i * STEP - c.x
+				var dz: float = oz + j * STEP - c.y
+				var rr: float = c.z
+				d *= smoothstep(rr * rr * 0.8, (rr + 1.2) * (rr + 1.2), dx * dx + dz * dz)
+			var k := j * n + i
+			colors[k] = col
+			var o := k * 4
+			weights[o] = int(w.r * 255.0)
+			weights[o + 1] = int(w.g * 255.0)
+			weights[o + 2] = int(w.b * 255.0)
+			weights[o + 3] = int(w.a * 255.0)
+			ctrl[o] = col.r8
+			ctrl[o + 1] = col.g8
+			ctrl[o + 2] = col.b8
+			ctrl[o + 3] = int(clampf(d, 0.0, 1.0) * 255.0)
 
 ## Altura interpolada a partir de la rejilla del chunk (coincide con la malla).
 static func _h(ctx: Dictionary, x: float, z: float) -> float:

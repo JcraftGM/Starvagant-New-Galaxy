@@ -851,5 +851,7 @@
  "help_planets_title": "Os quatro planetas",
  "help_planets_text": "FRONDA é selva; CENIZA, vulcões e a Fábrica de Robôs; NÁCAR, gelo e o estaleiro; UMBRA, tempestades e matéria exótica. Cada um tem sua duração do dia, seus recursos e seus perigos.",
  "help_ending_title": "O nó e a mensagem",
- "help_ending_text": "No final você vai construir uma estação com um nó, reunir quatro naves e usar o transmissor interestelar para avisar Saily: coordenadas, nó pronto e uma mensagem escrita por você."
+ "help_ending_text": "No final você vai construir uma estação com um nó, reunir quatro naves e usar o transmissor interestelar para avisar Saily: coordenadas, nó pronto e uma mensagem escrita por você.",
+ "opt_quality": "Qualidade gráfica",
+ "opt_ultra": "Ultra"
 }

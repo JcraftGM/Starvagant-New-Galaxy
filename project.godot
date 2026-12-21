@@ -70,3 +70,11 @@ sun_tint={
 "type": "color",
 "value": Color(1, 1, 1, 1)
 }
+cloud_amount={
+"type": "float",
+"value": 0.0
+}
+noise_pack={
+"type": "sampler2D",
+"value": "res://assets/textures/world/noise_pack.png"
+}

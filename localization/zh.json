@@ -851,5 +851,7 @@
  "help_planets_title": "四颗星球",
  "help_planets_text": "FRONDA 是丛林；CENIZA 有火山和机器人工厂；NÁCAR 是冰原和船坞；UMBRA 有风暴和奇异物质。每颗星球的昼长、资源和危险各不相同。",
  "help_ending_title": "节点与讯息",
- "help_ending_text": "最后你将建造带节点的空间站，集齐四艘飞船，并用星际发射器联络 Saily：坐标、节点就绪，以及一条由你亲自写下的讯息。"
+ "help_ending_text": "最后你将建造带节点的空间站，集齐四艘飞船，并用星际发射器联络 Saily：坐标、节点就绪，以及一条由你亲自写下的讯息。",
+ "opt_quality": "画面质量",
+ "opt_ultra": "极高"
 }

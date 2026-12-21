@@ -102,6 +102,12 @@
      2,
      "scrap"
     ]
+   ],
+   "layers": [
+    0.65,
+    0.2,
+    0.15,
+    0
    ]
   },
   "embers": {
@@ -153,6 +159,12 @@
      4,
      "ore_copper"
     ]
+   ],
+   "layers": [
+    0.15,
+    0.85,
+    0,
+    0
    ]
   },
   "sulfur": {
@@ -198,6 +210,12 @@
      4,
      "titanium"
     ]
+   ],
+   "layers": [
+    0.35,
+    0,
+    0.65,
+    0
    ]
   },
   "obsidian": {
@@ -248,6 +266,12 @@
      3,
      "crystal"
     ]
+   ],
+   "layers": [
+    0,
+    0.45,
+    0,
+    0.55
    ]
   }
  },
@@ -294,5 +318,28 @@
  "part_rules": {},
  "specials": {
   "echo": 6
- }
+ },
+ "look": {
+  "layers": [
+   "sand",
+   "crust",
+   "dirt",
+   "rock"
+  ],
+  "rock": "rock",
+  "shore": "crust",
+  "macro_tint": "#ffc8a0",
+  "vein": "#ff5a1a",
+  "clouds": 0.35,
+  "mist": 0.0028,
+  "night_ambient": "#3a2a34",
+  "night_fog": "#2a1620",
+  "exposure": 1.12
+ },
+ "cover": 0.42,
+ "cover_color": "#6a5c54",
+ "ambient_fx": [
+  "embers",
+  "ash"
+ ]
 }

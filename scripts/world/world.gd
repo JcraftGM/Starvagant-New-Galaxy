@@ -15,12 +15,13 @@ var ready_queue: Array = []
 var mutex := Mutex.new()
 var terrain_mat: ShaderMaterial
 var liquid_mat: ShaderMaterial
-var decor_range := 70.0
+var decor_range := 190.0
 var quality := 1.0
 
 var player: Node3D
 var camera_rig: Node3D
 var day_cycle: Node
+var ambient_fx: Node3D
 var colony: Node
 var creatures: Node
 var hud: CanvasLayer
@@ -73,6 +74,11 @@ func _ready() -> void:
 	camera_rig.target = player
 	camera_rig.snap()
 
+	ambient_fx = preload("res://scripts/world/ambient_fx.gd").new()
+	ambient_fx.name = "AmbientFx"
+	add_child(ambient_fx)
+	ambient_fx.setup(cfg, camera_rig)
+
 	hud = preload("res://scenes/hud.tscn").instantiate()
 	add_child(hud)
 
@@ -120,37 +126,60 @@ func _choose_landing() -> Array:
 			best = p
 	return [best.x, best.y]
 
+const GROUND_LAYERS := ["grass", "litter", "dirt", "rock", "sand", "crust", "snow", "ice", "moss"]
+static var _ground_array: Texture2DArray
+
+## Todas las texturas de suelo en una sola textura por capas (se monta una vez).
+static func ground_textures() -> Texture2DArray:
+	if _ground_array == null:
+		var imgs: Array[Image] = []
+		for n in GROUND_LAYERS:
+			var img: Image = load("res://assets/textures/world/ground_%s.png" % n).get_image()
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			img.generate_mipmaps()
+			imgs.append(img)
+		_ground_array = Texture2DArray.new()
+		_ground_array.create_from_images(imgs)
+	return _ground_array
+
 func _make_materials() -> void:
-	var noise := NoiseTexture2D.new()
-	noise.width = 256
-	noise.height = 256
-	noise.seamless = true
-	noise.generate_mipmaps = true
-	var fn := FastNoiseLite.new()
-	fn.frequency = 0.03
-	fn.fractal_octaves = 3
-	noise.noise = fn
+	Models.use_planet(cfg)
+	var look: Dictionary = cfg.get("look", {})
+	var ids: Array = look.get("layers", ["grass", "litter", "dirt", "rock"])
 	terrain_mat = ShaderMaterial.new()
 	terrain_mat.shader = preload("res://shaders/terrain.gdshader")
-	terrain_mat.set_shader_parameter("detail_noise", noise)
+	terrain_mat.set_shader_parameter("ground_tex", ground_textures())
+	terrain_mat.set_shader_parameter("layer_ids", Vector4(GROUND_LAYERS.find(ids[0]), GROUND_LAYERS.find(ids[1]), GROUND_LAYERS.find(ids[2]), GROUND_LAYERS.find(ids[3])))
+	terrain_mat.set_shader_parameter("rock_id", GROUND_LAYERS.find(look.get("rock", "rock")))
+	terrain_mat.set_shader_parameter("shore_id", GROUND_LAYERS.find(look.get("shore", "sand")))
+	terrain_mat.set_shader_parameter("rock_color", Color(cfg.get("rock_color", "#6b6f66")))
+	terrain_mat.set_shader_parameter("shore_color", Color(cfg.get("shore_color", "#6a6a48")))
+	terrain_mat.set_shader_parameter("macro_tint", Color(look.get("macro_tint", "#fff0a0")))
+	terrain_mat.set_shader_parameter("sparkle", look.get("sparkle", 0.0))
+	terrain_mat.set_shader_parameter("vein_color", Color(look.get("vein", "#1ae8a6")))
 	terrain_mat.set_shader_parameter("liquid_level", gen.water)
-	if cfg.get("liquid", "water") == "lava":
-		terrain_mat.set_shader_parameter("liquid_glow_color", Vector3(1.0, 0.35, 0.08))
 	liquid_mat = ShaderMaterial.new()
-	liquid_mat.shader = preload("res://shaders/water.gdshader")
-	liquid_mat.set_shader_parameter("noise_tex", noise)
-	liquid_mat.set_shader_parameter("shallow", Color(cfg.get("water_color", "#1c5a5a")))
-	liquid_mat.set_shader_parameter("deep", Color(cfg.get("water_deep", "#0a2a33")))
 	match cfg.get("liquid", "water"):
 		"lava":
-			liquid_mat.set_shader_parameter("emission_strength", 2.5)
-			liquid_mat.set_shader_parameter("roughness_v", 0.6)
-			liquid_mat.set_shader_parameter("alpha_v", 1.0)
-			liquid_mat.set_shader_parameter("wave", 0.3)
+			terrain_mat.set_shader_parameter("liquid_glow_color", Vector3(1.0, 0.30, 0.05))
+			terrain_mat.set_shader_parameter("caustics", 0.0)
+			liquid_mat.shader = preload("res://shaders/lava.gdshader")
+			liquid_mat.set_shader_parameter("hot", Color(cfg.get("water_color", "#ff5a1a")))
 		"ice":
-			liquid_mat.set_shader_parameter("roughness_v", 0.25)
-			liquid_mat.set_shader_parameter("alpha_v", 0.95)
-			liquid_mat.set_shader_parameter("wave", 0.0)
+			terrain_mat.set_shader_parameter("caustics", 0.0)
+			liquid_mat.shader = preload("res://shaders/ice.gdshader")
+			liquid_mat.set_shader_parameter("ice_tex", load("res://assets/textures/world/ground_ice.png"))
+			liquid_mat.set_shader_parameter("shallow", Color(cfg.get("water_color", "#9ad8f0")))
+			liquid_mat.set_shader_parameter("deep", Color(cfg.get("water_deep", "#5a9ac8")))
+		_:
+			liquid_mat.shader = preload("res://shaders/water.gdshader")
+			liquid_mat.set_shader_parameter("normal_tex", load("res://assets/textures/world/water_normal.png"))
+			liquid_mat.set_shader_parameter("shallow", Color(cfg.get("water_color", "#1c5a5a")))
+			liquid_mat.set_shader_parameter("deep", Color(cfg.get("water_deep", "#0a2a33")))
+			liquid_mat.set_shader_parameter("plankton", Color(look.get("plankton", "#26f2cc")))
+			liquid_mat.set_shader_parameter("plankton_day", look.get("plankton_day", 0.0))
 
 func _preload_models() -> void:
 	var names := {}
