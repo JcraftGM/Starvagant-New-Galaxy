@@ -26,8 +26,7 @@ func build() -> void:
 		var port := PanelContainer.new()
 		port.theme_type_variation = "Slot"
 		port.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var pi := UiTheme.tex_rect(UiTheme.icon("robot"), 80)
-		pi.modulate = col.lerp(Color.WHITE, 0.4)
+		var pi := UiTheme.tex_rect(UiTheme.icon("robot_" + str(c.id)), 80)
 		port.add_child(pi)
 		h.add_child(port)
 		var v := VBoxContainer.new()

@@ -21,7 +21,7 @@ S = {
     # ---------------------------------------------------------------- FRONDA
     "q_f01_title": ("Despertar", "Wake up"),
     "q_f01_desc": ("RIKO ha sobrevivido al aterrizaje. Cerca de la baliza brilla el núcleo de IA de la nave: recupéralo (acércate y pulsa E).", "RIKO survived the landing. The ship's AI core glows near the beacon: recover it (walk up and press E)."),
-    "q_f01_s1": ("Ay. Ay. Ay. Inventario de daños: una rueda, dos brazos, un ojo… ¡todo en su sitio! Más o menos.", "Ow. Ow. Ow. Damage report: one wheel, two arms, one eye… all present! More or less."),
+    "q_f01_s1": ("Ay. Ay. Ay. Inventario de daños: dos piernas, dos brazos, dos ojos… ¡todo en su sitio! Más o menos.", "Ow. Ow. Ow. Damage report: two legs, two arms, two eyes… all present! More or less."),
     "q_f01_s2": ("Ese brillo azul de ahí… ¡es el núcleo de IA! SOLA, ¿me oyes?", "That blue glow over there… it's the AI core! SOLA, can you hear me?"),
     "q_f01_e1": ("Sistemas reiniciados. Hola, RIKO. Te advertí que saltar sin nodo era una idea terrible.", "Systems rebooted. Hello, RIKO. I did warn you that jumping without a node was a terrible idea."),
     "q_f01_e2": ("Las otras siete piezas están repartidas por el planeta. Sin ellas, no salimos de aquí.", "The other seven parts are scattered across the planet. Without them, we're not leaving."),
@@ -55,7 +55,7 @@ S = {
     "q_f08_desc": ("La Antena cayó en lo alto de una meseta. Recupérala y construye un Radar.", "The Antenna fell on top of a plateau. Recover it and build a Radar."),
     "q_f08_s1": ("Con la antena y un radar sabré dónde está cada pieza. Se acabó dar vueltas a ciegas.", "With the antenna and a radar I'll know where every part is. No more wandering blind."),
     "q_f08_e1": ("Radar en línea. Las piezas restantes ya aparecen en el mapa (M).", "Radar online. The remaining parts now show on the map (M)."),
-    "q_f09_title": ("Ruedas nuevas", "New wheels"),
+    "q_f09_title": ("A ras de suelo", "Skimming the ground"),
     "q_f09_desc": ("Recupera el Tren de aterrizaje junto a un lago, construye un Garaje y fabrica el rover.", "Recover the Landing gear by a lake, build a Garage and make the rover."),
     "q_f09_s1": ("Las piezas que quedan están lejos. Con el tren de aterrizaje podemos montar un vehículo.", "The remaining parts are far away. With the landing gear we can build a vehicle."),
     "q_f09_e1": ("¡Un rover! ¡Brrrum! Pulsa V para subir. Yo ya estoy dentro. Mentalmente.", "A rover! Vroom! Press V to get in. I'm already in. Mentally."),

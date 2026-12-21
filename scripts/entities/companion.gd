@@ -18,8 +18,8 @@ const TASKS := ["rest", "wood", "fiber", "stone", "ore", "crystal", "pollen", "s
 var rid: String
 var info: Dictionary
 var state: Dictionary          # referencia al dict en Game.companions
-var model: Node3D
-var parts := {}
+var model: RobotRig
+var faena: RobotFaena
 var label: Label3D
 var mode := "idle"
 var target := {}
@@ -29,7 +29,8 @@ var work_time := 2.0
 var think := 0.0
 var away_t := 0.0
 var talk_t := 0.0
-var _anim := 0.0
+var _saludo := 0.0
+var _puesto: Node = null      # edificio en el que está trabajando
 var _vel := Vector3.ZERO
 
 func setup(p_state: Dictionary) -> void:
@@ -39,17 +40,14 @@ func setup(p_state: Dictionary) -> void:
 	name = "Robot_" + rid
 
 func _ready() -> void:
-	model = Models.scene("robot", Color(info.get("color", "#ffffff")))
-	model.scale = Vector3.ONE * 0.85
+	model = RobotRig.crear(rid)
 	add_child(model)
-	for n in ["Body", "Head", "ArmL", "ArmR", "Wheel", "Antenna"]:
-		var node := model.find_child(n, true, false)
-		if node:
-			parts[n] = [node, node.transform]
+	faena = RobotFaena.crear(model)
+	add_child(faena)
 	label = Label3D.new()
 	label.text = info.get("name", rid)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.position = Vector3(0, 2.4, 0)
+	label.position = Vector3(0, model.altura() + 0.45, 0)
 	label.font_size = 48
 	label.outline_size = 10
 	label.pixel_size = 0.01
@@ -80,7 +78,7 @@ func _process(delta: float) -> void:
 	var w: Node = Game.world
 	if w == null:
 		return
-	_anim += delta
+	_puesto = null
 	_update_mood(delta)
 	talk_t -= delta
 	if talk_t <= 0.0:
@@ -165,7 +163,7 @@ func _gather(delta: float, w: Node, t: String) -> void:
 				mode = "idle"
 				return
 			var tp: Vector3 = target.thing.p
-			if _move_to(tp, delta, w, 1.2 + Kinds.collide_radius(target.thing.k) * target.thing.s):
+			if _move_to(tp, delta, w, 1.2 + maxf(Kinds.collide_radius(target.thing.k), 0.2) * target.thing.s):
 				mode = "working"
 				work_t = 0.0
 				work_time = Kinds.get_kind(target.thing.k).get("time", 2.0) * 1.6
@@ -193,7 +191,8 @@ func _operate(delta: float, w: Node, t: String) -> void:
 		_go_home(delta, w, 5.0)
 		return
 	var p: Vector3 = b.global_position + (global_position - b.global_position).normalized() * (b.radius + 1.0)
-	_move_to(p, delta, w, 0.6)
+	if _move_to(p, delta, w, 0.6):
+		_puesto = b
 
 func _operated_building(w: Node, t: String) -> Node:
 	var best: Node = null
@@ -270,15 +269,28 @@ func _say(key: String) -> void:
 
 func _animate(delta: float) -> void:
 	var spd := _vel.length()
-	if parts.has("Wheel"):
-		var e: Array = parts.Wheel
-		e[0].transform = Transform3D(Basis(Vector3(0, 0, 1), -_anim * spd * 3.0) * e[1].basis, e[1].origin)
-	var working := mode == "working"
-	for side in ["ArmL", "ArmR"]:
-		if parts.has(side):
-			var e: Array = parts[side]
-			var sw := (-1.2 + sin(_anim * 16.0) * 0.5) if working else sin(_anim * 8.0) * 0.4 * clampf(spd / 5.0, 0.0, 1.0)
-			e[0].transform = Transform3D(Basis(Vector3(0, 0, 1), sw) * e[1].basis, e[1].origin)
-	if parts.has("Head"):
-		var e: Array = parts.Head
-		e[0].transform = Transform3D(Basis(Vector3(1, 0, 0), sin(_anim * 0.8 + rid.length()) * 0.1) * e[1].basis, e[1].origin + Vector3(0, sin(_anim * 2.0) * 0.02, 0))
+	model.mover(spd)
+	if mode == "working" and spd < 0.6 and not target.is_empty():
+		_encarar(target.thing.p, delta)
+		faena.trabajar(target.thing, work_time / maxf(efficiency(), 0.1))
+		return
+	faena.parar()
+	if _puesto != null and spd < 0.4:
+		_encarar(_puesto.global_position, delta)
+		var pose := "pose_agachado" if task() == "farm" and model.duracion("pose_agachado") > 0.0 else "pose_trabajando"
+		model.actuar(pose, true)
+		return
+	if model.accion().begins_with("pose_") or spd > 0.6:
+		model.soltar()
+	# Saluda a RIKO cuando pasa cerca, y lo sigue con la mirada
+	_saludo -= delta
+	var riko: Node3D = Game.world.player
+	var d := riko.global_position.distance_to(global_position)
+	model.mirar(riko.global_position + Vector3.UP * 1.6 if d < 7.0 else null)
+	if d < 5.0 and _saludo <= 0.0:
+		_saludo = randf_range(35.0, 70.0)
+		model.saludar()
+
+func _encarar(p: Vector3, delta: float) -> void:
+	var to := p - global_position
+	model.rotation.y = lerp_angle(model.rotation.y, atan2(-to.z, to.x), 1.0 - exp(-delta * 8.0))

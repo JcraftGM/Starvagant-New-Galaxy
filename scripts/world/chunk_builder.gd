@@ -32,7 +32,8 @@ const POIS := {
 
 ## Construye un chunk. `features` son cosas globales (piezas, núcleos, ecos) dentro del chunk.
 ## `blocked` son círculos (Vector3(x, z, r)) donde no se coloca vegetación (edificios).
-static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Array, quality: float) -> Dictionary:
+## `clearings` son círculos iguales alrededor de las piezas de la nave, también de chunks vecinos.
+static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Array, quality: float, clearings: Array = []) -> Dictionary:
 	var ox := cx * SIZE
 	var oz := cz * SIZE
 	var n := RES + 1
@@ -78,7 +79,7 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 				has_liquid = true
 	var weights := PackedByteArray()
 	var ctrl := PackedByteArray()
-	_paint_ground(gen, ox, oz, hgrid, g, blocked, features, colors, weights, ctrl)
+	_paint_ground(gen, ox, oz, hgrid, g, blocked + clearings.map(func(cl): return Vector3(cl.x, cl.y, 6.5)), features, colors, weights, ctrl)
 	var indices := PackedInt32Array()
 	indices.resize(RES * RES * 6)
 	var t := 0
@@ -109,6 +110,9 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 		var p: Vector2 = f.pos
 		var y := _h(ctx, p.x, p.y)
 		var thing := {"m": f.model, "k": f.kind, "p": Vector3(p.x, y, p.y), "r": rng.randf() * TAU, "s": 1.0, "fid": f.id}
+		if f.kind == "part":
+			_settle(gen, thing)
+			thing.r = f.get("yaw", 0.0) + (thing.r / TAU - 0.5) * 0.5
 		ctx.things.append(thing)
 		ctx.occ.append(Vector3(p.x, p.y, f.get("clear", 5.0)))
 
@@ -188,6 +192,18 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 			ctx.things.append({"m": model, "k": kind, "p": Vector3(px, py - 0.05, pz), "r": rng.randf() * TAU, "s": rng.randf_range(sr2[0], sr2[1])})
 			if kind == "giant":
 				ctx.occ.append(Vector3(px, pz, 3.0))
+
+	# --- claros alrededor de las piezas de la nave: lo que las taparía se marca como «gone».
+	# No se quita de la lista porque las partidas guardadas identifican cada cosa por su índice.
+	for t2 in ctx.things:
+		if t2.has("fid"):
+			continue
+		var extra := 4.0 if t2.k == "giant" else 0.0
+		for cl in clearings:
+			if Vector2(t2.p.x - cl.x, t2.p.z - cl.y).length() < cl.z + extra:
+				t2["gone"] = true
+				break
+	ctx.occ.append_array(clearings.map(func(cl): return Vector3(cl.x, cl.y, 7.0)))
 
 	# --- decoración (no interactiva) con MultiMesh
 	var decor := {}      # modelo -> PackedFloat32Array (12 floats transform + 4 color)
@@ -288,6 +304,29 @@ static func _paint_ground(gen: PlanetGen, ox: float, oz: float, hgrid: PackedFlo
 			ctrl[o + 1] = col.g8
 			ctrl[o + 2] = col.b8
 			ctrl[o + 3] = int(clampf(d, 0.0, 1.0) * 255.0)
+
+const CRATER_N := 19         # muestras de altura por lado (cada metro) para amoldar el cráter
+
+## Apoya una pieza grande en la ladera: altura media bajo su base, normal del suelo ("n")
+## y alturas de alrededor ("ground"), con las que el cráter se amolda al terreno.
+static func _settle(gen: PlanetGen, thing: Dictionary) -> void:
+	const R := 3.5
+	var p: Vector3 = thing.p
+	var hl := gen.height(p.x - R, p.z)
+	var hr := gen.height(p.x + R, p.z)
+	var hd := gen.height(p.x, p.z - R)
+	var hu := gen.height(p.x, p.z + R)
+	thing.p.y = lerpf(p.y, (hl + hr + hd + hu) * 0.25, 0.5)
+	var n := Vector3(hl - hr, 2.0 * R, hd - hu).normalized()
+	# Como mucho 20°, para que siempre se lea la silueta
+	var tilt := n.angle_to(Vector3.UP)
+	thing["n"] = Vector3.UP.slerp(n, minf(1.0, deg_to_rad(20.0) / tilt)) if tilt > 0.01 else Vector3.UP
+	var ground := PackedFloat32Array()
+	ground.resize(CRATER_N * CRATER_N)
+	for j in CRATER_N:
+		for i in CRATER_N:
+			ground[j * CRATER_N + i] = gen.height(p.x + i - CRATER_N / 2, p.z + j - CRATER_N / 2) - thing.p.y
+	thing["ground"] = ground
 
 ## Altura interpolada a partir de la rejilla del chunk (coincide con la malla).
 static func _h(ctx: Dictionary, x: float, z: float) -> float:

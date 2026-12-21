@@ -4,6 +4,9 @@ extends Node3D
 
 const LOAD_RADIUS := 2
 const UNLOAD_RADIUS := 3
+## Giro (radianes) con el que cada pieza de la nave enseña su mejor lado a la cámara inicial.
+const PART_YAW := {"ai_core": 0.2, "hull_panel": -2.3, "reactor": 0.0, "antenna": 0.2,
+	"landing_gear": 0.0, "heat_shield": -0.6, "wing": -2.9, "jump_engine": 0.1}
 
 var planet_id: String
 var cfg: Dictionary
@@ -210,7 +213,9 @@ func _compute_features() -> void:
 		else:
 			pos = _spot(rng, r.get("min", 80), r.get("max", 200), r.get("biome", ""), r.get("near_water", false), taken, 60.0)
 		taken.append(pos)
-		features.append({"id": "part_" + part, "kind": "part", "model": "part_" + part, "pos": pos, "clear": 7.0, "part": part})
+		if r.get("max", 0) != 0:
+			pos = _flattest(pos)
+		features.append({"id": "part_" + part, "kind": "part", "model": "part_" + part, "pos": pos, "clear": 7.0, "part": part, "clearing": 12.0, "yaw": PART_YAW.get(part, 0.0)})
 	var specials: Dictionary = cfg.get("specials", {})
 	for sk in specials:
 		var count: int = specials[sk]
@@ -233,6 +238,29 @@ func _spot(rng: RandomNumberGenerator, mn: float, mx: float, biome: String, wate
 			return p
 	return gen.find_spot(rng, mn, mx, biome, water, 60)
 
+## Las piezas son grandes: busca el sitio más llano y seco a menos de 24 m del elegido.
+func _flattest(origin: Vector2) -> Vector2:
+	var best := origin
+	var best_s := INF
+	var biome := gen.biome(origin.x, origin.y, gen.height(origin.x, origin.y))
+	for ring in 5:
+		for k in (1 if ring == 0 else 10):
+			var q := origin + Vector2.from_angle(k * TAU / 10.0 + ring * 0.3) * ring * 6.0
+			var h := gen.height(q.x, q.y)
+			var s := ring * 0.12          # a igualdad, más cerca del sitio original
+			for i in 12:
+				var e := q + Vector2.from_angle(i * TAU / 6.0) * (3.0 if i < 6 else 6.5)
+				var he := gen.height(e.x, e.y)
+				s += absf(he - h) * (0.5 if i < 6 else 0.25)
+				if he < gen.water + 0.4:
+					s += 2.0
+			if gen.biome(q.x, q.y, h) != biome:
+				s += 1.5
+			if s < best_s:
+				best_s = s
+				best = q
+	return best
+
 func features_in_chunk(key: Vector2i) -> Array:
 	var out := []
 	var s := ChunkBuilder.SIZE
@@ -240,6 +268,15 @@ func features_in_chunk(key: Vector2i) -> Array:
 		var p: Vector2 = f.pos
 		if int(floor(p.x / s)) == key.x and int(floor(p.y / s)) == key.y:
 			out.append(f)
+	return out
+
+## Claros de las piezas de la nave que tocan un chunk (aunque la pieza esté en el de al lado).
+func clearings_near(key: Vector2i) -> Array:
+	var out := []
+	var rect := Rect2(Vector2(key) * ChunkBuilder.SIZE, Vector2.ONE * ChunkBuilder.SIZE)
+	for f in features:
+		if f.has("clearing") and rect.grow(f.clearing + 4.0).has_point(f.pos):
+			out.append(Vector3(f.pos.x, f.pos.y, f.clearing))
 	return out
 
 func feature(fid: String) -> Dictionary:
@@ -253,7 +290,7 @@ func chunk_of(p: Vector3) -> Vector2i:
 	return Vector2i(int(floor(p.x / ChunkBuilder.SIZE)), int(floor(p.z / ChunkBuilder.SIZE)))
 
 func _build_data(key: Vector2i) -> Dictionary:
-	return ChunkBuilder.build(gen, key.x, key.y, features_in_chunk(key), colony.blocked_circles() if colony else [], quality)
+	return ChunkBuilder.build(gen, key.x, key.y, features_in_chunk(key), colony.blocked_circles() if colony else [], quality, clearings_near(key))
 
 # Hilos propios para generar chunks (se cierran limpiamente al salir).
 var _cancel := false
@@ -278,7 +315,7 @@ func _worker_loop() -> void:
 		mutex.unlock()
 		if job.is_empty():
 			continue
-		var data := ChunkBuilder.build(gen, job[0].x, job[0].y, job[1], job[2], quality)
+		var data := ChunkBuilder.build(gen, job[0].x, job[0].y, job[1], job[2], quality, job[3])
 		mutex.lock()
 		ready_queue.append(data)
 		mutex.unlock()
@@ -288,7 +325,7 @@ func _queue_build(key: Vector2i, feats: Array, blocked: Array) -> void:
 		_start_workers()
 	pending[key] = true
 	mutex.lock()
-	_jobs.append([key, feats, blocked])
+	_jobs.append([key, feats, blocked, clearings_near(key)])
 	mutex.unlock()
 	_job_sem.post()
 
@@ -615,8 +652,7 @@ func toggle_vehicle() -> void:
 	if vehicle == null:
 		return
 	if player.driving:
-		player.driving = false
-		player.visible = true
+		player.set_driving(false)
 		var p: Vector3 = vehicle.global_position + vehicle.global_transform.basis.z * 2.2
 		p = resolve_collision(p, 0.5)
 		p.y = height_at(p.x, p.z)
@@ -624,8 +660,7 @@ func toggle_vehicle() -> void:
 		camera_rig.target = player
 		Sfx.play("click")
 	elif player.global_position.distance_to(vehicle.global_position) < 4.0:
-		player.driving = true
-		player.visible = false
+		player.set_driving(true)
 		camera_rig.target = vehicle
 		Sfx.play("build", -8.0)
 

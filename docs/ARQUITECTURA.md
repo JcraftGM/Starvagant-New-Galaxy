@@ -14,7 +14,8 @@
 ## Jugador y colonia
 - `scripts/player/robot.gd`: movimiento, batería solar, linterna, recolección, pulso y escáner. `camera_rig.gd`: cámara isométrica (FOV 30, giro de 90°, zoom, inclinación automática si algo tapa al robot).
 - `scripts/entities/colony.gd`: colocación, red eléctrica (BFS desde la baliza y torres), iluminación y cargadores. `building.gd`: colas de fabricación, producción automática.
-- `companion.gd`: los 8 robots (tareas, ánimo, frases). `vehicle.gd`: rover. `creature.gd`: plumbos y chispas.
+- `robot_rig.gd`: cuerpo de RIKO y los compañeros (`RobotRig.crear(id)`): malla con huesos del creador de personajes del original, árbol de animación, gestos y mirada; `robot_retoques.gd` mueve por código párpados, antenas y capas. `robot_faena.gd`: herramienta en la mano, rayo y chispas al cosechar.
+- `companion.gd`: los 8 robots (tareas, ánimo, frases). `vehicle.gd`: rover (deslizador que flota, con el robot sentado). `creature.gd`: plumbos y chispas.
 
 ## Interfaz
 - `scripts/ui/ui_theme.gd`: tema global (Exo 2 + Noto CJK), variaciones `PrimaryButton`, `TabButton`, `FlatButton`, `Card`, `Slot`, `SoftPanel`, `TutorialPanel`, y piezas reutilizables (teclas, chips de coste, iconos).
@@ -24,7 +25,10 @@
 - Capturas de la interfaz: `godot --path . -- --lang=es --uishots=/tmp/ui/a`.
 
 ## Recursos y herramientas
+- Piezas de la nave: `tools/blender/ship_parts.py` (8 piezas + `part_crater`, con oclusión horneada en los vértices). Se llama desde `build_models.py` o suelto: `python tools/blender/ship_parts.py assets/models wing`. En el mundo, `scripts/entities/part_marker.gd` añade el cráter amoldado al terreno, la columna de luz dorada, el anillo y el humo. Capturas: `godot --path . -s tools/test/part_shots.gd -- --autostart --out=/tmp/piezas`.
 - Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).
+- Del Starvagant original: `tools/original/` lee una copia de sus fuentes (solo lectura) y exporta robots (`aspectos.json` + `exportar_robots.ts` → `assets/models/original/robots`) y naves, deslizador, herramientas y estructuras (`objetos.json` + `exportar_objetos.ts`).
+- Capturas de revisión: `-- --robots=ruta:clip1,clip2`, `-- --modelos=ruta:modelo` y `-- --acciones=ruta` (robots en faena dentro del juego).
 - Audio: `tools/audio/` genera música, ambiente y efectos (`assets/audio/`).
 - Textos: `tools/i18n/` → `localization/<idioma>.json` (es, en, zh, pt, ko, ja).
 - Prueba de humo: `godot --path . -- --smoke` recorre edificios, ventanas, robots, vehículo, guardado, viaje y final.

@@ -23,7 +23,7 @@ const T := {
 	"arch":      {"collide": 0.0, "solid": true, "pillars": true, "scale": [1.0, 1.1]},
 	"core":      {"time": 2.0, "yield": {"robot_core": 1}, "energy": 0.0, "respawn": -1.0, "collide": 0.6, "verb": "act_take", "scale": [1.0, 1.0]},
 	"echo":      {"time": 1.5, "yield": {}, "energy": 0.0, "respawn": -1.0, "collide": 0.0, "verb": "act_listen", "lore": "echo", "scale": [1.0, 1.0]},
-	"part":      {"time": 3.0, "yield": {}, "energy": 0.0, "respawn": -1.0, "collide": 1.6, "verb": "act_recover", "scale": [1.0, 1.0]},
+	"part":      {"time": 3.0, "yield": {}, "energy": 0.0, "respawn": -1.0, "collide": 3.0, "verb": "act_recover", "scale": [1.0, 1.0]},
 	"pebble":    {"collide": 0.0},
 	# Planetas 2-4
 	"sulfur":    {"time": 2.0, "yield": {"sulfur": 3}, "energy": 2.0, "respawn": 40.0, "collide": 0.8, "verb": "act_mine", "scale": [0.8, 1.3]},
