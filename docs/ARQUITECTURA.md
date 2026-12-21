@@ -30,8 +30,10 @@
 ## Interfaz
 - `scripts/ui/ui_theme.gd`: tema global (Exo 2 + Noto CJK), variaciones `PrimaryButton`, `TabButton`, `FlatButton`, `Card`, `Slot`, `SoftPanel`, `TutorialPanel`, y piezas reutilizables (teclas, chips de coste, iconos).
 - Texturas 9-slice en `assets/ui/skin` (`tools/icons/ui_skin.py`), glifos en `assets/ui/glyphs` (`tools/icons/ui_glyphs.py`) e iconos 3D en `assets/icons`: `tools/blender/build_items.py` modela los 30 objetos y `tools/icons/render_icons.gd` fotografía objetos, edificios, piezas, naves, robot y rover (`godot --path . -s tools/icons/render_icons.gd`, necesita pantalla o xvfb).
-- `hud.gd`: estado y franja del día, objetivo, recursos, barra de acciones clicable, radar, avisos, diálogos con retrato y ventanas. `tutorial.gd`: 11 pasos guiados y consejos de contexto (banderas `tut_*` y `tip_*` en la partida). `help_panel.gd`: ayuda F1.
-- Ventanas (`WindowBase`): construir, inventario, diario, robots, mapa, estación, pausa y ayuda.
+- `hud.gd`: estado y franja del día, objetivo, recursos, barra de acciones clicable, radar, avisos, diálogos con retrato y ventanas.
+- Tutoriales: `tutorial.gd` coordina la guía (calcula el siguiente paso de cualquier misión), las lecciones (`data/lessons.json`) y la ayuda F1. Cómo funcionan, cómo ampliarlos y cómo probarlos: `docs/TUTORIALES.md`.
+- Las fuentes son variables y el grosor se elige con la etiqueta numérica del eje (`UiTheme._weight`): con el nombre «wght» a secas Godot no hace nada, y las Noto salen en el más fino.
+- Ventanas (`WindowBase`): construir, inventario, diario, robots, mapa, estación, pausa y ayuda. Con `live = true` se ponen al día solas cuando cambia el inventario o lo que pide la guía.
 - Capturas de la interfaz: `godot --path . -- --lang=es --uishots=/tmp/ui/a`.
 
 ## Recursos y herramientas
@@ -46,6 +48,7 @@
 - Audio: `tools/audio/` genera música, ambiente y efectos (`assets/audio/`).
 - Textos: `tools/i18n/` → `localization/<idioma>.json` (es, en, zh, pt, ko, ja).
 - Prueba de humo: `godot --path . -- --smoke` recorre edificios, ventanas, robots, vehículo, guardado, viaje y final.
+- Jugador automático: `godot --headless --fixed-fps 20 --path . -- --jugador=todo --seed=1234` juega la historia entera haciendo solo lo que dice la guía (8 min). Más corto: `act1`, `robots`, `metas` o un planeta suelto. Sirve también para ver si un cambio de equilibrio deja a alguien sin salida. Detalles en `docs/TUTORIALES.md`.
 - Capturas de gráficos siempre desde los mismos sitios y horas: `godot --path . -- --planet=fronda --gfxshots=/tmp/g/f --spots=landing,water,forest --hours=3,13,20 --quality=2`. También imprime dibujos y primitivas.
 - Capturas: `godot --path . -- --autostart --planet=umbra --shots=/tmp/x:8,12`.
 
