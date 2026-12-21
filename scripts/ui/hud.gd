@@ -460,6 +460,7 @@ func part_rect(part: String) -> Rect2:
 		"radar": c = radar.get_parent()
 		"objective": c = quest_box.get_parent().get_parent()
 		"resources": c = res_grid.get_parent()
+		"bar": c = action_bar.get_parent()
 		_:
 			if part.begins_with("action:"):
 				c = _action_buttons.get(part.substr(7))

@@ -73,36 +73,46 @@ func _draw_marker(target: Vector3) -> void:
 	var cam: Camera3D = w.camera_rig.camera
 	var from: Vector3 = w.player.global_position
 	var dist := Vector2(target.x - from.x, target.z - from.z).length()
-	var free := Rect2(EDGE.position, size - EDGE.size)
-	var beat := Time.get_ticks_msec() / 1000.0
 	var text := "%d m" % int(round(dist)) if dist > 5.0 else ""
-	# Encima de lo que se señala; si por ahí arriba no se ve, a la altura de los ojos.
+	# Encima de lo que se señala; si por ahí arriba no se ve, a la altura de los ojos o al pie.
+	var seen := Rect2(Vector2.ZERO, size).grow_individual(-24, -64, -24, -8)
 	var behind := false
 	var p := Vector2.ZERO
-	for h: float in [maxf(_step.get("tall", 0.0) + 0.8, HEAD), HEAD]:
+	for h: float in [maxf(_step.get("tall", 0.0) + 0.8, HEAD), HEAD, 0.4]:
 		var head := target + Vector3.UP * h
 		behind = cam.is_position_behind(head)
 		p = cam.unproject_position(head)
-		if not behind and free.has_point(p) and not _covered(p):
-			var tip := p + Vector2(0, absf(sin(beat * 3.0)) * -9.0)
+		if not behind and seen.has_point(p) and not _covered(p):
+			var tip := p + Vector2(0, absf(sin(Time.get_ticks_msec() / 333.0)) * -9.0)
 			_chevron(tip, PI * 0.5, 1.0)
 			_text(tip + Vector2(0, -34), text)
 			return
+	# Está en cuadro, pero debajo de un panel: flecha al lado del panel, apuntando hacia allí.
+	if not behind and Rect2(Vector2.ZERO, size).has_point(p):
+		var side := dodge(p)
+		if side.distance_to(p) > 1.0:
+			_arrow(side, (p - side).normalized(), text)
+			return
 	# Fuera de cuadro: flecha en el borde, apuntando hacia allí.
+	var free := Rect2(EDGE.position, size - EDGE.size)
 	var c := size * 0.5
 	var dir := (p - c) * (-1.0 if behind else 1.0)
 	if dir.length() < 1.0:
 		dir = Vector2.UP
 	dir = dir.normalized()
 	var half := free.size * 0.5
-	var fc := free.get_center()
 	var k := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
-	var q := dodge(fc + dir * k)
-	_chevron(q + dir * (4.0 + 5.0 * sin(beat * 6.0)), dir.angle(), 1.25)
-	_text(q - dir * 34.0 + Vector2(0, 8), text)
+	_arrow(dodge(free.get_center() + dir * k), dir, text)
+
+## Flecha que late hacia `dir`, con la distancia detrás.
+func _arrow(at: Vector2, dir: Vector2, text: String) -> void:
+	_chevron(at + dir * (4.0 + 5.0 * sin(Time.get_ticks_msec() / 166.0)), dir.angle(), 1.25)
+	# Cuanto más ancho es el texto en esa dirección, más se separa: así nunca pisa la flecha.
+	var wd := UiTheme.bold().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_text(at - dir * (32.0 + absf(dir.x) * wd * 0.5 + absf(dir.y) * 8.0) + Vector2(0, 6), text)
 
 func _panels() -> Array:
-	var out := [hud.part_rect("objective").grow_individual(48, 14, 14, 44), hud.part_rect("radar").grow(10), hud.part_rect("clock").grow_individual(20, 60, 40, 90)]
+	var out := [hud.part_rect("objective").grow_individual(48, 14, 14, 44), hud.part_rect("radar").grow(10), hud.part_rect("clock").grow_individual(20, 60, 40, 90), hud.part_rect("bar").grow(6), hud.part_rect("resources").grow(10)]
 	for c in [hud.tutorial.lessons.card, hud.tutorial.summary, hud.dialog]:
 		if is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect().grow(26))

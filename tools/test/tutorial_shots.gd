@@ -65,12 +65,23 @@ func _at(quest: String) -> void:
 	# Pasados los primeros pasos, la tarjeta de fin solo sale en su escena.
 	if quest == "f07":
 		Game.guide_state.act1 = true
-	Game.part_found("ai_core")
-	Game.part_found("hull_panel") if quest in ["f06", "f06b", "f07"] else null
+	_recover("ai_core")
+	if quest in ["f06", "f06b", "f07"]:
+		_recover("hull_panel")
 	Events.quest_updated.emit()
 	await _wait(0.6)
 	hud._dialog_queue.clear()
 	hud.dialog.visible = false
+
+## Recoge una pieza de verdad, para que se apague su luz; si queda lejos, solo la da por hecha.
+func _recover(part: String) -> void:
+	for c in w.chunks.values():
+		for i in c.things.size():
+			var t: Dictionary = c.things[i]
+			if t.k == "part" and t.alive and w.feature(t.id).part == part:
+				w.harvest({"chunk": c, "index": i})
+				return
+	Game.part_found(part)
 
 func _crew() -> void:
 	Game.companions = []
