@@ -356,6 +356,23 @@ static func bar(color: Color, h: float = 8.0) -> ProgressBar:
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
+## Borde que late por dentro de un control: «esto es lo que pide la guía».
+static func glow(c: Control, color: Color = GOLD) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.set_corner_radius_all(9)
+	c.draw.connect(func():
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 230.0)
+		for i in 3:
+			sb.border_color = Color(color, (0.95 - i * 0.32) * (0.45 + 0.55 * beat))
+			sb.set_border_width_all(3 - i)
+			c.draw_style_box(sb, Rect2(Vector2.ZERO, c.size).grow(-1.0 - i * 3.0)))
+	var pulse := func(): c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.04)
+	if c.is_node_ready():
+		pulse.call()
+	else:
+		c.ready.connect(pulse, CONNECT_ONE_SHOT)
+
 ## Botón con glifo y texto.
 static func icon_button(glyph_name: String, text: String, cb: Callable, variation: String = "") -> Button:
 	var b := Button.new()

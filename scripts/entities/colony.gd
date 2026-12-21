@@ -194,7 +194,28 @@ func find_one(id: String) -> Node:
 			return b
 	return null
 
+## ¿Está esta receta en la cola de alguna estación?
+func is_queued(rid: String) -> bool:
+	return queued(rid) > 0
+
+func queued(rid: String) -> int:
+	var n := 0
+	for b in buildings:
+		n += b.queue.count(rid)
+	return n
+
 # ------------------------------------------------------------------ red eléctrica
+## Edificios que reparten energía: la baliza y los postes conectados a ella.
+func grid_nodes() -> Array:
+	return buildings.filter(func(b): return b.def.get("grid_range", 0.0) > 0.0 and (b.connected or b.id == "beacon"))
+
+## ¿Tendría energía un edificio de este radio colocado aquí?
+func in_grid(pos: Vector3, radius: float) -> bool:
+	for n in grid_nodes():
+		if n.global_position.distance_to(pos) <= n.def.grid_range + radius:
+			return true
+	return false
+
 func _tick_power(dt: float) -> void:
 	# Conectividad: baliza y postes forman la red; un edificio está conectado si cae dentro
 	# del alcance de un nodo de la red.

@@ -64,6 +64,13 @@ func to_dict() -> Dictionary:
 func is_interactive() -> bool:
 	return def.has("station") or def.has("auto") or def.has("produce") or id == "beacon"
 
+## ¿Le hace falta la red a un edificio así? (consume, produce, guarda o reparte energía)
+static func uses_grid(d: Dictionary) -> bool:
+	return d.get("power", 0.0) != 0.0 or d.has("solar") or d.has("store") or d.has("grid_range")
+
+func needs_grid() -> bool:
+	return id != "beacon" and uses_grid(def)
+
 func is_working() -> bool:
 	if def.has("station"):
 		return queue.size() > 0 or id == "beacon"
@@ -81,7 +88,7 @@ func _process(delta: float) -> void:
 		light.visible = light.light_energy > 0.01
 	# Estado
 	var s := ""
-	if not connected and def.get("power", 0.0) < 0.0:
+	if not connected and needs_grid():
 		s = "⚡?"
 	elif def.get("power", 0.0) < 0.0 and efficiency < 0.5:
 		s = "⚡"

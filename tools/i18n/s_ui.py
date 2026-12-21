@@ -173,5 +173,4 @@ S = {
     "unlock_planet_ceniza": ("llegar a CENIZA", "reaching CENIZA"),
     "unlock_planet_nacar": ("llegar a NÁCAR", "reaching NÁCAR"),
     "unlock_planet_umbra": ("llegar a UMBRA", "reaching UMBRA"),
-    "unlock_robot_factory": ("la Fábrica de robots", "the Robot factory"),
 }

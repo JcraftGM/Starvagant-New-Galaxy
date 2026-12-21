@@ -1,6 +1,6 @@
 extends Node
 ## Estado de la partida: inventario, desbloqueos, mejoras, energía, colonias por planeta,
-## misiones y compañeros. Se guarda en user://save_<slot>.json.
+## misiones, compañeros y lo aprendido en la guía. Se guarda en user://save_<slot>.json.
 
 const SAVE_PATH := "user://save_%d.json"
 
@@ -21,6 +21,11 @@ var player_message: String = ""
 var slot: int = 0
 var new_game_pending: bool = false
 var intro_seen: bool = false
+## Guía y lecciones: modo elegido, primeros pasos hechos, lecciones vistas y acciones hechas.
+## La escribe scripts/ui/tutorial.gd (ver docs/TUTORIALES.md).
+var guide_state: Dictionary = {}
+## Segundos desde que se guardó la partida cargada (-1 si no se sabe o es nueva).
+var away_seconds: float = -1.0
 
 # Red eléctrica (se recalcula cada segundo en la colonia activa)
 var power_produced: float = 0.0
@@ -42,7 +47,7 @@ func _setup_input() -> void:
 		"interact": [KEY_E], "sprint": [KEY_SHIFT], "rotate_left": [KEY_Q], "rotate_right": [KEY_R],
 		"build": [KEY_B], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "quests": [KEY_J],
 		"pulse": [KEY_SPACE], "scan": [KEY_F], "vehicle": [KEY_V], "pause": [KEY_ESCAPE],
-		"companions": [KEY_C], "cancel": [KEY_X], "help": [KEY_F1, KEY_H],
+		"companions": [KEY_C], "cancel": [KEY_X], "help": [KEY_F1, KEY_H], "guide": [KEY_G],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -79,6 +84,8 @@ func new_game(p_seed: int = -1) -> void:
 	stats = {"harvested": 0, "built": 0, "distance": 0.0}
 	player_message = ""
 	intro_seen = false
+	guide_state = {}
+	away_seconds = -1.0
 	Clock.day = 1
 	Clock.hour = Data.game.get("start_hour", 1.0)
 	new_game_pending = true
@@ -178,6 +185,7 @@ func save_game() -> void:
 		"upgrades": upgrades, "parts": parts_found, "battery": battery, "battery_max": battery_max,
 		"planets": planets_state, "quests": quest_state, "companions": companions, "echoes": echoes,
 		"stats": stats, "day": Clock.day, "hour": Clock.hour, "intro_seen": intro_seen,
+		"guide": guide_state, "saved_at": Time.get_unix_time_from_system(),
 	}
 	var f := FileAccess.open(SAVE_PATH % slot, FileAccess.WRITE)
 	if f:
@@ -208,10 +216,20 @@ func load_game(s: int = 0) -> bool:
 	echoes = d.get("echoes", [])
 	stats = d.get("stats", stats)
 	intro_seen = d.get("intro_seen", true)
+	guide_state = d.get("guide", {})
+	var at: float = d.get("saved_at", 0.0)
+	away_seconds = maxf(0.0, Time.get_unix_time_from_system() - at) if at > 0.0 else -1.0
 	Clock.day = int(d.get("day", 1))
 	Clock.hour = d.get("hour", 1.0)
+	_repair_save()
 	new_game_pending = false
 	return true
+
+## Arregla partidas guardadas con versiones anteriores.
+func _repair_save() -> void:
+	# Hasta la 0.3.0 nada activaba el Dormitorio, aunque la Fábrica ya estuviera construida.
+	if "c03" in quest_state.get("done", []):
+		flags["robot_factory"] = true
 
 func _ints(d: Dictionary) -> Dictionary:
 	var out := {}

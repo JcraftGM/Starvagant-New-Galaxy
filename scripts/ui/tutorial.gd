@@ -1,243 +1,418 @@
 extends Node
-## Tutorial guiado de los primeros pasos y consejos de contexto.
-## Cada paso muestra una tarjeta con teclas y avanza solo cuando el jugador lo hace.
-## Lo completado se guarda como banderas «tut_<paso>» en la partida.
+## Coordina todo lo que enseña a jugar. Cada pieza tiene un solo trabajo:
+##   scripts/tutorial/guide.gd         calcula el siguiente paso del objetivo (qué y cómo)
+##   scripts/tutorial/guide_marker.gd  lo señala en el mundo (dónde)
+##   scripts/tutorial/lessons.gd       explica una idea la primera vez que hace falta
+##   scripts/ui/help_panel.gd          la ayuda (F1): los controles y las lecciones, para releerlas
+## En los primeros pasos la guía va siempre a la vista y la interfaz aparece poco a poco.
+## Después se esconde y se pide con G. Cómo ampliarlo: docs/TUTORIALES.md.
+
+const Guide := preload("res://scripts/tutorial/guide.gd")
+const Lessons := preload("res://scripts/tutorial/lessons.gd")
+const Marker := preload("res://scripts/tutorial/guide_marker.gd")
+const Summary := preload("res://scripts/tutorial/summary_card.gd")
+
+## full = guía y lecciones · tips = solo lecciones · off = nada que salga por su cuenta
+const MODES := ["full", "tips", "off"]
+const TICK := 0.4
+const STUCK := 35.0                   # segundos en el mismo paso antes de enseñar la pista
+const STUCK_WAIT := 6.0               # lo mismo cuando el paso es esperar
+const LOST := 240.0                   # sin avanzar en la historia ni hacer nada (IDLE)…
+const IDLE := 90.0
+const LOST_BUSY := 600.0              # …o sin avanzar aunque se esté ocupado: se ofrece la guía
+const RECAP_AFTER := 6.0 * 3600.0     # segundos fuera del juego para recordar dónde se quedó
+## Partes de la interfaz que aparecen durante los primeros pasos.
+const PARTS := ["radar", "power", "action:build", "action:inventory", "action:map", "action:quests", "action:scan", "action:pulse"]
 
 var hud: Node
-var card: PanelContainer
-var _head: Label
-var _title: Label
+var guide: RefCounted
+var lessons: Node
+var marker: Control
+var summary: Control
+var step := {}
+var _since := 0.0
+var _plan_in := 0.0
+var _sig := ""                        # paso actual
+var _stuck := 0.0
+var _ask_hint := false
+var _look := ""                       # lo que hay dibujado en la caja de la guía
 var _text: Label
-var _keys: HBoxContainer
-var _dots: HBoxContainer
-var _skip: Button
-var _ok: Button
-var _step := -1
-var _t := 0.0
-var _start_pos := Vector3.INF
-var _cam_yaw := 0.0
-var _cam_dist := 0.0
-var _done_flash := false
-var _tip_queue: Array = []
-var _tip_active := false
+var _dist: Label
+var _lit := ""                        # botón de la barra resaltado
+var _goal := ""
+var _lost := 0.0
+var _idle := 0.0
+var _offer := 0.0
 
-## [id, glifo de la barra a resaltar, teclas, segundos si es informativo (0 = espera acción)]
-const STEPS := [
-	["move", "", "W+A+S+D", 0],
-	["camera", "", "Q+R", 0],
-	["harvest", "", "E", 0],
-	["battery", "", "", 9],
-	["scan", "scan", "F", 0],
-	["build_menu", "build", "B", 0],
-	["place", "", "", 0],
-	["station", "", "E", 0],
-	["journal", "quests", "J", 0],
-	["map", "map", "M", 0],
-	["done", "help", "F1", 9],
-]
+# ------------------------------------------------------------------ modos
+static func default_mode() -> String:
+	if Loc.settings.has_section_key("general", "guide"):
+		return Loc.get_setting("general", "guide")
+	return "full" if Loc.get_setting("general", "tutorial", true) else "off"
 
-func _ready() -> void:
-	_build_card()
-	Events.item_gained.connect(func(_i, _a, _p): _event("harvest"))
-	Events.building_placed.connect(func(id, _n): if id != "beacon": _event("place"))
-	Events.window_opened.connect(_on_window)
-	Events.phase_changed.connect(func(p): if p == "night": tip("night"))
-	Events.part_found.connect(func(_p): tip("part"))
-	Events.companions_changed.connect(func(): if Game.companions.size() > 0: tip("robots"))
-	Events.unlocked.connect(func(f):
-		if f == "upgrade_rover" or f == "rover":
-			tip("rover"))
-	await get_tree().process_frame
-	if Game.has_flag("tutorial_done") or not Loc.get_setting("general", "tutorial", true):
-		Game.flags["tutorial_done"] = true
-	else:
-		_next()
+func mode() -> String:
+	return Game.guide_state.get("mode", default_mode())
 
-# ------------------------------------------------------------------ tarjeta
-func _build_card() -> void:
-	card = PanelContainer.new()
-	card.theme_type_variation = "TutorialPanel"
-	card.custom_minimum_size = Vector2(360, 0)
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	hud.root.add_child(card)
-	hud.place(card, Control.PRESET_CENTER_LEFT, 16)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	card.add_child(v)
-	var h := HBoxContainer.new()
-	v.add_child(h)
-	h.add_child(UiTheme.tex_rect(UiTheme.glyph("star"), 16, UiTheme.PINK))
-	_head = UiTheme.title("", 13, UiTheme.PINK)
-	_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(_head)
-	_skip = Button.new()
-	_skip.text = tr("tut_skip")
-	_skip.theme_type_variation = "FlatButton"
-	_skip.add_theme_font_size_override("font_size", 13)
-	_skip.focus_mode = Control.FOCUS_NONE
-	_skip.pressed.connect(skip)
-	h.add_child(_skip)
-	_title = UiTheme.title("", 21, UiTheme.TEXT)
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.custom_minimum_size = Vector2(320, 0)
-	v.add_child(_title)
-	_text = UiTheme.wrap("", 16, Color("d0e4e0"), 320)
-	v.add_child(_text)
-	_keys = HBoxContainer.new()
-	_keys.add_theme_constant_override("separation", 6)
-	v.add_child(_keys)
-	var bottom := HBoxContainer.new()
-	v.add_child(bottom)
-	_dots = HBoxContainer.new()
-	_dots.add_theme_constant_override("separation", 5)
-	_dots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bottom.add_child(_dots)
-	_ok = Button.new()
-	_ok.text = tr("tut_ok")
-	_ok.theme_type_variation = "PrimaryButton"
-	_ok.focus_mode = Control.FOCUS_NONE
-	_ok.pressed.connect(_on_ok)
-	bottom.add_child(_ok)
-	card.visible = false
+func set_mode(m: String) -> void:
+	Loc.set_setting("general", "guide", m)
+	Game.guide_state["mode"] = m
+	if m == "off":
+		lessons.card.dismiss()
+	Events.quest_updated.emit()
 
-func _show(head: String, title_key: String, text_key: String, keys: String, show_ok: bool, dots: int, dot_i: int) -> void:
-	_head.text = head
-	_title.text = tr(title_key)
-	_text.text = tr(text_key)
-	for c in _keys.get_children():
-		c.queue_free()
-	if keys != "":
-		for k in keys.split("+"):
-			_keys.add_child(UiTheme.keycap(k, 17))
-	_keys.visible = keys != ""
-	for c in _dots.get_children():
-		c.queue_free()
-	for i in dots:
-		var d := UiTheme.swatch(UiTheme.PINK if i <= dot_i else Color(1, 1, 1, 0.15), 8)
-		_dots.add_child(d)
-	_ok.visible = show_ok
-	card.visible = true
-	card.modulate.a = 0.0
-	card.position.x = -40
-	var tw := card.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "modulate:a", 1.0, 0.25)
-	tw.tween_property(card, "position:x", 16.0, 0.3)
+## ¿Estamos en los primeros pasos guiados?
+func act1_on() -> bool:
+	return mode() == "full" and not Game.guide_state.get("act1", false)
 
-# ------------------------------------------------------------------ pasos
-func _next() -> void:
-	if _step >= 0 and _step < STEPS.size():
-		hud.highlight_action(STEPS[_step][1], false)
-	_step += 1
-	while _step < STEPS.size() and Game.has_flag("tut_" + STEPS[_step][0]):
-		_step += 1
-	if _step >= STEPS.size():
-		Game.flags["tutorial_done"] = true
-		card.visible = false
-		_pump_tips()
-		return
-	var s: Array = STEPS[_step]
-	_t = 0.0
-	_done_flash = false
-	var w: Node = Game.world
-	if w:
-		_start_pos = w.player.global_position
-		_cam_yaw = w.camera_rig.yaw_target
-		_cam_dist = w.camera_rig.distance_target
-	_skip.visible = true
-	_show(tr("tut_header") % [_step + 1, STEPS.size()], "tut_%s_title" % s[0], "tut_%s_text" % s[0], s[2], s[3] > 0, STEPS.size(), _step)
-	if s[1] != "":
-		hud.highlight_action(s[1], true)
+func guide_visible() -> bool:
+	return act1_on() or Game.guide_state.get("asked", "") != ""
 
-func _complete() -> void:
-	if _done_flash or _step < 0 or _step >= STEPS.size():
-		return
-	_done_flash = true
-	Game.flags["tut_" + STEPS[_step][0]] = true
-	Sfx.play("done", -8.0)
-	_title.add_theme_color_override("font_color", UiTheme.GREEN)
-	var tw := card.create_tween()
-	tw.tween_interval(0.7)
-	tw.tween_property(card, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(func():
-		_title.remove_theme_color_override("font_color")
-		_title.add_theme_color_override("font_color", UiTheme.TEXT)
-		_next())
+func summary_open() -> bool:
+	return is_instance_valid(summary) and not summary.is_queued_for_deletion()
 
-func _event(kind: String) -> void:
-	if _step >= 0 and _step < STEPS.size() and STEPS[_step][0] == kind:
-		_complete()
+## La lección de esta fase ya la va a explicar: el aviso corto sobra.
+func covers_phase(p: String) -> bool:
+	return mode() != "off" and lessons.state(p) in ["", "new"] and Lessons.all().any(func(l): return l.id == p)
 
-func _on_window(kind: String) -> void:
-	match kind:
-		"build_menu": _event("build_menu")
-		"station_panel": _event("station")
-		"journal_panel": _event("journal")
-		"map_panel": _event("map")
+# ------------------------------------------------------------------ arranque
+func start() -> void:
+	var veteran := _init_state()
+	guide = Guide.new()
+	guide.hud = hud
+	lessons = Lessons.new()
+	lessons.hud = hud
+	lessons.skip_known = veteran
+	add_child(lessons)
+	marker = Marker.new()
+	marker.hud = hud
+	hud.root.add_child(marker)
+	hud.root.move_child(marker, hud.markers.get_index() + 1)
+	Events.quest_updated.connect(_on_quest)
+	Events.inventory_changed.connect(_touch)
+	Events.building_placed.connect(_touch.unbind(2))
+	Events.window_opened.connect(_touch.unbind(1))
+	Events.tutorial_event.connect(_touch.unbind(1))
+	for p in PARTS:
+		hud.reveal(p, _revealed(p))
+	if Game.away_seconds > RECAP_AFTER and mode() != "off":
+		hud.after_talk(_recap)
+	Game.away_seconds = -1.0
 
-func _on_ok() -> void:
-	if _tip_active:
-		_close_tip()
-	else:
-		_complete()
+## Prepara el estado la primera vez. Devuelve true si es una partida de antes de la guía.
+func _init_state() -> bool:
+	var g: Dictionary = Game.guide_state
+	if g.has("lessons"):
+		return false
+	var p := Quests.act1_progress()
+	g.merge({"mode": default_mode(), "act1": p[0] >= p[1], "asked": "", "track": "", "lessons": {}, "did": {}, "offered": {}, "t": 0.0})
+	# Banderas del tutorial antiguo
+	for k in Game.flags.keys():
+		if String(k).begins_with("tut_") or String(k).begins_with("tip_") or k == "tutorial_done":
+			Game.flags.erase(k)
+	return p[0] > 0
 
-func skip() -> void:
-	if _step >= 0 and _step < STEPS.size():
-		hud.highlight_action(STEPS[_step][1], false)
-	_step = STEPS.size()
-	Game.flags["tutorial_done"] = true
-	card.visible = false
-	hud.toast(tr("tut_skipped"), UiTheme.PINK)
-
-func active() -> bool:
-	return _step >= 0 and _step < STEPS.size()
+# ------------------------------------------------------------------ bucle
+func _touch() -> void:
+	_since = TICK
+	_idle = 0.0
 
 func _process(delta: float) -> void:
 	var w: Node = Game.world
-	if w and Game.battery < Game.battery_max * 0.25 and Game.has_flag("tutorial_done"):
-		tip("battery")
-	if w == null or not active() or _done_flash:
+	if w == null or not w._boot_done:
 		return
-	_t += delta
-	var s: Array = STEPS[_step]
-	card.modulate.a = 0.25 if hud.window != null and s[0] != "place" else (1.0 if card.modulate.a > 0.2 else card.modulate.a)
-	match s[0]:
-		"move":
-			if w.player.global_position.distance_to(_start_pos) > 10.0:
-				_complete()
-		"camera":
-			if absf(w.camera_rig.yaw_target - _cam_yaw) > 1.0 or absf(w.camera_rig.distance_target - _cam_dist) > 3.0:
-				_complete()
-		"scan":
-			if w.player._scan_cd > 0.0:
-				_complete()
-		"build_menu":
-			if hud.build_ctrl.active:
-				_complete()
-		_:
-			if s[3] > 0 and _t >= s[3]:
-				_complete()
-
-# ------------------------------------------------------------------ consejos de contexto
-func tip(id: String) -> void:
-	if Game.has_flag("tip_" + id) or not Loc.get_setting("general", "tutorial", true):
+	if not Game.guide_state.has("lessons"):
+		_init_state()
+	Game.guide_state.t = float(Game.guide_state.t) + delta
+	_since += delta
+	_plan_in -= delta
+	_stuck += delta
+	_lost += delta
+	_idle += delta
+	_offer -= delta
+	if _since < TICK:
 		return
-	Game.flags["tip_" + id] = true
-	_tip_queue.append(id)
-	_pump_tips()
+	var dt := _since
+	_since = 0.0
+	_check_asked()
+	lessons.tick(dt)
+	var on := guide_visible()
+	if on or _plan_in <= 0.0:
+		_plan_in = 2.0
+		step = _plan()
+	Quests.guide_feature = step.get("scan", "")
+	_offer_help()
+	for p in PARTS:
+		if _revealed(p):
+			hud.reveal(p, true)
+	hud.help_badge(lessons.unread() > 0)
+	_light(step.get("action", "") if on else "")
+	marker.show_step(step if on else {})
+	marker.show_spot(lessons.card.spot())
+	_draw_box(on and not step.is_empty())
 
-func _pump_tips() -> void:
-	if active() or _tip_active or _tip_queue.is_empty():
+func _plan() -> Dictionary:
+	var s: Dictionary = guide.next_step(tracked())
+	# Lo primero de todo es saber andar.
+	if s.get("keys", "") == "E" and s.pos != null and float(Game.stats.get("distance", 0.0)) < 3.0:
+		s.sig = "move"
+		s.keys = "W+A+S+D"
+		s.text = tr("gd_move").format({"x": s.get("walk", s.name)})
+	return s
+
+## Misión que sigue la guía: la meta que se ha puesto el jugador, la que ha elegido en el
+## diario o la historia principal.
+func tracked() -> Dictionary:
+	var list := Quests.active()
+	var out := {}
+	for a in list:
+		if a.owner == "pin":
+			return a.def
+		if a.id == Game.guide_state.get("track", "") or (out.is_empty() and a.owner == "main"):
+			out = a.def
+	return out if not out.is_empty() or list.is_empty() else list[0].def
+
+## Lo que se pidió guiar ya está hecho: la guía vuelve a esconderse sola.
+func _check_asked() -> void:
+	var g: Dictionary = Game.guide_state
+	var ids := Quests.active().map(func(a): return a.id)
+	if g.get("track", "") != "" and not g.track in ids:
+		g.track = ""
+		if g.asked == "track":
+			g.asked = ""
+	if g.get("asked", "") == "pin" and g.get("pin", {}).is_empty():
+		g.asked = ""
+
+# ------------------------------------------------------------------ pedir y quitar ayuda
+## Tecla G: en los primeros pasos enseña la pista; después muestra u oculta la guía.
+func toggle_guide() -> void:
+	lessons.did("guide")
+	Sfx.play("click", -8.0)
+	if act1_on():
+		_ask_hint = not _ask_hint
+	elif guide_visible():
+		Game.guide_state.asked = ""
+	else:
+		ask()
+	_touch()
+
+func ask() -> void:
+	Game.guide_state.asked = "track" if Game.guide_state.get("track", "") != "" else "main"
+	_touch()
+
+func skip() -> void:
+	set_mode("tips")
+	hud.toast(tr("gd_skipped"), UiTheme.PINK)
+
+## Meta propia: «guíame para construir o fabricar esto».
+func pin(type: String, value: String) -> void:
+	Quests.pin(type, value)
+	Game.guide_state.asked = "pin"
+	_touch()
+
+func unpin() -> void:
+	Quests.unpin()
+	_touch()
+
+## Botón «Guíame» del diario.
+func track(qid: String) -> void:
+	Quests.unpin()
+	Game.guide_state.track = "" if Quests.current_main().get("id", "") == qid else qid
+	ask()
+
+## Lo que hay que resaltar en la ventana abierta: «building», «recipe» o «button».
+func focus(kind: String) -> String:
+	return step.get("focus", {}).get(kind, "") if guide_visible() else ""
+
+## Si la historia no avanza en mucho rato, ofrece la guía una vez por misión.
+func _offer_help() -> void:
+	var q := Quests.current_main()
+	var goal := str(q.get("id", ""))
+	var objs: Array = q.get("obj", [])
+	for i in objs.size():
+		goal += "/%d" % Quests.objective_value(q.id, i, objs[i])
+	if goal != _goal:
+		_goal = goal
+		_lost = 0.0
+	if q.is_empty() or guide_visible() or mode() == "off" or hud.window != null or hud.talking():
 		return
-	var id: String = _tip_queue.pop_front()
-	_tip_active = true
-	_skip.visible = false
-	_show(tr("tip_header"), "tip_%s_title" % id, "tip_%s_text" % id, "", true, 0, 0)
-	var tw := card.create_tween()
-	tw.tween_interval(14.0)
-	tw.tween_callback(func(): if _tip_active: _close_tip())
+	if _lost > LOST_BUSY or (_lost > LOST and _idle > IDLE):
+		var offered: Dictionary = Game.guide_state.get_or_add("offered", {})
+		if not offered.has(q.id):
+			offered[q.id] = true
+			_offer = 25.0
+			Sfx.play("ui_open", -10.0)
+			hud.toast(tr("gd_offer"), UiTheme.GOLD)
 
-func _close_tip() -> void:
-	_tip_active = false
-	card.visible = false
-	_pump_tips()
+# ------------------------------------------------------------------ primeros pasos
+func _revealed(part: String) -> bool:
+	if not act1_on():
+		return true
+	var done: int = Quests.act1_progress()[0]
+	match part:
+		"radar", "action:quests": return done >= 1
+		"power", "action:build": return done >= 2
+		"action:inventory": return not Game.inventory.is_empty()
+		"action:pulse": return done >= 5 or Clock.day > 1 or Clock.hour >= 14.5
+		"action:scan", "action:map": return done >= 5
+	return true
+
+func _on_quest() -> void:
+	_touch()
+	var g: Dictionary = Game.guide_state
+	if not g.has("act1") or g.act1:
+		return
+	var p := Quests.act1_progress()
+	if p[0] < p[1]:
+		return
+	g.act1 = true
+	if mode() == "full":
+		hud.after_talk(_graduate)
+
+func _open_summary() -> void:
+	if summary_open():
+		summary.free()
+	lessons.card.dismiss()
+	summary = Summary.new()
+	summary.hud = hud
+	hud.root.add_child(summary)
+
+func _graduate() -> void:
+	_open_summary()
+	summary.graduation()
+	summary.open()
+	lessons.mark("guide_key", "seen")
+	Sfx.play("part_found", -2.0)
+
+func _recap() -> void:
+	_open_summary()
+	summary.recap(Quests.title_of(tracked()), _plan().get("text", ""))
+	summary.open()
+
+# ------------------------------------------------------------------ dibujo
+func _light(action: String) -> void:
+	if action == _lit:
+		return
+	if _lit != "":
+		hud.highlight_action(_lit, false)
+	_lit = action
+	if action != "":
+		hud.highlight_action(action, true)
+
+## Caja bajo el objetivo: el siguiente paso con sus teclas, para qué sirve y, si hace falta,
+## una pista. Se rehace solo cuando cambia algo; el texto y la distancia, siempre.
+func _draw_box(on: bool) -> void:
+	var fresh: bool = on and step.sig != _sig
+	if fresh:
+		_sig = step.sig
+		_stuck = 0.0
+		_ask_hint = false
+	var hint: bool = on and step.hint != "" and (_ask_hint or _stuck > (STUCK_WAIT if step.wait else STUCK))
+	var look := ""
+	if on:
+		var have := []
+		for id in step.get("cost", {}):
+			have.append(Game.count(id))
+		look = str([_sig, step.keys, step.note, step.get("for", ""), have, hint, act1_on()])
+	elif mode() != "off" and not Quests.active().is_empty():
+		look = "ask" if _offer <= 0.0 else "offer"
+	if look != _look:
+		_look = look
+		_rebuild_box(on, hint)
+		if fresh:
+			hud.guide_box.modulate = Color(1.5, 1.4, 1.1, 0.4)
+			hud.guide_box.create_tween().tween_property(hud.guide_box, "modulate", Color.WHITE, 0.35)
+	if on:
+		_text.text = step.text
+		var d := -1.0
+		if step.pos != null:
+			var me: Vector3 = Game.world.player.global_position
+			d = Vector2(step.pos.x - me.x, step.pos.z - me.z).length()
+		_dist.text = "%d m" % int(round(d)) if d > 5.0 else ""
+
+func _rebuild_box(on: bool, hint: bool) -> void:
+	var box: VBoxContainer = hud.guide_box
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	if _look == "":
+		return
+	box.add_child(HSeparator.new())
+	if not on:
+		var row := UiTheme.key_hint("G", tr("gd_ask"), 14, UiTheme.GOLD if _look == "offer" else UiTheme.DIM)
+		box.add_child(row)
+		if _look == "offer":
+			UiTheme.glow(row)
+		return
+	var frame := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiTheme.GOLD, 0.08)
+	sb.border_color = UiTheme.CYAN if step.wait else UiTheme.GOLD
+	sb.border_width_left = 3
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_right = 6
+	sb.content_margin_left = 12
+	sb.content_margin_right = 10
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 8
+	frame.add_theme_stylebox_override("panel", sb)
+	box.add_child(frame)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	frame.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var hl := UiTheme.title(tr("gd_title").to_upper(), 12, UiTheme.CYAN if step.wait else UiTheme.GOLD)
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hl)
+	_dist = UiTheme.title("", 13, UiTheme.GOLD)
+	head.add_child(_dist)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	v.add_child(row)
+	for k in String(step.keys).split("+", false):
+		var kc := UiTheme.keycap(k, 15)
+		kc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(kc)
+	_text = UiTheme.title(step.text, 17, UiTheme.TEXT)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text.custom_minimum_size = Vector2(150, 0)
+	row.add_child(_text)
+	if step.has("cost"):
+		var cr := HBoxContainer.new()
+		cr.add_theme_constant_override("separation", 8)
+		v.add_child(cr)
+		if step.get("for", "") != "":
+			cr.add_child(UiTheme.label(tr("gd_for").format({"x": step["for"]}), 13, UiTheme.DIM))
+		var chips := UiTheme.cost_row(step.cost, 13)
+		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cr.add_child(chips)
+	if step.note != "":
+		v.add_child(UiTheme.wrap(step.note, 14, Color("c8dcd8"), 300))
+	if hint:
+		var hr := HBoxContainer.new()
+		hr.add_theme_constant_override("separation", 6)
+		v.add_child(hr)
+		var star := UiTheme.tex_rect(UiTheme.glyph("star"), 14, UiTheme.PINK)
+		star.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		hr.add_child(star)
+		hr.add_child(UiTheme.wrap(step.hint, 14, Color("ffc4f0"), 280))
+	var foot := HBoxContainer.new()
+	box.add_child(foot)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if act1_on():
+		if step.hint != "" and not hint:
+			foot.add_child(UiTheme.key_hint("G", tr("gd_hint"), 12, UiTheme.DIM))
+		foot.add_child(gap)
+		var sk := Button.new()
+		sk.text = tr("gd_skip")
+		sk.theme_type_variation = "FlatButton"
+		sk.focus_mode = Control.FOCUS_NONE
+		sk.add_theme_font_size_override("font_size", 12)
+		sk.add_theme_color_override("font_color", UiTheme.DIM)
+		sk.pressed.connect(skip)
+		foot.add_child(sk)
+	else:
+		foot.add_child(gap)
+		foot.add_child(UiTheme.key_hint("G", tr("gd_hide"), 12, UiTheme.DIM))

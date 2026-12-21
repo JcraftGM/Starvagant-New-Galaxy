@@ -1,5 +1,8 @@
 extends VBoxContainer
-## Opciones: idioma, volúmenes, densidad de vegetación, oclusión ambiental, pantalla completa.
+## Opciones: idioma, volúmenes, densidad de vegetación, oclusión ambiental, pantalla completa
+## y cuánta ayuda da el juego.
+
+const Tutorial := preload("res://scripts/ui/tutorial.gd")
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 4)
@@ -44,10 +47,18 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 		Loc.set_setting("video", "fullscreen", on))
 	_row(tr("opt_fullscreen"), fs)
-	var tut := CheckBox.new()
-	tut.button_pressed = Loc.get_setting("general", "tutorial", true)
-	tut.toggled.connect(func(on): Loc.set_setting("general", "tutorial", on))
-	_row(tr("opt_tutorial"), tut)
+	var tut := OptionButton.new()
+	var now: String = Game.world.hud.tutorial.mode() if Game.world else Tutorial.default_mode()
+	for i in Tutorial.MODES.size():
+		tut.add_item(tr("gd_mode_" + Tutorial.MODES[i]), i)
+		tut.set_item_tooltip(i, tr("gd_mode_%s_desc" % Tutorial.MODES[i]))
+	tut.select(maxi(0, Tutorial.MODES.find(now)))
+	tut.item_selected.connect(func(i):
+		if Game.world:
+			Game.world.hud.tutorial.set_mode(Tutorial.MODES[i])
+		else:
+			Loc.set_setting("general", "guide", Tutorial.MODES[i]))
+	_row(tr("opt_guide"), tut)
 
 func _row(text: String, ctrl: Control) -> void:
 	var h := HBoxContainer.new()

@@ -3,6 +3,7 @@
   "fronda": [
    {
     "id": "f01",
+    "act1": true,
     "obj": [
      {
       "t": "part",
@@ -24,19 +25,12 @@
      [
       "ai",
       "q_f01_e1"
-     ],
-     [
-      "ai",
-      "q_f01_e2"
-     ],
-     [
-      "ai",
-      "q_f01_e3"
      ]
     ]
    },
    {
     "id": "f02",
+    "act1": true,
     "obj": [
      {
       "t": "have",
@@ -54,16 +48,11 @@
       "ai",
       "q_f02_s1"
      ]
-    ],
-    "end": [
-     [
-      "ai",
-      "q_f02_e1"
-     ]
     ]
    },
    {
     "id": "f03",
+    "act1": true,
     "obj": [
      {
       "t": "build",
@@ -82,10 +71,59 @@
       "riko",
       "q_f03_e1"
      ]
-    ]
+    ],
+    "reward": {
+     "sap": 3
+    }
+   },
+   {
+    "id": "f03b",
+    "act1": true,
+    "early": true,
+    "obj": [
+     {
+      "t": "craft",
+      "n": 2,
+      "v": "bioresin"
+     },
+     {
+      "t": "upgrade",
+      "n": 1,
+      "v": "speed"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f03b_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f03b_e1"
+     ]
+    ],
+    "assist": {
+     "item": "pollen",
+     "n": 4,
+     "phases": [
+      "mixed",
+      "pink"
+     ],
+     "margin_h": 2.0,
+     "recipe": "up_boots",
+     "say": [
+      [
+       "ai",
+       "q_f03b_gift"
+      ]
+     ]
+    }
    },
    {
     "id": "f04",
+    "act1": true,
     "obj": [
      {
       "t": "build",
@@ -113,6 +151,7 @@
    },
    {
     "id": "f05",
+    "act1": true,
     "obj": [
      {
       "t": "part",
@@ -124,10 +163,6 @@
      [
       "ai",
       "q_f05_s1"
-     ],
-     [
-      "ai",
-      "q_f05_s2"
      ]
     ],
     "end": [
@@ -142,6 +177,7 @@
    },
    {
     "id": "f06",
+    "act1": true,
     "obj": [
      {
       "t": "build",
@@ -166,6 +202,33 @@
       "q_f06_e1"
      ]
     ]
+   },
+   {
+    "id": "f06b",
+    "act1": true,
+    "early": true,
+    "obj": [
+     {
+      "t": "build",
+      "n": 1,
+      "v": "harvester"
+     }
+    ],
+    "start": [
+     [
+      "ai",
+      "q_f06b_s1"
+     ]
+    ],
+    "end": [
+     [
+      "riko",
+      "q_f06b_e1"
+     ]
+    ],
+    "reward": {
+     "copper_wire": 4
+    }
    },
    {
     "id": "f07",
@@ -459,6 +522,9 @@
       "ai",
       "q_c03_e1"
      ]
+    ],
+    "flags": [
+     "robot_factory"
     ]
    },
    {

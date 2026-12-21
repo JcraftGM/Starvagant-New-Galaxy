@@ -1,5 +1,6 @@
 extends WindowBase
-## Menú de construcción (B): edificios por categoría, con icono, coste y energía.
+## Menú de construcción (B): edificios por categoría, con icono, coste y energía. El que pide
+## la guía va primero; en los que aún no se pueden hacer, «Guíame» los marca como meta.
 
 const CATS := {
 	"all": [],
@@ -10,6 +11,7 @@ const CATS := {
 }
 static var _last_cat := 0
 var grid: GridContainer
+var _wanted := ""              # lo que pide la guía ahora mismo
 
 func build() -> void:
 	title_label.text = tr("ui_build")
@@ -19,6 +21,9 @@ func build() -> void:
 	var names := []
 	for k in CATS:
 		names.append(tr("cat_" + k))
+	_wanted = hud.tutorial.focus("building")
+	if _wanted != "" and _last_cat > 0 and not _wanted in CATS.values()[_last_cat]:
+		_last_cat = 0
 	body.add_child(tabs(names, _fill, _last_cat))
 	var list := scroll(480)
 	grid = GridContainer.new()
@@ -48,6 +53,9 @@ func _fill(ci: int) -> void:
 			avail.append(id)
 		elif _show_locked(d):
 			locked.append(id)
+	if _wanted in avail:
+		avail.erase(_wanted)
+		avail.push_front(_wanted)
 	for id in avail + locked:
 		grid.add_child(_card(id, id in avail))
 
@@ -110,6 +118,21 @@ func _card(id: String, unlocked: bool) -> Control:
 		if built > 0:
 			v.add_child(UiTheme.label(tr("ui_built_n") % built, 12, UiTheme.DIM))
 	_mouse_ignore(m)
+	if id == _wanted:
+		UiTheme.glow(p)
+	elif not can and not hud.tutorial.act1_on():
+		var g := UiTheme.icon_button("target", tr("gd_guide_me"), func():
+			var h2: Node = hud
+			h2.tutorial.pin("build", id)
+			h2.close_window(), "FlatButton")
+		g.focus_mode = Control.FOCUS_NONE
+		g.add_theme_font_size_override("font_size", 13)
+		g.add_theme_constant_override("icon_max_width", 14)
+		g.add_theme_color_override("font_color", UiTheme.GOLD)
+		p.add_child(g)
+		g.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 4)
+		g.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		g.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	return p
 
 func _mouse_ignore(n: Node) -> void:

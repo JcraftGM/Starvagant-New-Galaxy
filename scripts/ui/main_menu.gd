@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## Menú principal.
 
+const Tutorial := preload("res://scripts/ui/tutorial.gd")
+
 signal new_game(seed_v: int)
 signal continue_game
 
@@ -111,6 +113,8 @@ func _new_dialog() -> void:
 	le.custom_minimum_size = Vector2(240, 0)
 	h.add_child(le)
 	v.add_child(UiTheme.wrap(tr("menu_new_text"), 15, UiTheme.DIM, 600))
+	v.add_child(UiTheme.title(tr("opt_guide"), 17, UiTheme.CYAN))
+	v.add_child(_guide_choice())
 	var b := Button.new()
 	b.text = tr("menu_start")
 	b.theme_type_variation = "PrimaryButton"
@@ -121,6 +125,40 @@ func _new_dialog() -> void:
 			s = absi(le.text.strip_edges().hash()) % 1000000 if not le.text.is_valid_int() else absi(int(le.text))
 		new_game.emit(s))
 	v.add_child(b)
+
+## Cuánta ayuda quiere quien empieza: guía completa, solo consejos o nada.
+func _guide_choice() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	for m in Tutorial.MODES:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_group = group
+		b.theme_type_variation = "TabButton"
+		b.custom_minimum_size = Vector2(205, 118)
+		b.button_pressed = Tutorial.default_mode() == m
+		b.pressed.connect(func():
+			Sfx.play("click", -8.0)
+			Loc.set_setting("general", "guide", m))
+		var mg := MarginContainer.new()
+		mg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		for side in ["left", "right", "top", "bottom"]:
+			mg.add_theme_constant_override("margin_" + side, 10)
+		mg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(mg)
+		var t := VBoxContainer.new()
+		t.add_theme_constant_override("separation", 3)
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mg.add_child(t)
+		var tl := UiTheme.title(tr("gd_mode_" + m), 17, UiTheme.TEXT)
+		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.add_child(tl)
+		var dl := UiTheme.wrap(tr("gd_mode_%s_desc" % m), 13, Color("b8ccc8"), 180)
+		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.add_child(dl)
+		h.add_child(b)
+	return h
 
 func _options() -> void:
 	var v := _side_panel(tr("menu_options"))

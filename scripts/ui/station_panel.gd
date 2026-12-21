@@ -1,12 +1,19 @@
 extends WindowBase
 ## Panel de un edificio: cola de recetas y secciones especiales (baliza, dique,
-## fábrica de robots, astillero, nodo, transmisor).
+## fábrica de robots, astillero, nodo, transmisor). Lo que pide la guía se pone primero y
+## se marca con un borde dorado.
+
+const REPAIR_COST := {"iron_plate": 10, "circuit": 6, "solar_cell": 4}
+const LAUNCH_FUEL := 4
+const TRAVEL_FUEL := 2
 
 var building: Node
 var _queue_box: VBoxContainer
 var _queue_label: Label
 var _queue_bar: ProgressBar
 var _list: VBoxContainer
+var _first := ""               # receta que pedía la guía al abrir: va arriba
+var _wanted := ""              # la que pide ahora
 
 func build() -> void:
 	custom_minimum_size = Vector2(880, 560)
@@ -15,6 +22,7 @@ func build() -> void:
 	set_subtitle(tr("bld_%s_desc" % building.id))
 	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle_label.custom_minimum_size = Vector2(600, 0)
+	_first = hud.tutorial.focus("recipe")
 	_rebuild()
 
 func _rebuild() -> void:
@@ -66,7 +74,9 @@ func _recipes(st: String) -> void:
 	_queue_bar.max_value = 1.0
 	_queue_box.add_child(_queue_bar)
 	_list = scroll(320)
-	for r in Data.recipes[st]:
+	_wanted = hud.tutorial.focus("recipe")
+	var list: Array = Data.recipes[st].filter(func(r): return r.id == _first) + Data.recipes[st].filter(func(r): return r.id != _first)
+	for r in list:
 		if r.has("unlock") and not Game.has_flag(r.unlock):
 			continue
 		if r.has("upgrade") and not r.get("repeatable", false) and Game.has_upgrade(r.upgrade):
@@ -107,6 +117,19 @@ func _recipes(st: String) -> void:
 		mk.theme_type_variation = "PrimaryButton" if can else ""
 		mk.custom_minimum_size = Vector2(130, 0)
 		bv.add_child(mk)
+		if r.id == _wanted:
+			UiTheme.glow(p)
+			_show_card.call_deferred(p)
+		elif not can and not hud.tutorial.act1_on() and Game.companions.size() < int(Data.game.get("max_companions", 8)):
+			var g := UiTheme.icon_button("target", tr("gd_guide_me"), func():
+				var once: bool = r.has("upgrade") and not r.get("repeatable", false)
+				var h2: Node = hud
+				h2.tutorial.pin("upgrade" if once else "craft", r.upgrade if once else r.id)
+				h2.close_window(), "FlatButton")
+			g.add_theme_font_size_override("font_size", 13)
+			g.add_theme_constant_override("icon_max_width", 14)
+			g.add_theme_color_override("font_color", UiTheme.GOLD)
+			bv.add_child(g)
 		if not r.has("upgrade"):
 			var rep := CheckBox.new()
 			rep.text = tr("ui_repeat")
@@ -114,6 +137,10 @@ func _recipes(st: String) -> void:
 			rep.button_pressed = building.repeat_recipe == r.id
 			rep.toggled.connect(func(on): building.repeat_recipe = r.id if on else "")
 			bv.add_child(rep)
+
+func _show_card(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree():
+		(_list.get_parent() as ScrollContainer).ensure_control_visible(c)
 
 func _out_icon(r: Dictionary) -> Texture2D:
 	if r.has("upgrade"):
@@ -146,6 +173,8 @@ func _process(_delta: float) -> void:
 			var t: float = building.recipe(building.queue[0]).get("time", 1.0)
 			_queue_label.text = tr("ui_queue") + " " + ", ".join(names)
 			_queue_bar.value = building.progress / t
+		if hud.tutorial.focus("recipe") != _wanted:
+			_rebuild()
 
 # ------------------------------------------------------------------ baliza: guardar y viajar
 func _beacon() -> void:
@@ -165,15 +194,31 @@ func _beacon() -> void:
 			var ok: bool = Game.has_flag("unlock_" + pid) or Game.has_flag("planet_" + pid)
 			if not ok:
 				continue
-			var b := button(tr("planet_" + pid), func(): _travel(pid), Game.count("fuel_cell") < 2)
+			var b := button(tr("planet_" + pid), func(): _travel(pid), Game.count("fuel_cell") < TRAVEL_FUEL)
 			b.theme_type_variation = "PrimaryButton"
 			row.add_child(b)
+			_mark(b, "travel:" + pid)
+		# Sin combustible y lejos de FRONDA no habría forma de fabricarlo: regreso de emergencia.
+		if Game.planet_id != "fronda" and Game.count("fuel_cell") < TRAVEL_FUEL:
+			var er := HBoxContainer.new()
+			body.add_child(er)
+			var eb := button(tr("ui_emergency"), func():
+				hud.close_window()
+				Events.request_travel.emit("fronda"))
+			er.add_child(eb)
+			er.add_child(UiTheme.wrap(tr("ui_emergency_text"), 14, UiTheme.DIM, 480))
+			_mark(eb, "travel:fronda")
 
 func _travel(pid: String) -> void:
-	if not Game.take_items({"fuel_cell": 2}):
+	if not Game.take_items({"fuel_cell": TRAVEL_FUEL}):
 		return
 	hud.close_window()
 	Events.request_travel.emit(pid)
+
+## Resalta un botón si es justo lo que pide la guía.
+func _mark(c: Control, id: String) -> void:
+	if hud.tutorial.focus("button") == id:
+		UiTheme.glow(c)
 
 # ------------------------------------------------------------------ dique: reparar la nave
 func _drydock() -> void:
@@ -211,39 +256,42 @@ func _drydock() -> void:
 				installed.append(part)
 				building.extra["installed"] = installed
 				Sfx.play("build")
+				Events.tutorial_event.emit("install:" + part)
 				_rebuild())
 			b.theme_type_variation = "PrimaryButton"
 			v.add_child(b)
+			_mark(b, "install")
 		else:
 			var m := UiTheme.label(tr("ui_missing"), 13, UiTheme.DIM)
 			m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(m)
 	if installed.size() >= 8 and not Game.has_flag("ship_repaired"):
-		var cost := {"iron_plate": 10, "circuit": 6, "solar_cell": 4}
 		var h := HBoxContainer.new()
 		body.add_child(h)
 		h.add_child(UiTheme.label(tr("ui_repair_hull"), 15))
-		h.add_child(UiTheme.cost_row(cost))
+		h.add_child(UiTheme.cost_row(REPAIR_COST))
 		var b := button(tr("ui_repair"), func():
-			if Game.take_items(cost):
+			if Game.take_items(REPAIR_COST):
 				Game.set_flag("ship_repaired")
 				Sfx.play("part_found")
 				Events.say.emit(Data.game.ai_name, tr("say_ship_repaired"))
-				_rebuild(), not Game.has_items(cost))
+				_rebuild(), not Game.has_items(REPAIR_COST))
 		b.theme_type_variation = "PrimaryButton"
 		h.add_child(b)
+		_mark(b, "repair")
 	if Game.has_flag("ship_repaired"):
 		body.add_child(UiTheme.label(tr("ui_ship_ready"), 16, UiTheme.GREEN))
 		if not Game.has_flag("planet_ceniza"):
 			var h2 := HBoxContainer.new()
 			body.add_child(h2)
 			var b2 := button(tr("ui_launch"), func():
-				if Game.take_items({"fuel_cell": 4}):
+				if Game.take_items({"fuel_cell": LAUNCH_FUEL}):
 					hud.close_window()
-					Events.request_travel.emit("ceniza"), Game.count("fuel_cell") < 4)
+					Events.request_travel.emit("ceniza"), Game.count("fuel_cell") < LAUNCH_FUEL)
 			b2.theme_type_variation = "PrimaryButton"
 			h2.add_child(b2)
-			h2.add_child(UiTheme.cost_row({"fuel_cell": 4}))
+			h2.add_child(UiTheme.cost_row({"fuel_cell": LAUNCH_FUEL}))
+			_mark(b2, "launch")
 
 # ------------------------------------------------------------------ final
 func _node() -> void:
@@ -278,6 +326,7 @@ func _node() -> void:
 		_rebuild(), ships < 4 or not building.powered)
 	b.theme_type_variation = "PrimaryButton"
 	body.add_child(b)
+	_mark(b, "node")
 
 func _transmitter() -> void:
 	if not Game.has_flag("node_online"):
@@ -296,3 +345,4 @@ func _transmitter() -> void:
 		Events.request_travel.emit("__ending__"), not building.powered)
 	b.theme_type_variation = "PrimaryButton"
 	body.add_child(b)
+	_mark(b, "transmit")

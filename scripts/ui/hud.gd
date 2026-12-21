@@ -1,9 +1,11 @@
 extends CanvasLayer
 ## HUD principal.
 ## Arriba a la izquierda: reloj, fase, franja del día, batería y energía.
-## Arriba a la derecha: objetivo actual. Abajo: recursos, barra de acciones clicable y
-## radar. Además: avisos, diálogos con retrato, números flotantes, escáner, tutorial y
+## Arriba a la derecha: objetivo actual y la guía. Abajo: recursos, barra de acciones
+## clicable y radar. Además: avisos, diálogos con retrato, números flotantes, escáner y
 ## ventanas (construir, estación, robots, mapa, inventario, diario, ayuda, pausa).
+## Todo lo que enseña a jugar lo coordina tutorial.gd, que también decide qué partes de la
+## interfaz se ven en los primeros pasos (reveal).
 
 const PHASE_COLORS := {"blue": Color("6fa8ff"), "mixed": Color("c08cff"), "pink": Color("ff8ad0"), "night": Color("4fd8c8")}
 const HUD_RES := ["wood", "fiber", "stone", "iron_ore", "copper_ore", "scrap", "crystal", "pollen", "sap"]
@@ -17,7 +19,9 @@ var day_strip: Control
 var battery_bar: ProgressBar
 var battery_label: Label
 var power_label: Label
+var power_row: HBoxContainer
 var quest_box: VBoxContainer
+var guide_box: VBoxContainer
 var prompt: PanelContainer
 var prompt_row: HBoxContainer
 var harvest_bar: ProgressBar
@@ -36,7 +40,10 @@ var scan_t := 0.0
 var markers: Control
 var radar: Control
 var action_bar: HBoxContainer
+var _help_dot: Control
 var _action_buttons := {}
+var _action_seps := {}          # botón -> separador que va detrás
+var _hidden := {}               # partes de la interfaz que la guía aún no ha mostrado
 var window: Control = null
 var backdrop: ColorRect
 var build_ctrl: Node
@@ -92,6 +99,7 @@ func _ready() -> void:
 	Events.phase_changed.connect(_on_phase)
 	Events.companions_changed.connect(_refresh_action_bar)
 	_refresh_resources()
+	tutorial.start()
 
 func _layer() -> Control:
 	var c := Control.new()
@@ -169,12 +177,12 @@ func _build_status() -> void:
 	battery_label.custom_minimum_size = Vector2(36, 0)
 	battery_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hb.add_child(battery_label)
-	var pw := HBoxContainer.new()
-	pw.add_theme_constant_override("separation", 8)
-	v.add_child(pw)
-	pw.add_child(UiTheme.tex_rect(UiTheme.glyph("bolt"), 18, UiTheme.GOLD))
+	power_row = HBoxContainer.new()
+	power_row.add_theme_constant_override("separation", 8)
+	v.add_child(power_row)
+	power_row.add_child(UiTheme.tex_rect(UiTheme.glyph("bolt"), 18, UiTheme.GOLD))
 	power_label = UiTheme.label("", 14, UiTheme.DIM)
-	pw.add_child(power_label)
+	power_row.add_child(power_label)
 	p.tooltip_text = tr("tip_status")
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -196,9 +204,15 @@ func _draw_day_strip() -> void:
 func _build_quests() -> void:
 	var p := _panel(Control.PRESET_TOP_RIGHT)
 	p.custom_minimum_size = Vector2(370, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
 	quest_box = VBoxContainer.new()
 	quest_box.add_theme_constant_override("separation", 4)
-	p.add_child(quest_box)
+	v.add_child(quest_box)
+	guide_box = VBoxContainer.new()
+	guide_box.add_theme_constant_override("separation", 5)
+	v.add_child(guide_box)
 
 func _refresh_quests() -> void:
 	_quest_dirty = false
@@ -206,21 +220,40 @@ func _refresh_quests() -> void:
 		c.queue_free()
 	var head := HBoxContainer.new()
 	head.add_child(UiTheme.tex_rect(UiTheme.glyph("target"), 16, UiTheme.GOLD))
-	head.add_child(UiTheme.title(tr("ui_objective").to_upper(), 13, UiTheme.GOLD))
+	var act1: Array = Quests.act1_progress()
+	var label_text := tr("ui_objective")
+	if tutorial.act1_on():
+		label_text = tr("gd_act1").format({"n": mini(act1[0] + 1, act1[1]), "m": act1[1]})
+	head.add_child(UiTheme.title(label_text.to_upper(), 13, UiTheme.GOLD))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
-	head.add_child(UiTheme.key_hint("J", tr("ui_journal"), 12, UiTheme.DIM))
+	if not _hidden.has("action:quests"):
+		head.add_child(UiTheme.key_hint("J", tr("ui_journal"), 12, UiTheme.DIM))
 	quest_box.add_child(head)
 	var shown_side := 0
 	for a in Quests.active():
 		var q: Dictionary = a.def
 		var main: bool = a.owner == "main"
-		if not main and shown_side >= 2:
+		var pin: bool = a.owner == "pin"
+		if not main and not pin and shown_side >= 2:
 			continue
-		var title := tr("q_%s_title" % q.id) if not q.get("virtual", false) else tr("q_travel_title")
-		var col := UiTheme.TEXT if main else Color(Data.robots.get(a.owner, {}).get("color", "#ffffff"))
-		if not main:
+		var title := Quests.title_of(q)
+		var col := UiTheme.TEXT if main else (UiTheme.GOLD if pin else Color(Data.robots.get(a.owner, {}).get("color", "#ffffff")))
+		if pin:
+			quest_box.add_child(HSeparator.new())
+			var ph := HBoxContainer.new()
+			ph.add_child(UiTheme.tex_rect(UiTheme.glyph("star"), 12, UiTheme.GOLD))
+			var pl := UiTheme.label(tr("gd_pinned"), 12, UiTheme.GOLD)
+			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ph.add_child(pl)
+			var px := UiTheme.icon_button("close", "", tutorial.unpin, "FlatButton")
+			px.add_theme_constant_override("icon_max_width", 12)
+			px.focus_mode = Control.FOCUS_NONE
+			px.tooltip_text = tr("gd_unpin")
+			ph.add_child(px)
+			quest_box.add_child(ph)
+		elif not main:
 			shown_side += 1
 			var sep := HSeparator.new()
 			quest_box.add_child(sep)
@@ -346,19 +379,89 @@ func _build_action_bar() -> void:
 		b.pressed.connect(func(): press_action(action))
 		action_bar.add_child(b)
 		_action_buttons[action] = b
-		if d[0] == "pulse" or d[0] == "help":
+		if d[0] == "pulse" or d[0] == "vehicle":
 			var s := VSeparator.new()
 			s.add_theme_constant_override("separation", 6)
 			action_bar.add_child(s)
+			_action_seps[action] = s
 	_refresh_action_bar()
 
+## Los botones de robots y rover aparecen cuando hay robots y rover.
 func _refresh_action_bar() -> void:
 	if _action_buttons.is_empty():
 		return
-	_action_buttons.companions.disabled = Game.companions.is_empty()
-	_action_buttons.vehicle.disabled = not Game.has_upgrade("rover")
-	for k in ["companions", "vehicle"]:
-		_action_buttons[k].modulate = Color(1, 1, 1, 0.35) if _action_buttons[k].disabled else Color.WHITE
+	for k in _action_buttons:
+		var on := not _hidden.has("action:" + k)
+		if k == "companions":
+			on = on and not Game.companions.is_empty()
+		elif k == "vehicle":
+			on = on and Game.has_upgrade("rover")
+		var b: Button = _action_buttons[k]
+		if on and not b.visible and is_inside_tree() and Game.world and Game.world.get("_boot_done"):
+			_pop(b)
+		b.visible = on
+	_action_seps.pulse.visible = _any_action(["build", "inventory", "map", "quests", "companions", "scan", "pulse"]) and _action_buttons.vehicle.visible
+	_action_seps.vehicle.visible = _any_action(["build", "inventory", "map", "quests", "companions", "scan", "pulse", "vehicle"])
+
+func _any_action(list: Array) -> bool:
+	return list.any(func(k): return _action_buttons[k].visible)
+
+## Punto rosa sobre el botón de ayuda: hay lecciones que no se han leído.
+func help_badge(on: bool) -> void:
+	if _help_dot == null:
+		if not on:
+			return
+		_help_dot = UiTheme.swatch(UiTheme.PINK, 11)
+		_help_dot.position = Vector2(10, 6)
+		_action_buttons.help.add_child(_help_dot)
+	_help_dot.visible = on
+
+## Enseña u oculta una parte de la interfaz: «radar», «power» o «action:<botón>».
+## Las teclas funcionan siempre, estén o no los botones a la vista.
+func reveal(part: String, on: bool) -> void:
+	if on != _hidden.has(part):
+		return
+	if on:
+		_hidden.erase(part)
+	else:
+		_hidden[part] = true
+	match part:
+		"radar":
+			radar.get_parent().visible = on
+			if on:
+				_pop(radar.get_parent())
+		"power":
+			power_row.visible = on
+		_:
+			_refresh_action_bar()
+	_quest_dirty = true
+
+## Entrada con un pequeño salto para que se note lo nuevo.
+func _pop(c: Control) -> void:
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(0.6, 0.6)
+	c.modulate = Color(2.0, 1.9, 1.4, 0.0)
+	var tw := c.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.45)
+	tw.tween_property(c, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_CUBIC)
+	c.set_meta("pulse_tw", tw)
+
+## Rectángulo en pantalla de una parte de la interfaz (para los focos de las lecciones).
+func part_rect(part: String) -> Rect2:
+	var c: Control = null
+	match part:
+		"clock": c = day_strip
+		"battery": c = battery_bar.get_parent()
+		"power": c = power_row
+		"radar": c = radar.get_parent()
+		"objective": c = quest_box.get_parent().get_parent()
+		"resources": c = res_grid.get_parent()
+		_:
+			if part.begins_with("action:"):
+				c = _action_buttons.get(part.substr(7))
+	if c == null or not c.is_visible_in_tree():
+		return Rect2()
+	return c.get_global_rect()
 
 ## Simula la tecla de una acción (para los botones de la barra y el tutorial).
 func press_action(action: String) -> void:
@@ -379,6 +482,7 @@ func highlight_action(action: String, on: bool) -> void:
 		(b.get_meta("pulse_tw") as Tween).kill()
 		b.remove_meta("pulse_tw")
 	b.modulate = Color.WHITE
+	b.scale = Vector2.ONE
 	if on:
 		var tw := b.create_tween().set_loops()
 		tw.tween_property(b, "modulate", Color(1.8, 1.4, 2.0), 0.45)
@@ -554,8 +658,11 @@ func _speaker_style(speaker: String) -> Array:
 
 func _update_dialog(delta: float) -> void:
 	if not dialog.visible:
-		if _dialog_queue.size() > 0:
+		if _dialog_queue.size() > 0 and not tutorial.summary_open():
 			var d: Array = _dialog_queue.pop_front()
+			if d[0] is Callable:
+				d[0].call()
+				return
 			var st := _speaker_style(d[0])
 			dialog_portrait.texture = st[0]
 			dialog_name.text = d[0]
@@ -584,6 +691,14 @@ func say(speaker: String, text: String) -> void:
 		return
 	_dialog_queue.append([speaker, text])
 
+## Retira de la cola frases que ya no vienen a cuento.
+func unsay(texts: Array) -> void:
+	_dialog_queue = _dialog_queue.filter(func(d): return d.size() < 2 or not d[1] in texts)
+
+## Hace algo cuando termine lo que ya se está diciendo (y antes de lo que se diga después).
+func after_talk(cb: Callable) -> void:
+	_dialog_queue.append([cb])
+
 # ------------------------------------------------------------------ escáner
 func _build_scan() -> void:
 	scan_arrow = Control.new()
@@ -603,7 +718,8 @@ func show_scan(f: Dictionary, dist: float) -> void:
 	var w: Node = Game.world
 	var p: Vector2 = f.pos
 	scan_target = Vector3(p.x, w.height_at(p.x, p.y) + 1.0, p.y)
-	scan_t = 7.0
+	# Con la guía a la vista la señal aguanta más, para poder seguirla sin repetir cada poco.
+	scan_t = 25.0 if tutorial.guide_visible() else 7.0
 	var approx := int(round(dist / 25.0) * 25.0)
 	scan_label.text = tr("scan_signal") % [tr("thing_" + f.kind), maxi(approx, 10)]
 
@@ -772,6 +888,8 @@ func _on_unlocked(f: String) -> void:
 	_refresh_action_bar()
 
 func _on_phase(p: String) -> void:
+	if tutorial.covers_phase(p):
+		return
 	toast(tr("phase_start_" + p), PHASE_COLORS.get(p, Color.WHITE))
 
 # ------------------------------------------------------------------ ventanas
@@ -787,6 +905,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if window != null and event.is_action_pressed("help") and window.get_script() == preload("res://scripts/ui/help_panel.gd"):
 		close_window()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("guide") and window == null:
+		tutorial.toggle_guide()
 		get_viewport().set_input_as_handled()
 		return
 	if window != null or build_ctrl.active:
@@ -811,6 +933,14 @@ func open_station(b: Node) -> void:
 	s.building = b
 	open_window(s)
 
+## Nombre de la ventana abierta («build_menu», «station_panel»…) o vacío.
+func window_kind() -> String:
+	return window.get_script().resource_path.get_file().get_basename() if window != null else ""
+
+## ¿Hay alguien hablando o a punto de hablar?
+func talking() -> bool:
+	return dialog.visible or _dialog_queue.size() > 0
+
 func open_window(w: Control) -> void:
 	if window != null:
 		close_window()
@@ -819,7 +949,7 @@ func open_window(w: Control) -> void:
 	backdrop.visible = true
 	root.add_child(w)
 	Sfx.play("ui_open", -8.0)
-	Events.window_opened.emit(w.get_script().resource_path.get_file().get_basename())
+	Events.window_opened.emit(window_kind())
 	if Game.world:
 		Game.world.player.input_locked = true
 

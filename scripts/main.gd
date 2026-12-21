@@ -14,6 +14,7 @@ func _ready() -> void:
 	if "--smoke" in args and ResourceLoader.exists("res://tools/test/smoke.gd"):
 		add_child(load("res://tools/test/smoke.gd").new())
 	var auto := "--autostart" in args or "--smoke" in args
+	var semilla := 1234
 	for a in args:
 		if a.begins_with("--modelos=") and ResourceLoader.exists("res://tools/test/model_sheet.gd"):
 			var hoja_m: Node = load("res://tools/test/model_sheet.gd").new()
@@ -31,9 +32,14 @@ func _ready() -> void:
 		if a.begins_with("--acciones=") and ResourceLoader.exists("res://tools/test/action_shots.gd"):
 			add_child(load("res://tools/test/action_shots.gd").new())
 			auto = true
+		if a.begins_with("--jugador=") and ResourceLoader.exists("res://tools/test/tutorial_bot.gd"):
+			add_child(load("res://tools/test/tutorial_bot.gd").new())
+			auto = true
+		if a.begins_with("--seed="):
+			semilla = int(a.trim_prefix("--seed="))
 	if auto:
 		var pl := Game.planet_id
-		Game.new_game(1234)
+		Game.new_game(semilla)
 		Game.planet_id = pl
 		Game.intro_seen = true
 		start_world()

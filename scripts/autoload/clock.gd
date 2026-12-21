@@ -71,6 +71,36 @@ func phase_progress() -> float:
 			return (hour - p.start) / (p.end - p.start)
 	return 0.0
 
+## Horas de juego que faltan para que empiece alguna de estas fases (0 si ya estamos en una).
+func hours_until(list: Array) -> float:
+	if phase in list:
+		return 0.0
+	var best := INF
+	for p in phases:
+		if p.id in list:
+			best = minf(best, fposmod(p.start - hour, day_hours))
+	return best
+
+## Horas seguidas que quedan dentro de estas fases (0 si no estamos en ninguna).
+func hours_left(list: Array) -> float:
+	var h := hour
+	var total := 0.0
+	for n in phases.size():
+		var inside := false
+		for p in phases:
+			if p.id in list and h >= p.start and h < p.end:
+				total += p.end - h
+				h = fposmod(p.end, day_hours)
+				inside = true
+				break
+		if not inside:
+			break
+	return total
+
+## Horas de juego a segundos reales.
+func to_seconds(hours: float) -> float:
+	return hours * hour_seconds * day_mult / maxf(speed, 0.001)
+
 ## Multiplicador de energía solar según la fase.
 func solar_factor() -> float:
 	var a := maxf(alfa_elevation(), 0.0)

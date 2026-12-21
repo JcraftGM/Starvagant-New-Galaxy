@@ -19,4 +19,6 @@ signal request_travel(planet_id: String)
 signal open_station(building: Node)
 signal companions_changed
 signal window_opened(kind: String)
+## Cualquier acción que cuenta para misiones o lecciones: «harvest:tree», «craft:bioresin»,
+## «build:workshop», «echo:», «core:», «chispa:»…
 signal tutorial_event(kind: String)
