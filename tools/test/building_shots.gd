@@ -79,7 +79,12 @@ func _run() -> void:
 		placed[id] = col.place(id, best, 0.0, true)
 	game.power_stored = 1.0e6
 	if group:
-		w.player.global_position = home + Vector3(3.2, 0, 3.2)
+		# El robot, delante de todos para no tapar ninguno
+		var front := 0.0
+		for b in col.buildings:
+			var d: Vector3 = b.global_position - home
+			front = maxf(front, (d.x + d.z) * 0.5 + b.radius * 0.7)
+		w.player.global_position = home + Vector3(front + 0.6, 0, front + 0.6)
 		await _wait_chunks(w)
 		for h in hours:
 			clock.hour = h
@@ -116,6 +121,15 @@ func _shot(w: Node, path: String) -> void:
 	w.camera_rig.distance = dist
 	w.camera_rig.snap()
 	await create_timer(1.2).timeout
+	if group:       # centra la foto en la colonia, no en el robot
+		var mid := Vector3.ZERO
+		for b in w.colony.buildings:
+			mid += b.global_position / w.colony.buildings.size()
+		w.camera_rig.process_mode = Node.PROCESS_MODE_DISABLED
+		var cam: Camera3D = root.get_viewport().get_camera_3d()
+		cam.global_position += mid + Vector3.UP * 2.5 - w.player.global_position
+		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg(path + ".jpg", 0.9)
+	w.camera_rig.process_mode = Node.PROCESS_MODE_INHERIT
 	print("captura ", path)
