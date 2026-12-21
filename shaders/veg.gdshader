@@ -35,8 +35,11 @@ void vertex() {
 }
 
 void fragment() {
-	if (fade_canopy > 0.0 && !IN_SHADOW_PASS && canopy_hidden(VERTEX, world_y, FRAGCOORD.xy)) {
-		discard;
+	if (fade_canopy > 0.0 && !IN_SHADOW_PASS) {
+		// El corte no debe enseñar el interior oscuro del relleno de las copas
+		if (canopy_hidden(VERTEX, world_y, FRAGCOORD.xy) || (wind > 0.0 && !FRONT_FACING)) {
+			discard;
+		}
 	}
 	vec3 c = COLOR.rgb * tint.rgb;
 	if (soft_up > 0.0 && !FRONT_FACING) {

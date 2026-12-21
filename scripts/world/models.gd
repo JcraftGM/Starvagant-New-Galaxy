@@ -74,8 +74,9 @@ static func material(kind: String, wind: float = 0.0, fade: bool = false, tint: 
 			m.set_shader_parameter("glow_night_boost", 1.7)
 			m.set_shader_parameter("roughness_v", 0.5)
 		"Metal":
-			m.set_shader_parameter("metallic_v", 0.55)
-			m.set_shader_parameter("roughness_v", 0.42)
+			# Caras planas: con menos rugosidad, el reflejo del sol quema la cara entera
+			m.set_shader_parameter("metallic_v", 0.35)
+			m.set_shader_parameter("roughness_v", 0.6)
 		"Base":
 			m.set_shader_parameter("roughness_v", 0.85)
 	_mat_cache[key] = m

@@ -37,7 +37,7 @@ float bayer4(vec2 frag) {
 // Devuelve 1 si se ve entero y 0 si desaparece.
 float canopy_visibility(vec3 v, float world_y) {
 	vec3 pv = player_view_pos;
-	if (-v.z >= -pv.z - 1.5) {
+	if (-v.z >= -pv.z - 0.7) {
 		return 1.0;
 	}
 	float d = length(v.xy / -v.z - pv.xy / -pv.z);

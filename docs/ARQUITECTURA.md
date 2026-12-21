@@ -11,6 +11,16 @@
 - `kinds.gd`: comportamiento de cada cosa recolectable. `models.gd`: carga los GLB y les pone los shaders propios (viento, emisión, corte de copas).
 - `day_cycle.gd`: dos soles (ALFA azul, OMEGA rosa) más luz estelar, cielo propio, niebla y uniformes globales.
 
+## Gráficos
+- **Suelo**: `shaders/terrain.gdshader` mezcla 9 texturas (`GROUND_LAYERS` en `world.gd`) según los pesos que `ChunkBuilder._paint_ground` guarda en `CUSTOM0`; cada bioma elige sus capas en `layers` (JSON del planeta). El color de la paleta es sRGB y se pasa a lineal en el shader.
+- **Hierba**: `grass_field.gd` (`GrassField`) reparte parches de briznas por chunk. `shaders/grass.gdshader` las apoya en el terreno con dos texturas por chunk: alturas y control (rgb = color del suelo, a = densidad). Construir pone la densidad a 0.
+- **Naturaleza**: árboles, plantas, rocas, vetas, cristales y ruinas salen de `tools/blender/build_nature.py`. `models.gd` cambia el material según su nombre en Blender: `Leaf*` → `foliage`, `Rock`/`Bark` → `surface` (musgo, nieve o ceniza encima, `cover` en el planeta), `Crystal`/`Ice` → `crystal`, y el resto → `veg`. También crea los LOD.
+- **Líquidos**: `water`, `lava` e `ice.gdshader`. Funciones comunes (viento, sombras de nubes, corte de copas) en `shaders/common.gdshaderinc`.
+- **Aire**: `ambient_fx.gd` (polen, luciérnagas, hojas, brasas, ceniza, nieve, lluvia, motas), según `ambient_fx` del planeta. Exposición, bruma, nubes y noche, en `look`.
+- **Calidad**: `gfx_quality.gd` (`GfxQuality`) define Baja, Media, Alta y Ultra. La hierba y las partículas cambian al cargar terreno nuevo; lo demás, al momento.
+- Decoración y recursos van en un `MultiMesh` por modelo y cuadrante de 32 m, para que la cámara descarte lo que no ve. Cada cosa guarda el suyo en `t.mm`.
+- Al tocar la generación hay que conservar el orden del azar de los recursos: las partidas guardadas identifican cada cosa por su índice.
+
 ## Jugador y colonia
 - `scripts/player/robot.gd`: movimiento, batería solar, linterna, recolección, pulso y escáner. `camera_rig.gd`: cámara isométrica (FOV 30, giro de 90°, zoom, inclinación automática si algo tapa al robot).
 - `scripts/entities/colony.gd`: colocación, red eléctrica (BFS desde la baliza y torres), iluminación y cargadores. `building.gd`: colas de fabricación, producción automática.
@@ -26,12 +36,14 @@
 
 ## Recursos y herramientas
 - Piezas de la nave: `tools/blender/ship_parts.py` (8 piezas + `part_crater`, con oclusión horneada en los vértices). Se llama desde `build_models.py` o suelto: `python tools/blender/ship_parts.py assets/models wing`. En el mundo, `scripts/entities/part_marker.gd` añade el cráter amoldado al terreno, la columna de luz dorada, el anillo y el humo. Capturas: `godot --path . -s tools/test/part_shots.gd -- --autostart --out=/tmp/piezas`.
-- Modelos: `tools/blender/build_models.py` genera los 94 GLB de `assets/models/` con Blender (`bpy`).
+- Modelos: `tools/blender/build_models.py` (naves, edificios, criaturas y objetos sueltos) y `tools/blender/build_nature.py` (los 50 de naturaleza; `python tools/blender/build_nature.py assets/models --only=fern,reed`), con Blender (`bpy`).
+- Texturas del mundo: `python tools/textures/build_textures.py` → `assets/textures/world/`.
 - Del Starvagant original: `tools/original/` lee una copia de sus fuentes (solo lectura) y exporta robots (`aspectos.json` + `exportar_robots.ts` → `assets/models/original/robots`) y naves, deslizador, herramientas y estructuras (`objetos.json` + `exportar_objetos.ts`).
 - Capturas de revisión: `-- --robots=ruta:clip1,clip2`, `-- --modelos=ruta:modelo` y `-- --acciones=ruta` (robots en faena dentro del juego).
 - Audio: `tools/audio/` genera música, ambiente y efectos (`assets/audio/`).
 - Textos: `tools/i18n/` → `localization/<idioma>.json` (es, en, zh, pt, ko, ja).
 - Prueba de humo: `godot --path . -- --smoke` recorre edificios, ventanas, robots, vehículo, guardado, viaje y final.
+- Capturas de gráficos siempre desde los mismos sitios y horas: `godot --path . -- --planet=fronda --gfxshots=/tmp/g/f --spots=landing,water,forest --hours=3,13,20 --quality=2`. También imprime dibujos y primitivas.
 - Capturas: `godot --path . -- --autostart --planet=umbra --shots=/tmp/x:8,12`.
 
 ## Exportar
