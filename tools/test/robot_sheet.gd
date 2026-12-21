@@ -31,6 +31,7 @@ func correr(arg: String) -> void:
 	suelo.material_override = ms
 	raiz.add_child(suelo)
 	var rigs: Array[RobotRig] = []
+	var faenas: Array[RobotFaena] = []
 	var ancho := 2.1
 	for i in ids.size():
 		var r := RobotRig.crear(ids[i])
@@ -39,6 +40,9 @@ func correr(arg: String) -> void:
 		raiz.add_child(r)
 		r.gestos = false
 		rigs.append(r)
+		var f := RobotFaena.crear(r)
+		r.add_child(f)
+		faenas.append(f)
 	var cam := Camera3D.new()
 	cam.fov = 28.0
 	raiz.add_child(cam)
@@ -46,8 +50,14 @@ func correr(arg: String) -> void:
 	cam.look_at_from_position(Vector3(0, 1.1 + d * 0.22, d), Vector3(0, 1.05, 0))
 	cam.current = true
 	for clip in p[1].split(","):
-		for r in rigs:
+		for i in rigs.size():
+			var r := rigs[i]
+			faenas[i].parar()
 			r.soltar()
+			if clip in ["picar", "segar"]:   # con la herramienta en la mano y algo delante
+				var p_cosa := r.global_position + r.global_transform.basis.x * 1.7
+				faenas[i].trabajar({"k": "rock" if clip == "picar" else "bush", "p": p_cosa, "s": 1.0}, 2.0)
+				continue
 			r.mover(0.0)
 			if clip in ["andar", "trotar", "correr"]:
 				r.mover(r.medidas.velocidad.get(clip, 2.0))

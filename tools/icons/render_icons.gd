@@ -19,7 +19,13 @@ func _jobs() -> Array:
 		jobs.append(["part_" + p, "part_" + p, 1.0])
 	for s in ["ship_errante", "ship_vagabundo", "ship_semilla", "ship_grulla", "ship_faro"]:
 		jobs.append([s, s, 1.0])
-	jobs.append(["robot", "robot", 1.0])
+	jobs.append(["robot", "original/robots/riko", 1.0])
+	for r in ["riko", "brisa", "kobalt", "pixel", "orbita", "musgo", "chatarra", "vigia", "lira"]:
+		jobs.append(["robot_" + r, "original/robots/" + r, 1.0])
+	# Solo algunos:  -- robot rover
+	var solo := OS.get_cmdline_user_args()
+	if not solo.is_empty():
+		jobs = jobs.filter(func(j: Array) -> bool: return j[0].split("_")[0] in solo)
 	jobs.append(["rover", "rover", 1.0])
 	return jobs
 
@@ -70,7 +76,12 @@ func _run() -> void:
 		if not ResourceLoader.exists(path):
 			print("falta ", path)
 			continue
-		if job[1] in ["robot", "rover"]:
+		var es_robot: bool = job[1].begins_with("original/robots/")
+		if es_robot:
+			var rig := RobotRig.crear(job[1].get_file())
+			rig.gestos = false
+			node = rig
+		elif job[1] == "rover":
 			node = Models.scene(job[1])
 		else:
 			var mi := MeshInstance3D.new()
@@ -86,7 +97,19 @@ func _run() -> void:
 		cam.look_at(center)
 		cam.near = 0.05
 		cam.far = radius * 10.0
-		for i in 4:
+		if es_robot:
+			node.rotation.y = -0.45
+			if job[0] != "robot":   # retrato: cabeza y hombros
+				var cab: Vector3 = (node as RobotRig).hueso_global("cabeza")
+				center = cab + Vector3(0, 0.02, 0)
+				cam.size = 1.35
+				dir = Vector3(1.0, 0.18, 0.75).normalized()
+			else:
+				dir = Vector3(1.0, 0.35, 0.95).normalized()
+			cam.position = center + dir * 8.0
+			cam.look_at(center)
+			cam.far = 30.0
+		for i in (30 if es_robot else 4):
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()

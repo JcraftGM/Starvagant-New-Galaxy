@@ -546,10 +546,10 @@ func _speaker_style(speaker: String) -> Array:
 	if speaker == Data.game.get("ai_name", "SOLA"):
 		return [UiTheme.icon("part_ai_core"), UiTheme.CYAN]
 	if speaker == Data.game.get("protagonist_name", "RIKO"):
-		return [UiTheme.icon("robot"), UiTheme.PINK]
+		return [UiTheme.icon("robot_riko"), UiTheme.PINK]
 	for rid in Data.robots:
 		if Data.robots[rid].get("name", "") == speaker:
-			return [UiTheme.icon("robot"), Color(Data.robots[rid].get("color", "#ffffff"))]
+			return [UiTheme.icon("robot_" + rid), Color(Data.robots[rid].get("color", "#ffffff"))]
 	return [UiTheme.glyph("robots"), UiTheme.TEXT]
 
 func _update_dialog(delta: float) -> void:
@@ -558,7 +558,6 @@ func _update_dialog(delta: float) -> void:
 			var d: Array = _dialog_queue.pop_front()
 			var st := _speaker_style(d[0])
 			dialog_portrait.texture = st[0]
-			dialog_portrait.modulate = Color.WHITE if st[0] != UiTheme.icon("robot") or st[1] == UiTheme.PINK else st[1].lerp(Color.WHITE, 0.4)
 			dialog_name.text = d[0]
 			dialog_name.add_theme_color_override("font_color", st[1])
 			dialog_text.text = d[1]

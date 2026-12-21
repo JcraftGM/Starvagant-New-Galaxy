@@ -28,6 +28,9 @@ func _ready() -> void:
 		if a.begins_with("--uishots=") and ResourceLoader.exists("res://tools/test/ui_shots.gd"):
 			add_child(load("res://tools/test/ui_shots.gd").new())
 			auto = true
+		if a.begins_with("--acciones=") and ResourceLoader.exists("res://tools/test/action_shots.gd"):
+			add_child(load("res://tools/test/action_shots.gd").new())
+			auto = true
 	if auto:
 		var pl := Game.planet_id
 		Game.new_game(1234)

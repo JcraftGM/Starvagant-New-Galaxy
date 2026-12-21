@@ -82,9 +82,16 @@ func _run() -> void:
 	Game.load_game(0)
 	_step("misión principal: %s" % str(Quests.current_main().get("id", "-")))
 	Events.request_travel.emit("ceniza")
-	await _wait(45.0)
+	for k in 200:   # el render por software va muy lento: espera a llegar, no un tiempo fijo
+		await _wait(1.0)
+		if Game.planet_id == "ceniza" and Game.world != null:
+			break
+	await _wait(5.0)
 	_step("tras viaje: planeta %s, mundo %s" % [Game.planet_id, Game.world != null])
 	Events.request_travel.emit("__ending__")
-	await _wait(40.0)
-	_step("final terminado")
+	for k in 200:
+		await _wait(1.0)
+		if Game.has_flag("game_completed"):
+			break
+	_step("final terminado: %s" % Game.has_flag("game_completed"))
 	OS.kill(OS.get_process_id())

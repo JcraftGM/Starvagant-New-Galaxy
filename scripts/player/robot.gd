@@ -1,6 +1,7 @@
 extends Node3D
 ## RIKO, el robot protagonista. Movimiento relativo a la cámara, recolección, batería,
-## pulso contra la fauna nocturna, escáner de piezas y animación procedural.
+## pulso contra la fauna nocturna y escáner de piezas. El cuerpo es un RobotRig (creador de
+## personajes del Starvagant original).
 
 const RADIUS := 0.45
 const REACH := 2.4
@@ -9,8 +10,8 @@ var speed := 6.5
 var sprint_speed := 10.0
 var velocity := Vector3.ZERO
 var facing := Vector3.FORWARD
-var model: Node3D
-var parts := {}
+var model: RobotRig
+var faena: RobotFaena
 var lantern: OmniLight3D
 var aura: OmniLight3D
 var target := {}             # cosa a la vista
@@ -20,25 +21,19 @@ var harvest_t := 0.0
 var harvest_time := 1.0
 var driving := false
 var input_locked := false
-var _anim_t := 0.0
-var _wheel_angle := 0.0
 var _scan_cd := 0.0
 var _pulse_cd := 0.0
 var _query_t := 0.0
-var _blink := 0.0
 var _step_sfx := 0.0
 var _low_warned := false
 
 signal harvested(result: Dictionary)
 
 func _ready() -> void:
-	model = Models.scene("robot")
+	model = RobotRig.crear("riko")
 	add_child(model)
-	for n in ["Body", "Head", "Eye", "Wheel", "ArmL", "ArmR", "Antenna"]:
-		var node := model.find_child(n, true, false)
-		if node:
-			parts[n] = node
-			parts[n + "_rest"] = node.transform
+	faena = RobotFaena.crear(model)
+	add_child(faena)
 	lantern = OmniLight3D.new()
 	lantern.position = Vector3(0.6, 1.7, 0)
 	lantern.light_color = Color("d8fff6")
@@ -89,9 +84,9 @@ func _physics_process(delta: float) -> void:
 	var moved := Vector2(np.x - old.x, np.z - old.z).length()
 	Game.stats.distance = float(Game.stats.get("distance", 0.0)) + moved
 	if velocity.length() > 0.3:
-		facing = facing.slerp(Vector3(velocity.x, 0, velocity.z).normalized(), 1.0 - exp(-delta * 10.0)).normalized()
+		_girar(velocity, delta)
 	model.rotation.y = atan2(-facing.z, facing.x)  # el modelo mira a +X
-	_animate(delta, moved / maxf(delta, 0.0001))
+	_animate(moved / maxf(delta, 0.0001))
 	if moved > 0.05:
 		_step_sfx -= moved
 		if _step_sfx <= 0.0:
@@ -146,13 +141,24 @@ func _process(delta: float) -> void:
 			var to: Vector3 = t.p - global_position
 			to.y = 0
 			if to.length() > 0.1:
-				facing = facing.slerp(to.normalized(), 1.0 - exp(-delta * 10.0)).normalized()
+				_girar(to, delta)
+			# Las matas no chocan: se aparta un paso para que la hoz tenga sitio
+			var sitio: float = 1.35 * float(t.s)
+			if RobotFaena.modo_para(t.k) == "segar" and to.length() < sitio and velocity.length() < 0.6:
+				var atras := (-to if to.length() > 0.05 else -facing).normalized()
+				var q: Vector3 = w.resolve_collision(global_position + atras * delta * 2.5, RADIUS)
+				if not w.is_liquid_at(q.x, q.z):
+					q.y = w.height_at(q.x, q.z)
+					global_position = q
 			harvest_t += delta
 			if harvest_t >= harvest_time:
 				var res: Dictionary = w.harvest(harvesting)
 				harvesting = {}
 				Sfx.play("pop", -6.0)
 				harvested.emit(res)
+				if res.has("part"):
+					faena.parar()
+					model.actuar("recoger")
 				if res.has("lore") and res.lore != "":
 					Events.say.emit(_lore_speaker(res.kind), tr(res.lore))
 				if res.has("part"):
@@ -183,6 +189,9 @@ func _in_dark() -> bool:
 
 func interact() -> void:
 	if target_building != null:
+		var hacia: Vector3 = target_building.global_position - global_position
+		facing = Vector3(hacia.x, 0, hacia.z).normalized() if hacia.length() > 0.1 else facing
+		model.actuar("interactuar")
 		Events.open_station.emit(target_building)
 		Sfx.play("click", -8.0)
 		return
@@ -223,6 +232,8 @@ func pulse() -> void:
 		Events.toast.emit(tr("toast_no_energy"), Color(1, 0.5, 0.4))
 		return
 	_pulse_cd = 1.2
+	model.gesto("guantes_martillo", 1.3)
+	model.destello(Color("7fe8ff"), 0.7, 0.5)
 	aura.light_energy = 6.0
 	aura.visible = true
 	Sfx.play("pulse", -4.0)
@@ -238,6 +249,7 @@ func scan() -> void:
 	if not Game.use_energy(2.0):
 		return
 	_scan_cd = 3.0
+	model.gesto("gesto_reloj", 1.4)
 	Sfx.play("scan", -6.0)
 	var w: Node = Game.world
 	var best := {}
@@ -259,44 +271,34 @@ func scan() -> void:
 		return
 	w.hud.show_scan(best, best_d)
 
-func _animate(delta: float, spd: float) -> void:
-	_anim_t += delta
-	var moving := clampf(spd / 6.5, 0.0, 1.6)
-	_wheel_angle -= spd * delta / 0.32
-	if parts.has("Wheel"):
-		var r: Transform3D = parts["Wheel_rest"]
-		parts.Wheel.transform = Transform3D(Basis(Vector3(0, 0, 1), _wheel_angle) * r.basis, r.origin)
-	var bob := sin(_anim_t * 2.0) * 0.03 + sin(_anim_t * 14.0) * 0.012 * moving
-	var lean := -0.18 * moving
-	if parts.has("Body"):
-		var rb: Transform3D = parts["Body_rest"]
-		parts.Body.transform = Transform3D(Basis(Vector3(0, 0, 1), lean) * rb.basis, rb.origin + Vector3(0, bob, 0))
-	var hp := harvest_progress()
-	if parts.has("Head"):
-		var rh: Transform3D = parts["Head_rest"]
-		var tilt := sin(_anim_t * 0.7) * 0.08
-		if hp >= 0.0:
-			tilt = -0.25
-		parts.Head.transform = Transform3D(Basis(Vector3(1, 0, 0), sin(_anim_t * 0.5) * 0.06) * Basis(Vector3(0, 0, 1), tilt + lean * 0.5) * rh.basis, rh.origin + Vector3(lean * 0.4, bob, 0))
-	if parts.has("Eye"):
-		var re: Transform3D = parts["Eye_rest"]
-		_blink -= delta
-		var sy := 1.0
-		if _blink < 0.12:
-			sy = 0.15
-		if _blink < 0.0:
-			_blink = randf_range(2.0, 5.0)
-		var rot := Basis(Vector3(0, 0, 1), lean * 0.5)
-		parts.Eye.transform = Transform3D(rot * re.basis.scaled(Vector3(1, sy, 1)), rot * (re.origin - Vector3(0, 0.75, 0)) + Vector3(0, 0.75 + bob, 0))
-	for side in ["ArmL", "ArmR"]:
-		if not parts.has(side):
-			continue
-		var ra: Transform3D = parts[side + "_rest"]
-		var s := 1.0 if side == "ArmL" else -1.0
-		var swing := sin(_anim_t * 9.0 + (0.0 if s > 0 else PI)) * 0.5 * moving
-		if hp >= 0.0:
-			swing = -1.3 + sin(_anim_t * 18.0 + (0.0 if s > 0 else 1.2)) * 0.6
-		parts[side].transform = Transform3D(Basis(Vector3(0, 0, 1), swing) * Basis(Vector3(1, 0, 0), s * 0.15) * ra.basis, ra.origin + Vector3(0, bob, 0))
-	if parts.has("Antenna"):
-		var rn: Transform3D = parts["Antenna_rest"]
-		parts.Antenna.transform = Transform3D(Basis(Vector3(1, 0, 0), sin(_anim_t * 5.0) * 0.12 * (0.3 + moving)) * Basis(Vector3(0, 0, 1), -lean * 1.5) * rn.basis, rn.origin + Vector3(0, bob, 0))
+## Gira hacia una dirección por el camino corto (también si está justo a la espalda).
+func _girar(hacia: Vector3, delta: float) -> void:
+	var a := lerp_angle(atan2(-facing.z, facing.x), atan2(-hacia.z, hacia.x), 1.0 - exp(-delta * 10.0))
+	facing = Vector3(cos(a), 0, -sin(a))
+
+func _animate(spd: float) -> void:
+	model.mover(spd)
+	if not harvesting.is_empty() and spd < 0.6:
+		faena.trabajar(harvesting.thing, harvest_time)
+		return
+	faena.parar()
+	# Al echar a andar se corta lo que estuviera haciendo
+	if spd > 0.6 and model.accion() != "":
+		model.soltar()
+
+## Subir al deslizador o bajar: sentado a los mandos, colocado por el vehículo.
+func set_driving(v: bool) -> void:
+	driving = v
+	harvesting = {}
+	velocity = Vector3.ZERO
+	faena.parar()
+	model.mover(0.0)
+	model.mirar(null)
+	rotation = Vector3.ZERO
+	model.gestos = not v
+	lantern.visible = false
+	if v:
+		model.rotation.y = 0.0
+		model.actuar("pose_sentado", true)
+	else:
+		model.soltar()

@@ -254,6 +254,15 @@ func hueso_global(nombre: String) -> Vector3:
 		return global_position
 	return esqueleto.global_transform * esqueleto.get_bone_global_pose(b).origin
 
+## Largo del muslo (x) y altura de la rodilla (y), en reposo: para sentarlo en su sitio.
+func piernas() -> Vector3:
+	var rodilla := esqueleto.find_bone("rodilla_i")
+	var muslo := esqueleto.find_bone("muslo_i")
+	if rodilla < 0 or muslo < 0:
+		return Vector3.ZERO
+	var yr := esqueleto.get_bone_global_rest(rodilla).origin.y
+	return Vector3(esqueleto.get_bone_global_rest(muslo).origin.y - yr, yr, 0)
+
 ## Cuelga algo de un hueso (una herramienta en la mano).
 func colgar(nodo: Node3D, hueso: String) -> BoneAttachment3D:
 	var a := BoneAttachment3D.new()

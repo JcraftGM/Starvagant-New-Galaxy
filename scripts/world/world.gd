@@ -586,8 +586,7 @@ func toggle_vehicle() -> void:
 	if vehicle == null:
 		return
 	if player.driving:
-		player.driving = false
-		player.visible = true
+		player.set_driving(false)
 		var p: Vector3 = vehicle.global_position + vehicle.global_transform.basis.z * 2.2
 		p = resolve_collision(p, 0.5)
 		p.y = height_at(p.x, p.z)
@@ -595,8 +594,7 @@ func toggle_vehicle() -> void:
 		camera_rig.target = player
 		Sfx.play("click")
 	elif player.global_position.distance_to(vehicle.global_position) < 4.0:
-		player.driving = true
-		player.visible = false
+		player.set_driving(true)
 		camera_rig.target = vehicle
 		Sfx.play("build", -8.0)
 
