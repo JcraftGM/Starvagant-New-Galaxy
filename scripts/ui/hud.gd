@@ -9,6 +9,7 @@ extends CanvasLayer
 
 const PHASE_COLORS := {"blue": Color("6fa8ff"), "mixed": Color("c08cff"), "pink": Color("ff8ad0"), "night": Color("4fd8c8")}
 const HUD_RES := ["wood", "fiber", "stone", "iron_ore", "copper_ore", "scrap", "crystal", "pollen", "sap"]
+const PROMPT_MARGIN := 112       # del borde de abajo a la indicación de «E …»
 
 var root: Control
 var clock_label: Label
@@ -549,7 +550,7 @@ func _draw_radar() -> void:
 
 # ------------------------------------------------------------------ aviso de interacción
 func _build_prompt() -> void:
-	prompt = _panel(Control.PRESET_CENTER_BOTTOM, "", 112)
+	prompt = _panel(Control.PRESET_CENTER_BOTTOM, "", PROMPT_MARGIN)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	prompt.add_child(v)
@@ -815,9 +816,11 @@ func _process(delta: float) -> void:
 
 func _update_prompt(w: Node) -> void:
 	var p: Node = w.player
-	if dialog.visible:
-		prompt.visible = false
-		return
+	# Mientras alguien habla, la indicación se ve encima del cuadro de diálogo.
+	var floor_y := -PROMPT_MARGIN - (dialog.size.y + 8.0 if dialog.visible else 0.0)
+	if prompt.offset_bottom != floor_y:
+		prompt.offset_bottom = floor_y
+		prompt.offset_top = floor_y
 	if window != null or build_ctrl.active or p.driving:
 		prompt.visible = p.driving and w.vehicle != null and window == null
 		if prompt.visible:

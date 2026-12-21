@@ -34,6 +34,7 @@ var _detour := 0.0
 var _detour_a := 0.0
 var _check_t := 0.0
 var _check_p := Vector3.ZERO
+var _off := 0.0                 # segundos con el botón pedido apagado
 var _orbit := 0.0
 var _blocked := 0
 var _wander := 0.0
@@ -479,11 +480,15 @@ func _key(action: String, cd: float = 0.5) -> void:
 func _press(b) -> bool:
 	if b == null or _act_cd > 0.0:
 		return false
-	_act_cd = maxf(0.6, _pace * 1.6)
 	if b.disabled:
-		_problem("el botón que pide la guía está apagado: %s" % step.get("text", ""))
-		_finish("botón apagado")
+		# La ventana tarda un instante en enterarse de que ha llegado material.
+		_off += _dt
+		if _off > 1.5:
+			_problem("el botón que pide la guía está apagado: %s" % step.get("text", ""))
+			_finish("botón apagado")
 		return false
+	_off = 0.0
+	_act_cd = maxf(0.6, _pace * 1.6)
 	b.pressed.emit()
 	return true
 
