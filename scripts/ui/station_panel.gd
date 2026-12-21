@@ -14,6 +14,7 @@ var _queue_bar: ProgressBar
 var _list: VBoxContainer
 var _first := ""               # receta que pedía la guía al abrir: va arriba
 var _wanted := ""              # la que pide ahora
+var _lit := false              # ¿tenía energía cuando se dibujó?
 
 func build() -> void:
 	live = true
@@ -22,7 +23,7 @@ func build() -> void:
 	icon_tex = UiTheme.icon("bld_" + building.id)
 	set_subtitle(tr("bld_%s_desc" % building.id))
 	subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle_label.custom_minimum_size = Vector2(600, 0)
+	subtitle_label.custom_minimum_size = Vector2(400, 0)
 	_first = hud.tutorial.focus("recipe")
 	_rebuild()
 
@@ -32,13 +33,14 @@ func refresh() -> void:
 func _rebuild() -> void:
 	clear_body()
 	_queue_label = null
+	_lit = building.powered
 	for c in header_extra.get_children():
 		c.queue_free()
 	var needs_power: bool = building.def.get("power", 0.0) < 0.0
 	if needs_power:
 		var chip := HBoxContainer.new()
 		chip.add_child(UiTheme.tex_rect(UiTheme.glyph("bolt"), 18, UiTheme.GREEN if building.powered else UiTheme.RED))
-		chip.add_child(UiTheme.label(tr("ui_powered") if building.powered else tr("ui_unpowered"), 14, UiTheme.GREEN if building.powered else UiTheme.RED))
+		chip.add_child(UiTheme.label(tr("ui_powered"), 14, UiTheme.GREEN) if building.powered else UiTheme.wrap(tr("ui_unpowered"), 14, UiTheme.RED, 270))
 		header_extra.add_child(chip)
 	var st: String = building.station()
 	match building.id:
@@ -136,6 +138,8 @@ func _recipes(st: String) -> void:
 			g.add_theme_font_size_override("font_size", 13)
 			g.add_theme_constant_override("icon_max_width", 14)
 			g.add_theme_color_override("font_color", UiTheme.GOLD)
+			g.add_theme_color_override("icon_normal_color", UiTheme.GOLD)
+			g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			bv.add_child(g)
 		if not r.has("upgrade"):
 			var rep := CheckBox.new()
@@ -173,7 +177,11 @@ func _out_text(r: Dictionary) -> String:
 		parts.append("%d %s" % [int(r.out[k]), tr("item_" + k)])
 	return ", ".join(parts)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	super(delta)
+	if is_instance_valid(building) and building.powered != _lit:
+		_lit = building.powered
+		_on_inventory()
 	if _queue_label and is_instance_valid(building):
 		if building.queue.is_empty():
 			_queue_label.text = tr("ui_queue_empty")
@@ -185,8 +193,6 @@ func _process(_delta: float) -> void:
 			var t: float = building.recipe(building.queue[0]).get("time", 1.0)
 			_queue_label.text = tr("ui_queue") + " " + ", ".join(names)
 			_queue_bar.value = building.progress / t
-		if hud.tutorial.focus("recipe") != _wanted:
-			_rebuild()
 
 # ------------------------------------------------------------------ baliza: guardar y viajar
 func _beacon() -> void:

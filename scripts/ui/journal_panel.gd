@@ -27,7 +27,7 @@ func _fill() -> void:
 func _quest(a: Dictionary) -> void:
 	var q: Dictionary = a.def
 	var robot: bool = Data.robots.has(a.owner)
-	var col := Color(Data.robots[a.owner].get("color", "#ffffff")) if robot else UiTheme.GOLD
+	var col := UiTheme.readable(Color(Data.robots[a.owner].get("color", "#ffffff"))) if robot else UiTheme.GOLD
 	var p := PanelContainer.new()
 	p.theme_type_variation = "Card"
 	_list.add_child(p)

@@ -14,7 +14,8 @@ extends RefCounted
 ##   scan    qué debe buscar el escáner       action botón de la barra que se resalta
 ##   secs    segundos que faltan, si se saben at     estación que lo está fabricando
 ##   away    true si hay que ir a otro planeta
-##   errand  {id: n} que se va a buscar a otro planeta
+##   errand  {id: n} que se va a buscar a otro planeta     ring   false si no lleva aro en el suelo
+##   tall    altura de lo que se señala, si es más alto que un matorral
 ##   walk    nombre con artículo de lo que hay en pos, para «Camina hacia…»
 
 const StationPanel := preload("res://scripts/ui/station_panel.gd")
@@ -629,7 +630,6 @@ func _building(id: String) -> Dictionary:
 			return _step("site:" + id, "gd_site", {"x": _a("bld_" + id)}, extra)
 		_stick["site"] = site
 	if hud.build_ctrl.active and hud.build_ctrl.id == id:
-		extra["keys"] = tr("key_lmb")
 		extra["hint"] = tr("gd_h_place")
 		var key := "gd_place"
 		if d.has("needs"):
@@ -638,6 +638,8 @@ func _building(id: String) -> Dictionary:
 			key = "gd_place_vein"
 		elif hud.build_ctrl.off_grid:
 			key = "gd_place_grid"
+		if key != "gd_place_grid":
+			extra["keys"] = tr("key_lmb")
 		return _step("place:" + id, key, {}, extra)
 	if _window() == "build_menu":
 		return _step("pick:" + id, "gd_pick", {"x": tr("bld_" + id)}, extra)
@@ -753,7 +755,9 @@ func _spot(f: Dictionary, kind: String, key: String) -> Dictionary:
 	var d := _flat(p, _me())
 	var known: bool = kind == "part" and Game.has_flag("radar")
 	if d < SIGHT or known:
-		var extra := {"pos": p, "name": tr(key), "walk": _a(key), "size": maxf(Kinds.collide_radius(f.kind), 1.0), "hint": tr("gd_h_take"), "scan": kind}
+		var extra := {"pos": p, "name": tr(key), "walk": _a(key), "size": maxf(Kinds.collide_radius(f.kind), 1.0), "hint": tr("gd_h_take"), "scan": kind, "ring": kind != "part"}
+		if kind == "part":
+			extra["tall"] = Models.aabb(f.model).end.y
 		if d < SIGHT:
 			extra.merge({"keys": "E", "text": _do_text(Kinds.get_kind(f.kind).verb, key)})
 			return _step("grab:" + f.id, "", {}, extra)

@@ -39,6 +39,7 @@ func refresh() -> void:
 
 func _fill(ci: int) -> void:
 	_last_cat = ci
+	_wanted = hud.tutorial.focus("building")
 	for c in grid.get_children():
 		c.queue_free()
 	var cat: String = CATS.keys()[ci]
@@ -131,10 +132,15 @@ func _card(id: String, unlocked: bool) -> Control:
 		g.add_theme_font_size_override("font_size", 13)
 		g.add_theme_constant_override("icon_max_width", 14)
 		g.add_theme_color_override("font_color", UiTheme.GOLD)
+		g.add_theme_color_override("icon_normal_color", UiTheme.GOLD)
 		p.add_child(g)
-		g.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 4)
+		g.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 		g.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		g.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		g.offset_left = -6
+		g.offset_right = -6
+		g.offset_top = -6
+		g.offset_bottom = -6
 	return p
 
 func _mouse_ignore(n: Node) -> void:

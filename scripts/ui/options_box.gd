@@ -76,5 +76,6 @@ func _row(text: String, ctrl: Control) -> void:
 	var l := UiTheme.label(text, 16)
 	l.custom_minimum_size = Vector2(230, 0)
 	h.add_child(l)
+	ctrl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ctrl)
 	add_child(h)

@@ -33,6 +33,7 @@ var step := {}
 var _since := 0.0
 var _plan_in := 0.0
 var _sig := ""                        # paso actual
+var _shown := false                   # ¿estaba la guía a la vista?
 var _stuck := 0.0
 var _ask_hint := false
 var _look := ""                       # lo que hay dibujado en la caja de la guía
@@ -137,6 +138,9 @@ func _process(delta: float) -> void:
 	_check_asked()
 	lessons.tick(dt)
 	var on := guide_visible()
+	if on != _shown:
+		_shown = on
+		hud._quest_dirty = true
 	if on or _plan_in <= 0.0:
 		_plan_in = 2.0
 		step = _plan()
@@ -236,6 +240,10 @@ func track(qid: String) -> void:
 ## Lo que hay que resaltar en la ventana abierta: «building», «recipe» o «button».
 func focus(kind: String) -> String:
 	return step.get("focus", {}).get(kind, "") if guide_visible() else ""
+
+## Todo lo que hay que resaltar, para saber si ha cambiado con la ventana abierta.
+func asks() -> Array:
+	return [focus("building"), focus("recipe"), focus("button")]
 
 ## Si la historia no avanza en mucho rato, ofrece la guía una vez por misión.
 func _offer_help() -> void:
@@ -355,7 +363,7 @@ func _rebuild_box(on: bool, hint: bool) -> void:
 		var row := UiTheme.key_hint("G", tr("gd_ask"), 14, UiTheme.GOLD if _look == "offer" else UiTheme.DIM)
 		box.add_child(row)
 		if _look == "offer":
-			UiTheme.glow(row)
+			UiTheme.glow(row, UiTheme.GOLD, 9.0)
 		return
 	var frame := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -381,12 +389,15 @@ func _rebuild_box(on: bool, hint: bool) -> void:
 	_dist = UiTheme.title("", 13, UiTheme.GOLD)
 	head.add_child(_dist)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	row.add_theme_constant_override("separation", 9)
 	v.add_child(row)
-	for k in String(step.keys).split("+", false):
-		var kc := UiTheme.keycap(k, 15)
-		kc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		row.add_child(kc)
+	if step.keys != "":
+		var caps := HBoxContainer.new()
+		caps.add_theme_constant_override("separation", 4)
+		caps.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(caps)
+		for k in String(step.keys).split("+", false):
+			caps.add_child(UiTheme.keycap(k, 15))
 	_text = UiTheme.title(step.text, 17, UiTheme.TEXT)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL

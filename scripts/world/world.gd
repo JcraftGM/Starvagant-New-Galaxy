@@ -469,6 +469,9 @@ func nearest_thing(pos: Vector3, forward: Vector3, max_dist: float) -> Dictionar
 
 ## Cosecha una cosa: aplica el rendimiento según la fase del día y la marca para reaparecer.
 func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = true) -> Dictionary:
+	# Un robot puede llegar cuando ese trozo del mundo ya se ha descargado.
+	if not is_instance_valid(target.chunk):
+		return {}
 	var c: Chunk = target.chunk
 	var i: int = target.index
 	var t: Dictionary = c.things[i]

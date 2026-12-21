@@ -56,8 +56,18 @@ func _ready() -> void:
 	_text = UiTheme.wrap("", 16, Color("d0e4e0"), WIDTH)
 	v.add_child(_text)
 	_do_row = HBoxContainer.new()
-	_do_row.add_theme_constant_override("separation", 6)
+	_do_row.add_theme_constant_override("separation", 8)
 	v.add_child(_do_row)
+
+## Un texto con saltos de línea tarda un fotograma en saber lo que ocupa: si la tarjeta salió
+## más alta de la cuenta, se encoge y se vuelve a centrar.
+func _fit() -> void:
+	if size.y <= get_combined_minimum_size().y + 1.0:
+		return
+	var x := position.x
+	size = Vector2.ZERO
+	hud.place(self, Control.PRESET_CENTER_LEFT, 16)
+	position.x = x
 
 func show_lesson(l: Dictionary) -> void:
 	_lesson = l
@@ -110,7 +120,10 @@ static func lesson_icon(l: Dictionary, size: float) -> Control:
 	return UiTheme.tex_rect(UiTheme.icon(ic), size)
 
 func _process(delta: float) -> void:
-	if not visible or _busy:
+	if not visible:
+		return
+	_fit()
+	if _busy:
 		return
 	# Con una ventana abierta o un diálogo en marcha el tiempo de lectura no corre.
 	var hidden: bool = hud.window != null

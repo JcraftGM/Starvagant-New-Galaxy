@@ -24,34 +24,45 @@ static var _tex_cache: Dictionary = {}
 # ------------------------------------------------------------------ fuentes
 static func font() -> Font:
 	if _font == null:
-		_font = FontVariation.new()
-		_font.base_font = load("res://assets/fonts/Exo2.ttf")
-		_font.variation_opentype = {"wght": 500}
+		_font = _weight("Exo2", 450)
 		_update_fallbacks()
 	return _font
 
 static func bold() -> Font:
 	if _font_bold == null:
-		font()
-		_font_bold = FontVariation.new()
-		_font_bold.base_font = _font.base_font
-		_font_bold.variation_opentype = {"wght": 750}
+		_font_bold = _weight("Exo2", 600)
+		_update_fallbacks()
 	return _font_bold
 
+## Un grosor de una fuente variable. El eje va por su etiqueta numérica: con «wght» a secas
+## Godot no hace nada.
+static func _weight(file: String, wght: int) -> FontVariation:
+	var f := FontVariation.new()
+	f.base_font = load("res://assets/fonts/%s.ttf" % file)
+	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): wght}
+	return f
+
+## Chino, japonés y coreano. Las Noto, si no se les dice el grosor, salen en el más fino, que
+## apenas se lee.
 static func _update_fallbacks() -> void:
-	var sc: Font = load("res://assets/fonts/NotoSansSC.ttf")
-	var jp: Font = load("res://assets/fonts/NotoSansJP.ttf")
-	var kr: Font = load("res://assets/fonts/NotoSansKR.ttf")
-	var order := [sc, jp, kr]
+	var order := ["NotoSansSC", "NotoSansJP", "NotoSansKR"]
 	match TranslationServer.get_locale().substr(0, 2):
-		"ja": order = [jp, sc, kr]
-		"ko": order = [kr, sc, jp]
-	var base: FontFile = _font.base_font
-	base.fallbacks = order
+		"ja": order = ["NotoSansJP", "NotoSansSC", "NotoSansKR"]
+		"ko": order = ["NotoSansKR", "NotoSansSC", "NotoSansJP"]
+	for own in [[_font, 450], [_font_bold, 650]]:
+		if own[0] == null:
+			continue
+		var list: Array[Font] = []
+		for file in order:
+			list.append(_weight(file, own[1]))
+		own[0].fallbacks = list
 
 static func on_language_changed() -> void:
-	if _font:
-		_update_fallbacks()
+	_update_fallbacks()
+
+## Un color para escribir con él: si es oscuro se aclara, que los paneles son casi negros.
+static func readable(c: Color) -> Color:
+	return c.lerp(Color.WHITE, 0.35) if c.get_luminance() < 0.45 else c
 
 # ------------------------------------------------------------------ texturas
 static func tex(path: String) -> Texture2D:
@@ -357,7 +368,7 @@ static func bar(color: Color, h: float = 8.0) -> ProgressBar:
 	return b
 
 ## Borde que late por dentro de un control: «esto es lo que pide la guía».
-static func glow(c: Control, color: Color = GOLD) -> void:
+static func glow(c: Control, color: Color = GOLD, out: float = 0.0) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.draw_center = false
 	sb.set_corner_radius_all(9)
@@ -366,7 +377,7 @@ static func glow(c: Control, color: Color = GOLD) -> void:
 		for i in 3:
 			sb.border_color = Color(color, (0.95 - i * 0.32) * (0.45 + 0.55 * beat))
 			sb.set_border_width_all(3 - i)
-			c.draw_style_box(sb, Rect2(Vector2.ZERO, c.size).grow(-1.0 - i * 3.0)))
+			c.draw_style_box(sb, Rect2(Vector2.ZERO, c.size).grow(out - 1.0 - i * 3.0)))
 	var pulse := func(): c.create_tween().set_loops().tween_callback(c.queue_redraw).set_delay(0.04)
 	if c.is_node_ready():
 		pulse.call()

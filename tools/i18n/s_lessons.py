@@ -29,7 +29,7 @@ LESSONS = {
     },
     "sprint": {
         "title": ("Más deprisa", "Faster", "跑起来", "Mais rápido", "더 빠르게", "もっと速く"),
-        "text": ("Con Mayús, RIKO corre. Gasta batería: guárdalo para los viajes largos… o para huir.",
+        "text": ("Con Shift, RIKO corre. Gasta batería: guárdalo para los viajes largos… o para huir.",
                  "Hold Shift and RIKO runs. It drains the battery, so save it for long trips… or for running away.",
                  "按住 Shift，RIKO 就会奔跑。这会耗电，留给长途赶路……或者逃命的时候。",
                  "Segurando Shift, RIKO corre. Gasta bateria: guarde para viagens longas… ou para fugir.",
@@ -530,7 +530,7 @@ MORE = {
             "De dia, os salgueiros dão madeira e os cogumelos, fibra. Se você os cortar antes de anoitecer, ficará sem a seiva deles nessa noite.",
             "낮에는 버드나무에서 나무, 버섯에서 섬유를 얻습니다. 해 지기 전에 베면 그날 밤에는 수액을 얻을 수 없습니다.",
             "昼は柳から木材、キノコから繊維が採れます。日暮れ前に採ってしまうと、その夜は樹液が手に入りません。"),
-    "grid": ("La Baliza cubre {grid} metros a la redonda y cada Poste de red, otros {pylon}. Q y R giran el edificio, Mayús + clic coloca otro igual y el clic derecho cancela.",
+    "grid": ("La Baliza cubre {grid} metros a la redonda y cada Poste de red, otros {pylon}. Q y R giran el edificio, Shift + clic coloca otro igual y el clic derecho cancela.",
              "The Camp beacon covers {grid} meters around it and each Power pylon another {pylon}. Q and R rotate the building, Shift + click places another and right click cancels.",
              "营地信标覆盖周围 {grid} 米，每座电力塔再覆盖 {pylon} 米。Q 和 R 旋转建筑，Shift + 点击再放一座，右键取消。",
              "A Baliza cobre {grid} metros ao redor e cada Torre de energia, outros {pylon}. Q e R giram o edifício, Shift + clique coloca outro igual e o clique direito cancela.",

@@ -36,6 +36,12 @@ func _ready() -> void:
 		if a.begins_with("--acciones=") and ResourceLoader.exists("res://tools/test/action_shots.gd"):
 			add_child(load("res://tools/test/action_shots.gd").new())
 			auto = true
+		if a.begins_with("--tutoshots=") and ResourceLoader.exists("res://tools/test/tutorial_shots.gd"):
+			add_child(load("res://tools/test/tutorial_shots.gd").new())
+			auto = true
+		if a == "--tutocheck" and ResourceLoader.exists("res://tools/test/tutorial_check.gd"):
+			add_child(load("res://tools/test/tutorial_check.gd").new())
+			auto = true
 		if a.begins_with("--jugador=") and ResourceLoader.exists("res://tools/test/tutorial_bot.gd"):
 			add_child(load("res://tools/test/tutorial_bot.gd").new())
 			auto = true

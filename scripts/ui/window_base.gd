@@ -14,6 +14,7 @@ var glyph_name := ""
 var icon_tex: Texture2D = null
 var live := false              # enseña costes: se pone al día cuando cambia el inventario
 var _late: Timer
+var _asked := []               # lo que pedía la guía la última vez que se dibujó
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -65,6 +66,7 @@ func _ready() -> void:
 		_late.one_shot = true
 		_late.timeout.connect(_on_late)
 		add_child(_late)
+		_asked = hud.tutorial.asks()
 		Events.inventory_changed.connect(_on_inventory)
 	if icon_tex != null:
 		header_icon.texture = icon_tex
@@ -78,6 +80,7 @@ func _ready() -> void:
 	modulate.a = 0.0
 	scale = Vector2(0.97, 0.97)
 	await get_tree().process_frame
+	_make_room()
 	pivot_offset = size * 0.5
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "modulate:a", 1.0, 0.14)
@@ -86,9 +89,24 @@ func _ready() -> void:
 func build() -> void:
 	pass
 
-## Vuelve a dibujar lo que depende del inventario (solo si `live`).
+## Vuelve a dibujar lo que depende del inventario o de la guía (solo si `live`).
 func refresh() -> void:
 	pass
+
+func _process(_delta: float) -> void:
+	if live and _asked != hud.tutorial.asks():
+		_asked = hud.tutorial.asks()
+		_on_inventory()
+
+## Con la guía a la vista, la ventana se aparta lo justo para no taparla.
+func _make_room() -> void:
+	if pause_game or not hud.tutorial.guide_visible():
+		return
+	var over: float = position.x + size.x + 12.0 - hud.part_rect("objective").position.x
+	if over > 0.0:
+		var dx := minf(over, position.x - 12.0)
+		offset_left -= dx
+		offset_right -= dx
 
 func _on_inventory() -> void:
 	if _late.is_stopped():

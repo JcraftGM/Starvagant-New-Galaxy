@@ -131,12 +131,13 @@ func _guide_choice() -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	var group := ButtonGroup.new()
+	var inner := []
 	for m in Tutorial.MODES:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = group
 		b.theme_type_variation = "TabButton"
-		b.custom_minimum_size = Vector2(205, 118)
+		b.custom_minimum_size = Vector2(205, 0)
 		b.button_pressed = Tutorial.default_mode() == m
 		b.pressed.connect(func():
 			Sfx.play("click", -8.0)
@@ -158,6 +159,15 @@ func _guide_choice() -> Control:
 		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.add_child(dl)
 		h.add_child(b)
+		inner.append(mg)
+	# Un botón no mide lo que lleva dentro: todas toman la altura del texto más largo del idioma.
+	var fit := func():
+		var tall: float = inner.map(func(c): return c.get_combined_minimum_size().y).max()
+		for c in inner:
+			c.get_parent().custom_minimum_size.y = tall
+	for c in inner:
+		c.minimum_size_changed.connect(fit)
+	h.ready.connect(fit)
 	return h
 
 func _options() -> void:

@@ -15,7 +15,7 @@ func build() -> void:
 	var tasks: Array = preload("res://scripts/entities/companion.gd").TASKS
 	for c in Game.companions:
 		var info: Dictionary = Data.robots.get(c.id, {})
-		var col := Color(info.get("color", "#ffffff"))
+		var col := UiTheme.readable(Color(info.get("color", "#ffffff")))
 		var p := PanelContainer.new()
 		p.theme_type_variation = "Card"
 		p.custom_minimum_size = Vector2(460, 0)

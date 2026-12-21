@@ -99,6 +99,10 @@ func place(id: String, pos: Vector3, rot: float, free: bool = false) -> Node:
 	if not free and not Game.take_items(d.get("cost", {})):
 		return null
 	var b := _spawn(id, pos, rot, {})
+	# La red se reparte cada segundo: el recién puesto ya sabe si le llega la energía.
+	b.connected = in_grid(b.global_position, b.radius)
+	b.powered = b.connected and efficiency > 0.05
+	b.efficiency = efficiency if b.connected else 0.0
 	Game.world.clear_area(b.global_position, b.radius + 0.6)
 	Game.stats.built = int(Game.stats.get("built", 0)) + 1
 	save_to_state()

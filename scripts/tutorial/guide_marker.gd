@@ -4,13 +4,14 @@ extends Control
 ## que ilumina la parte de la interfaz de la que habla una lección.
 
 const EDGE := Rect2(70, 90, 140, 250)      # margen libre: izquierda, arriba, y total en x e y
+const HEAD := 2.6                          # altura del marcador sobre lo que señala
 
 var hud: Node
 var _step := {}
 var _spot := ""
 var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
-var _label := ""
+var _over: Control                         # el foco va por encima de los paneles
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -33,6 +34,13 @@ func _ready() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.visible = false
 	Game.world.add_child(_ring)
+	_over = Control.new()
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.z_index = 1
+	_over.draw.connect(func():
+		if _spot != "" and hud.window == null:
+			_draw_spot(hud.part_rect(_spot)))
+	add_child(_over)
 
 func show_step(step: Dictionary) -> void:
 	_step = step
@@ -41,7 +49,10 @@ func show_spot(part: String) -> void:
 	_spot = part
 
 func _process(_delta: float) -> void:
-	var on: bool = _step.get("pos") != null and hud.window == null
+	if Game.world == null:        # de viaje entre planetas
+		return
+	# Las piezas de la nave ya traen su propio aro.
+	var on: bool = _step.get("pos") != null and hud.window == null and _step.get("ring", true)
 	_ring.visible = on
 	if on:
 		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0)
@@ -50,12 +61,11 @@ func _process(_delta: float) -> void:
 		_ring.scale = Vector3(r, 1.0, r)
 		_ring_mat.albedo_color.a = 0.45 + 0.4 * beat
 	queue_redraw()
+	_over.queue_redraw()
 
 func _draw() -> void:
-	if _step.get("pos") != null and hud.window == null:
+	if _step.get("pos") != null and hud.window == null and Game.world != null:
 		_draw_marker(_step.pos)
-	if _spot != "" and hud.window == null:
-		_draw_spot(hud.part_rect(_spot))
 
 # ------------------------------------------------------------------ marcador
 func _draw_marker(target: Vector3) -> void:
@@ -63,18 +73,21 @@ func _draw_marker(target: Vector3) -> void:
 	var cam: Camera3D = w.camera_rig.camera
 	var from: Vector3 = w.player.global_position
 	var dist := Vector2(target.x - from.x, target.z - from.z).length()
-	var head := target + Vector3.UP * 2.6
-	var behind := cam.is_position_behind(head)
-	var p := cam.unproject_position(head)
 	var free := Rect2(EDGE.position, size - EDGE.size)
 	var beat := Time.get_ticks_msec() / 1000.0
 	var text := "%d m" % int(round(dist)) if dist > 5.0 else ""
-	if not behind and free.has_point(p) and not _covered(p):
-		var y := absf(sin(beat * 3.0)) * -9.0
-		var tip := p + Vector2(0, y)
-		_chevron(tip, PI * 0.5, 1.0)
-		_text(tip + Vector2(0, -34), text)
-		return
+	# Encima de lo que se señala; si por ahí arriba no se ve, a la altura de los ojos.
+	var behind := false
+	var p := Vector2.ZERO
+	for h: float in [maxf(_step.get("tall", 0.0) + 0.8, HEAD), HEAD]:
+		var head := target + Vector3.UP * h
+		behind = cam.is_position_behind(head)
+		p = cam.unproject_position(head)
+		if not behind and free.has_point(p) and not _covered(p):
+			var tip := p + Vector2(0, absf(sin(beat * 3.0)) * -9.0)
+			_chevron(tip, PI * 0.5, 1.0)
+			_text(tip + Vector2(0, -34), text)
+			return
 	# Fuera de cuadro: flecha en el borde, apuntando hacia allí.
 	var c := size * 0.5
 	var dir := (p - c) * (-1.0 if behind else 1.0)
@@ -84,18 +97,22 @@ func _draw_marker(target: Vector3) -> void:
 	var half := free.size * 0.5
 	var fc := free.get_center()
 	var k := minf(half.x / maxf(absf(dir.x), 0.001), half.y / maxf(absf(dir.y), 0.001))
-	var q := _dodge(fc + dir * k)
+	var q := dodge(fc + dir * k)
 	_chevron(q + dir * (4.0 + 5.0 * sin(beat * 6.0)), dir.angle(), 1.25)
 	_text(q - dir * 34.0 + Vector2(0, 8), text)
 
 func _panels() -> Array:
-	return [hud.part_rect("objective").grow(14), hud.part_rect("radar").grow(10), hud.part_rect("clock").grow_individual(20, 60, 40, 90)]
+	var out := [hud.part_rect("objective").grow_individual(48, 14, 14, 44), hud.part_rect("radar").grow(10), hud.part_rect("clock").grow_individual(20, 60, 40, 90)]
+	for c in [hud.tutorial.lessons.card, hud.tutorial.summary, hud.dialog]:
+		if is_instance_valid(c) and c.is_visible_in_tree():
+			out.append(c.get_global_rect().grow(26))
+	return out
 
 func _covered(p: Vector2) -> bool:
 	return _panels().any(func(r): return r.has_area() and r.has_point(p))
 
-## Si la flecha cae sobre un panel, se desliza hasta su borde más cercano hacia el centro.
-func _dodge(p: Vector2) -> Vector2:
+## Si un punto cae sobre un panel, lo desliza hasta su borde más cercano hacia el centro.
+func dodge(p: Vector2) -> Vector2:
 	for r in _panels():
 		if not r.has_area() or not r.has_point(p):
 			continue
@@ -137,4 +154,4 @@ func _draw_spot(r: Rect2) -> void:
 	for i in 3:
 		sb.border_color = Color(UiTheme.PINK, (0.95 - i * 0.32) * (0.55 + 0.45 * beat))
 		sb.set_border_width_all(3 - i)
-		draw_style_box(sb, r.grow(5.0 + i * (3.0 + 2.0 * beat)))
+		_over.draw_style_box(sb, r.grow(5.0 + i * (3.0 + 2.0 * beat)))

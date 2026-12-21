@@ -232,15 +232,17 @@ func _refresh_quests() -> void:
 	if not _hidden.has("action:quests"):
 		head.add_child(UiTheme.key_hint("J", tr("ui_journal"), 12, UiTheme.DIM))
 	quest_box.add_child(head)
+	# Con la guía a la vista, de las misiones de los robots solo se enseña la que se está guiando.
+	var guided: String = tutorial.tracked().get("id", "") if tutorial.guide_visible() else ""
 	var shown_side := 0
 	for a in Quests.active():
 		var q: Dictionary = a.def
 		var main: bool = a.owner == "main"
 		var pin: bool = a.owner == "pin"
-		if not main and not pin and shown_side >= 2:
+		if not main and not pin and (shown_side >= 2 or guided not in ["", a.id]):
 			continue
 		var title := Quests.title_of(q)
-		var col := UiTheme.TEXT if main else (UiTheme.GOLD if pin else Color(Data.robots.get(a.owner, {}).get("color", "#ffffff")))
+		var col := UiTheme.TEXT if main else UiTheme.readable(Color(Data.robots.get(a.owner, {}).get("color", "#ffffff")))
 		if pin:
 			quest_box.add_child(HSeparator.new())
 			var ph := HBoxContainer.new()
@@ -260,10 +262,11 @@ func _refresh_quests() -> void:
 			quest_box.add_child(sep)
 			var who := UiTheme.label(Data.robots.get(a.owner, {}).get("name", ""), 12, col)
 			quest_box.add_child(who)
-		var tl := UiTheme.title(title, 19 if main else 16, col)
-		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tl.custom_minimum_size = Vector2(340, 0)
-		quest_box.add_child(tl)
+		if not pin:            # en una meta, el objetivo ya lo dice todo
+			var tl := UiTheme.title(title, 19 if main else 16, col)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.custom_minimum_size = Vector2(340, 0)
+			quest_box.add_child(tl)
 		for line in Quests.text_for(q):
 			var done: bool = line[1] >= line[2]
 			var row := HBoxContainer.new()
@@ -588,6 +591,12 @@ func _build_toasts() -> void:
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.add_theme_constant_override("separation", 6)
 
+## Los avisos salen a media altura o, si el panel del objetivo llega hasta ahí, justo debajo.
+func _place_toasts() -> void:
+	var box := toast_box.get_combined_minimum_size()
+	toast_box.size = box
+	toast_box.position = Vector2(root.size.x - 16.0 - box.x, maxf(root.size.y * 0.5, part_rect("objective").end.y + 10.0))
+
 func toast(text: String, color: Color = Color.WHITE, icon_name: String = "") -> void:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "SoftPanel"
@@ -654,7 +663,7 @@ func _speaker_style(speaker: String) -> Array:
 		return [UiTheme.icon("robot_riko"), UiTheme.PINK]
 	for rid in Data.robots:
 		if Data.robots[rid].get("name", "") == speaker:
-			return [UiTheme.icon("robot_" + rid), Color(Data.robots[rid].get("color", "#ffffff"))]
+			return [UiTheme.icon("robot_" + rid), UiTheme.readable(Color(Data.robots[rid].get("color", "#ffffff")))]
 	return [UiTheme.glyph("robots"), UiTheme.TEXT]
 
 func _update_dialog(delta: float) -> void:
@@ -750,10 +759,14 @@ func _update_scan(delta: float, w: Node) -> void:
 		var tx := (vp.x * 0.5 - margin) / maxf(absf(d.x), 0.001)
 		var ty := (vp.y * 0.5 - margin) / maxf(absf(d.y), 0.001)
 		pos = center + d * minf(tx, ty)
+	# Ni la flecha ni su texto pisan los paneles: el texto queda del lado del centro.
+	pos = tutorial.marker.dodge(pos)
 	scan_arrow.position = pos - Vector2(20, 20)
 	scan_arrow.pivot_offset = Vector2(20, 20)
 	scan_arrow.rotation = dir.angle()
-	scan_label.position = pos + Vector2(-60, 26)
+	var side := Vector2.DOWN if inside else (center - pos).normalized()
+	var half := scan_label.get_combined_minimum_size() * 0.5
+	scan_label.position = pos + side * Vector2(half.x + 26.0, half.y + 26.0) - half
 	var dist := Vector2(dir3.x, dir3.z).length()
 	if dist < 12.0:
 		scan_t = 0.0
@@ -805,6 +818,7 @@ func _process(delta: float) -> void:
 	power_label.text = tr("ui_power") % [Game.power_produced, Game.power_consumed, Game.power_stored, Game.power_capacity]
 	if _quest_dirty:
 		_refresh_quests()
+	_place_toasts()
 	_update_prompt(w)
 	_update_dialog(delta)
 	_update_scan(delta, w)
@@ -843,7 +857,9 @@ func _update_prompt(w: Node) -> void:
 		var extra := ""
 		if kd.has("need") and not Clock.phase in kd.need:
 			extra = "(" + tr("need_" + kd.need[0]) + ")"
-		_set_prompt("E", "%s %s" % [tr(kd.get("verb", "act_take")), tr("thing_" + t.k)], extra)
+		# Las piezas de la nave, por su nombre: es el que usan la misión y la guía.
+		var what := tr(t.fid) if t.k == "part" else tr("thing_" + t.k)
+		_set_prompt("E", "%s %s" % [tr(kd.get("verb", "act_take")), what], extra)
 		return
 	if w.vehicle != null and p.global_position.distance_to(w.vehicle.global_position) < 4.0:
 		_set_prompt("V", tr("prompt_enter_vehicle"))
@@ -950,11 +966,16 @@ func open_window(w: Control) -> void:
 	window = w
 	w.hud = self
 	backdrop.visible = true
+	# El objetivo, con el siguiente paso, sigue iluminado aunque haya una ventana abierta.
+	_light_objective(tutorial.guide_visible() and not w.get("pause_game"))
 	root.add_child(w)
 	Sfx.play("ui_open", -8.0)
 	Events.window_opened.emit(window_kind())
 	if Game.world:
 		Game.world.player.input_locked = true
+
+func _light_objective(on: bool) -> void:
+	quest_box.get_parent().get_parent().z_index = 1 if on else 0
 
 func close_window() -> void:
 	if window == null:
@@ -962,6 +983,7 @@ func close_window() -> void:
 	window.queue_free()
 	window = null
 	backdrop.visible = false
+	_light_objective(false)
 	get_tree().paused = false
 	Sfx.play("ui_close", -10.0)
 	if Game.world:
