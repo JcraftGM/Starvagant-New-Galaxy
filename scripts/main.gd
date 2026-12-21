@@ -15,6 +15,16 @@ func _ready() -> void:
 		add_child(load("res://tools/test/smoke.gd").new())
 	var auto := "--autostart" in args or "--smoke" in args
 	for a in args:
+		if a.begins_with("--modelos=") and ResourceLoader.exists("res://tools/test/model_sheet.gd"):
+			var hoja_m: Node = load("res://tools/test/model_sheet.gd").new()
+			add_child(hoja_m)
+			hoja_m.correr(a.trim_prefix("--modelos="))
+			return
+		if a.begins_with("--robots=") and ResourceLoader.exists("res://tools/test/robot_sheet.gd"):
+			var hoja: Node = load("res://tools/test/robot_sheet.gd").new()
+			add_child(hoja)
+			hoja.correr(a.trim_prefix("--robots="))
+			return
 		if a.begins_with("--uishots=") and ResourceLoader.exists("res://tools/test/ui_shots.gd"):
 			add_child(load("res://tools/test/ui_shots.gd").new())
 			auto = true

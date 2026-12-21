@@ -1,0 +1,861 @@
+{
+ "riko": {
+  "altura": 2.2097,
+  "cortador": "minero-cortadora-faena",
+  "ojos": 1.8583,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 0.8694,
+   "trotar": 4.4176,
+   "correr": 6.7289
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": null,
+  "capas": [],
+  "llama": null,
+  "colgantes": [
+   {
+    "hueso": "colgante-cabeza-0",
+    "dir": [
+     -0.3429,
+     0.9394,
+     0
+    ],
+    "largo": 0.2726,
+    "frecuencia": 2.2,
+    "amortigua": 0.12,
+    "maxAngulo": 0.6,
+    "gravedad": 0,
+    "fuera": null
+   },
+   {
+    "hueso": "colgante-cabeza-1",
+    "dir": [
+     0.3429,
+     0.9394,
+     0
+    ],
+    "largo": 0.2726,
+    "frecuencia": 2.2,
+    "amortigua": 0.12,
+    "maxAngulo": 0.6,
+    "gravedad": 0,
+    "fuera": null
+   },
+   {
+    "hueso": "colgante-torso-2",
+    "dir": [
+     0.0799,
+     -0.995,
+     -0.0598
+    ],
+    "largo": 0.32,
+    "frecuencia": 1.4,
+    "amortigua": 0.3,
+    "maxAngulo": 0.8,
+    "gravedad": 0.6,
+    "fuera": [
+     0,
+     0,
+     -1
+    ]
+   }
+  ]
+ },
+ "brisa": {
+  "altura": 2.2521,
+  "cortador": "minero-picolaser",
+  "ojos": 2.0049,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 1.0655,
+   "trotar": 5.4138,
+   "correr": 8.2463
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0",
+   "parpado-1"
+  ],
+  "pupila": null,
+  "capas": [],
+  "llama": null,
+  "colgantes": [
+   {
+    "hueso": "colgante-torso-0",
+    "dir": [
+     0.0799,
+     -0.995,
+     -0.0598
+    ],
+    "largo": 0.32,
+    "frecuencia": 1.4,
+    "amortigua": 0.3,
+    "maxAngulo": 0.8,
+    "gravedad": 0.6,
+    "fuera": [
+     0,
+     0,
+     -1
+    ]
+   }
+  ]
+ },
+ "kobalt": {
+  "altura": 1.7243,
+  "cortador": "minero-taladro-pozo",
+  "ojos": 1.4551,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 0.5327,
+   "trotar": 2.7069,
+   "correr": 4.1231
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0",
+   "parpado-1"
+  ],
+  "pupila": null,
+  "capas": [],
+  "llama": null,
+  "colgantes": [
+   {
+    "hueso": "colgante-cabeza-0",
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "largo": 0.1538,
+    "frecuencia": 3.4,
+    "amortigua": 0.16,
+    "maxAngulo": 0.5,
+    "gravedad": 0,
+    "fuera": null
+   },
+   {
+    "hueso": "colgante-cabeza-1",
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "largo": 0.1538,
+    "frecuencia": 3.4,
+    "amortigua": 0.16,
+    "maxAngulo": 0.5,
+    "gravedad": 0,
+    "fuera": null
+   }
+  ]
+ },
+ "pixel": {
+  "altura": 1.7629,
+  "cortador": "minero-picolaser",
+  "ojos": 1.4963,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 0.614,
+   "trotar": 3.1201,
+   "correr": 4.7525
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": null,
+  "capas": [],
+  "llama": null,
+  "colgantes": [
+   {
+    "hueso": "colgante-cabeza-0",
+    "dir": [
+     -0.3429,
+     0.9394,
+     0
+    ],
+    "largo": 0.2999,
+    "frecuencia": 2.2,
+    "amortigua": 0.12,
+    "maxAngulo": 0.6,
+    "gravedad": 0,
+    "fuera": null
+   },
+   {
+    "hueso": "colgante-cabeza-1",
+    "dir": [
+     0.3429,
+     0.9394,
+     0
+    ],
+    "largo": 0.2999,
+    "frecuencia": 2.2,
+    "amortigua": 0.12,
+    "maxAngulo": 0.6,
+    "gravedad": 0,
+    "fuera": null
+   }
+  ]
+ },
+ "orbita": {
+  "altura": 1.8464,
+  "cortador": "minero-picolaser",
+  "ojos": 1.5655,
+  "marcha": "flotante",
+  "velocidad": {
+   "andar": 1.2,
+   "trotar": 4,
+   "correr": 7
+  },
+  "marcas": {
+   "quieto": {},
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "andar": {},
+   "trotar": {},
+   "correr": {}
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": null,
+  "capas": [],
+  "llama": "llama",
+  "colgantes": [
+   {
+    "hueso": "colgante-cabeza-0",
+    "dir": [
+     -0.0998,
+     0.995,
+     0
+    ],
+    "largo": 0.2055,
+    "frecuencia": 2.8,
+    "amortigua": 0.25,
+    "maxAngulo": 0.3,
+    "gravedad": 0,
+    "fuera": null
+   },
+   {
+    "hueso": "colgante-torso-1",
+    "dir": [
+     0,
+     -0.9965,
+     0.0831
+    ],
+    "largo": 0.335,
+    "frecuencia": 1.4,
+    "amortigua": 0.3,
+    "maxAngulo": 0.8,
+    "gravedad": 0.6,
+    "fuera": [
+     0,
+     0,
+     -1
+    ]
+   }
+  ]
+ },
+ "musgo": {
+  "altura": 1.9915,
+  "cortador": "minero-picolaser",
+  "ojos": 1.7184,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 0.618,
+   "trotar": 3.14,
+   "correr": 4.7828
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": null,
+  "capas": [],
+  "llama": null,
+  "colgantes": []
+ },
+ "chatarra": {
+  "altura": 1.8516,
+  "cortador": "minero-rayo-ambar",
+  "ojos": 1.6908,
+  "marcha": "arana",
+  "velocidad": {
+   "andar": 1.2,
+   "trotar": 4,
+   "correr": 7
+  },
+  "marcas": {
+   "quieto": {},
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "andar": {},
+   "trotar": {},
+   "correr": {}
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": "pupila",
+  "capas": [],
+  "llama": null,
+  "colgantes": [
+   {
+    "hueso": "colgante-cabeza-0",
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "largo": 0.1608,
+    "frecuencia": 3.4,
+    "amortigua": 0.16,
+    "maxAngulo": 0.5,
+    "gravedad": 0,
+    "fuera": null
+   }
+  ]
+ },
+ "vigia": {
+  "altura": 2.0732,
+  "cortador": "minero-picolaser",
+  "ojos": 1.8156,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 0.8737,
+   "trotar": 4.4393,
+   "correr": 6.7619
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": null,
+  "capas": [
+   {
+    "hueso": "capa-0",
+    "largo": 1.1778
+   }
+  ],
+  "llama": null,
+  "colgantes": []
+ },
+ "lira": {
+  "altura": 2.34,
+  "cortador": "minero-picolaser",
+  "ojos": 2.0823,
+  "marcha": "bipedo",
+  "velocidad": {
+   "andar": 1.1507,
+   "trotar": 5.8469,
+   "correr": 8.906
+  },
+  "marcas": {
+   "quieto": {},
+   "andar": {
+    "paso_i": 1.3,
+    "paso_d": 0.6333
+   },
+   "trotar": {
+    "paso_i": 0,
+    "paso_d": 0.5
+   },
+   "correr": {
+    "paso_i": 0,
+    "paso_d": 0.3333
+   },
+   "agachado": {},
+   "recoger": {
+    "coger": 1
+   },
+   "interactuar": {
+    "pulsa": 0.8
+   },
+   "usar_objeto": {},
+   "minar_mano": {},
+   "salto_inicio": {
+    "despegue": 0.1333
+   },
+   "salto_aire": {},
+   "salto_caida": {
+    "contacto": 0
+   },
+   "rodar": {
+    "inicio": 0,
+    "fin": 1.0667
+   },
+   "abatido": {},
+   "levantarse": {},
+   "golpe_recibido": {},
+   "golpe_fuerte": {},
+   "guadana_alto": {
+    "golpe": 0.4667,
+    "fin_golpe": 0.5667
+   },
+   "guadana_siega": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   },
+   "espada_tajo": {
+    "golpe": 0.1667,
+    "fin_golpe": 0.2667
+   },
+   "guantes_martillo": {
+    "golpe": 0.3333,
+    "fin_golpe": 0.4667
+   },
+   "guantes_gancho": {
+    "golpe": 0.2,
+    "fin_golpe": 0.2667
+   }
+  },
+  "parpados": [
+   "parpado-0"
+  ],
+  "pupila": null,
+  "capas": [
+   {
+    "hueso": "capa-0",
+    "largo": 0.595
+   }
+  ],
+  "llama": null,
+  "colgantes": []
+ }
+}

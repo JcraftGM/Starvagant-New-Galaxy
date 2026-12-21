@@ -1,0 +1,331 @@
+{
+  "riko": {
+    "body": "estandar",
+    "head": "burbuja",
+    "visor": "ojos",
+    "antenna": "doble",
+    "mark": "rayo",
+    "finish": "gastado",
+    "colors": {
+      "primary": "#ff7a2f",
+      "secondary": "#f1ebe0",
+      "visor": "#3fe8ff",
+      "joint": "#3a404c",
+      "dark": "#23262e"
+    },
+    "shape": {
+      "head": 0.55,
+      "hands": 0.5,
+      "feet": 0.4,
+      "legs": -0.25,
+      "build": 0.1
+    },
+    "clothes": {
+      "neck": {
+        "id": "bufanda",
+        "color": "#ff5fd2",
+        "color2": "#3fa3ff",
+        "pattern": "rayas"
+      },
+      "back": {
+        "id": "mochila",
+        "color": "#6b6f4a",
+        "color2": "#e3b23c",
+        "pattern": "parches"
+      },
+      "waist": {
+        "id": "herramientas",
+        "color": "#5e4630",
+        "color2": "#c9a04a"
+      },
+      "hands": {
+        "id": "guantes-trabajo",
+        "color": "#e3b23c",
+        "color2": "#5e4630"
+      }
+    }
+  },
+  "brisa": {
+    "body": "esbelto",
+    "head": "ovalo",
+    "visor": "almendra",
+    "antenna": "aletas",
+    "mark": "ninguna",
+    "finish": "satinado",
+    "colors": {
+      "primary": "#7fd6ff",
+      "secondary": "#f4f6fa",
+      "visor": "#ff8ad8",
+      "joint": "#6c7482",
+      "dark": "#2a3350"
+    },
+    "shape": {
+      "head": 0.2
+    },
+    "clothes": {
+      "neck": {
+        "id": "bufanda",
+        "color": "#ffffff",
+        "color2": "#7fd6ff",
+        "pattern": "flores",
+        "color3": "#ff8ad8"
+      },
+      "waist": {
+        "id": "faja",
+        "color": "#ff8ad8"
+      },
+      "legs": {
+        "id": "falda",
+        "color": "#f1ebe0",
+        "color2": "#ff8ad8",
+        "color3": "#5fd4a8",
+        "pattern": "bordado-flores"
+      }
+    }
+  },
+  "kobalt": {
+    "body": "enano",
+    "head": "faro",
+    "visor": "enfado",
+    "antenna": "orejas",
+    "mark": "llave",
+    "finish": "metalico",
+    "colors": {
+      "primary": "#3d5bd9",
+      "secondary": "#2a2f38",
+      "visor": "#ffb347",
+      "joint": "#9aa3b2",
+      "dark": "#16191f"
+    },
+    "beard": {
+      "id": "poblada",
+      "color": "#9aa3b2"
+    },
+    "shape": {
+      "hands": 0.5,
+      "arms": 0.2,
+      "head": 0.35
+    },
+    "clothes": {
+      "head": {
+        "id": "casco-obra",
+        "color": "#e3b23c",
+        "color2": "#2a2f38"
+      },
+      "waist": {
+        "id": "herramientas",
+        "color": "#5e4630",
+        "color2": "#c9a04a"
+      },
+      "feet": {
+        "id": "botas",
+        "color": "#3b2c20"
+      }
+    }
+  },
+  "pixel": {
+    "body": "compacto",
+    "head": "monitor",
+    "visor": "feliz",
+    "antenna": "doble",
+    "mark": "pantalla",
+    "finish": "brillante",
+    "colors": {
+      "primary": "#ffd84d",
+      "secondary": "#f4f6fa",
+      "visor": "#5dff9e",
+      "joint": "#6c7482",
+      "dark": "#2a2f38"
+    },
+    "shape": {
+      "head": 0.25,
+      "legs": 0.4
+    },
+    "clothes": {
+      "back": {
+        "id": "mochila",
+        "color": "#b5432c",
+        "color2": "#e3b23c"
+      },
+      "feet": {
+        "id": "zapatillas",
+        "color": "#b5432c",
+        "color2": "#f1ebe0"
+      },
+      "face": {
+        "id": "auriculares",
+        "color": "#3fa3ff",
+        "color2": "#f1ebe0"
+      }
+    }
+  },
+  "orbita": {
+    "body": "ligero",
+    "head": "cupula",
+    "visor": "anillo",
+    "antenna": "radar",
+    "mark": "diana",
+    "finish": "satinado",
+    "locomotion": "flotante",
+    "colors": {
+      "primary": "#a68cff",
+      "secondary": "#e9ecf2",
+      "visor": "#c8ff4d",
+      "joint": "#6c7482",
+      "dark": "#2a2347"
+    },
+    "shape": {
+      "head": 0.35
+    },
+    "clothes": {
+      "top": {
+        "id": "abrigo",
+        "color": "#f1ebe0",
+        "color2": "#a68cff"
+      },
+      "neck": {
+        "id": "corbata",
+        "color": "#4d2f7a",
+        "color2": "#c8ff4d",
+        "pattern": "lunares"
+      }
+    }
+  },
+  "musgo": {
+    "body": "barril",
+    "head": "burbuja",
+    "visor": "barras",
+    "antenna": "ninguna",
+    "mark": "ninguna",
+    "finish": "mate",
+    "colors": {
+      "primary": "#5fae4c",
+      "secondary": "#7a5536",
+      "visor": "#ffe9c4",
+      "joint": "#4e3524",
+      "dark": "#2f4a2c"
+    },
+    "shape": {
+      "head": 0.3
+    },
+    "clothes": {
+      "head": {
+        "id": "vaquero",
+        "color": "#d8cbb2",
+        "color2": "#8a2a2a",
+        "pattern": "espiga"
+      },
+      "top": {
+        "id": "delantal",
+        "color": "#2f4a7a",
+        "color2": "#e3b23c",
+        "pattern": "vaquero"
+      },
+      "feet": {
+        "id": "botas",
+        "color": "#4f5a33"
+      }
+    }
+  },
+  "chatarra": {
+    "body": "robusto",
+    "head": "cubo",
+    "visor": "ciclope",
+    "antenna": "oreja",
+    "mark": "ninguna",
+    "finish": "gastado",
+    "locomotion": "arana",
+    "colors": {
+      "primary": "#e8641c",
+      "secondary": "#6c7482",
+      "visor": "#ffb347",
+      "joint": "#8a5a3a",
+      "dark": "#2a2320"
+    },
+    "beard": {
+      "id": "bigote",
+      "color": "#4a5260"
+    },
+    "clothes": {
+      "head": {
+        "id": "chistera",
+        "color": "#3b2c20",
+        "color2": "#c8742c"
+      },
+      "top": {
+        "id": "chaleco",
+        "color": "#8a6a44",
+        "color2": "#5e4630",
+        "color3": "#e3b23c",
+        "pattern": "parches"
+      },
+      "back": {
+        "id": "bandolera",
+        "color": "#5e4630"
+      }
+    }
+  },
+  "vigia": {
+    "body": "tanque",
+    "head": "casco",
+    "visor": "franja",
+    "antenna": "aleta",
+    "mark": "galones",
+    "finish": "satinado",
+    "colors": {
+      "primary": "#c23b4a",
+      "secondary": "#2a2f38",
+      "visor": "#ff4d5e",
+      "joint": "#6c7482",
+      "dark": "#16191f"
+    },
+    "clothes": {
+      "back": {
+        "id": "capa",
+        "color": "#2a2f38",
+        "color2": "#c23b4a"
+      },
+      "waist": {
+        "id": "canana",
+        "color": "#3b2c20",
+        "color2": "#c9a04a"
+      }
+    }
+  },
+  "lira": {
+    "body": "espigado",
+    "head": "ovalo",
+    "visor": "feliz",
+    "antenna": "cuernos",
+    "mark": "estrella",
+    "finish": "brillante",
+    "colors": {
+      "primary": "#ff8ad8",
+      "secondary": "#f4f6fa",
+      "visor": "#c45cff",
+      "joint": "#7a4fb3",
+      "dark": "#3a1f4a"
+    },
+    "shape": {
+      "head": 0.35
+    },
+    "clothes": {
+      "head": {
+        "id": "boina",
+        "color": "#7a3a8f",
+        "color2": "#e3b23c"
+      },
+      "back": {
+        "id": "capa-corta",
+        "color": "#7a4fb3",
+        "color2": "#ff8ad8"
+      },
+      "neck": {
+        "id": "panuelo",
+        "color": "#f1ebe0",
+        "color2": "#ff8ad8",
+        "pattern": "lunares"
+      }
+    }
+  }
+}

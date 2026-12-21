@@ -1,0 +1,14 @@
+{
+  "naves": {
+    "ship_errante": { "modelo": "traveler", "largo": 10.5, "colores": { "primary": "#ece4d4", "secondary": "#e8641c", "accent": "#3fe8ff", "engine": "#6fe3ff" } },
+    "ship_vagabundo": { "modelo": "gladiator-f01", "largo": 9.5, "colores": { "primary": "#8d949c", "secondary": "#4b5058", "accent": "#d8332b", "engine": "#ff9a5a" } }
+  },
+  "ecos": {
+    "echo_stone": { "modelo": "eco-obelisco", "alto": 3.4, "colores": { "primary": "#4a4266", "secondary": "#b98cff", "accent": "#6fb6ff", "engine": "#ff8ad8" } },
+    "node_monolith": { "modelo": "eco-generador", "alto": 5.2, "colores": { "primary": "#4a4266", "secondary": "#c9a04a", "accent": "#ff7ae0", "engine": "#ff8ad8" } }
+  },
+  "vehiculos": {
+    "rover": { "id": "rasante-r1", "escala": 1.0, "colores": { "principal": "#e8641c", "secundario": "#ece4d4", "detalle": "#3b3f36", "luz": "#6fe3ff" } }
+  },
+  "herramientas": ["minero-cortadora-faena", "minero-taladro-pozo", "minero-rayo-ambar", "minero-picolaser", "guadana-hoz-faena"]
+}

@@ -1,0 +1,81 @@
+{
+ "vehiculos": {
+  "rover": {
+   "asientos": [
+    [
+     0.05,
+     1.2002,
+     0
+    ],
+    [
+     -0.95,
+     1.2002,
+     0
+    ]
+   ]
+  }
+ },
+ "herramientas": {
+  "minero-cortadora-faena": {
+   "color": "#ffd166",
+   "boca": [
+    -0.08,
+    -0.639,
+    -0.02
+   ],
+   "frente": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "minero-taladro-pozo": {
+   "color": "#ff8c42",
+   "boca": [
+    -0.08,
+    -0.591,
+    -0.02
+   ],
+   "frente": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "minero-rayo-ambar": {
+   "color": "#ffc94d",
+   "boca": [
+    -0.08,
+    -0.572,
+    -0.02
+   ],
+   "frente": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "minero-picolaser": {
+   "color": "#ffb347",
+   "boca": [
+    -0.08,
+    -0.539,
+    -0.02
+   ],
+   "frente": [
+    0,
+    -1,
+    0
+   ]
+  },
+  "guadana-hoz-faena": {
+   "color": "#3fd3ff",
+   "boca": null,
+   "frente": [
+    0,
+    -1,
+    0
+   ]
+  }
+ }
+}
