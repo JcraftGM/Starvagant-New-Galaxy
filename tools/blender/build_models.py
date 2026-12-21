@@ -250,127 +250,6 @@ P = {
 # Vegetación
 # ----------------------------------------------------------------------------
 
-def tree_fronda(seed, tall=1.0, palette=("leaf", "leaf_l", "leaf_d")):
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(5.0, 7.0) * tall
-        b.cyl(0.45, 0.22, h, 7, loc=(0, 0, h / 2), color=P["bark"], jit=0.03)
-        # raíces
-        for i in range(4):
-            a = i * math.pi / 2 + rng.uniform(-0.3, 0.3)
-            b.cyl(0.18, 0.05, 1.2, 5, loc=(math.cos(a) * 0.45, math.sin(a) * 0.45, 0.25), rot=(math.sin(a) * 1.0, -math.cos(a) * 1.0, 0) if False else (0.9 * math.sin(a), -0.9 * math.cos(a), 0), color=P["bark_dark"])
-        # copa en capas
-        layers = rng.randint(3, 4)
-        for i in range(layers):
-            t = i / max(1, layers - 1)
-            z = h * (0.55 + 0.45 * t)
-            r = (2.6 - 1.3 * t) * tall
-            col = P[palette[i % len(palette)]]
-            b.ico(r, 1, loc=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), z), scale=(1, 1, 0.62), color=col, noise=0.18, jit=0.04)
-        # ramas con hojas laterales
-        for i in range(3):
-            a = rng.uniform(0, math.tau)
-            z = h * rng.uniform(0.45, 0.65)
-            b.cyl(0.1, 0.05, 1.6, 5, loc=(math.cos(a) * 0.7, math.sin(a) * 0.7, z), rot=(0.9 * math.sin(a), -0.9 * math.cos(a), 0), color=P["bark"])
-            b.ico(0.9, 1, loc=(math.cos(a) * 1.5, math.sin(a) * 1.5, z + 0.6), scale=(1, 1, 0.7), color=P[palette[1]], noise=0.2, jit=0.04)
-    return fn
-
-
-def tree_pine(seed):
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(7, 10)
-        b.cyl(0.35, 0.12, h, 6, loc=(0, 0, h / 2), color=P["bark_dark"])
-        tiers = 5
-        for i in range(tiers):
-            t = i / (tiers - 1)
-            z = 2.0 + t * (h - 2.5)
-            r = 2.4 * (1 - t) + 0.5
-            b.cyl(r, 0.05, 2.6 - t, 7, loc=(0, 0, z), rot=(0, 0, rng.uniform(0, 1)), color=mix(P["leaf_teal"], P["leaf_d"], t), jit=0.04)
-    return fn
-
-
-def tree_giant(seed):
-    """Árbol gigante del bosque profundo: tronco enorme y dosel que tapa la luz."""
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(16, 20)
-        b.cyl(1.6, 0.9, h, 9, loc=(0, 0, h / 2), color=P["bark_dark"], jit=0.03)
-        for i in range(6):
-            a = i * math.tau / 6 + rng.uniform(-0.2, 0.2)
-            b.cyl(0.6, 0.1, 3.6, 5, loc=(math.cos(a) * 1.6, math.sin(a) * 1.6, 0.6), rot=(1.1 * math.sin(a), -1.1 * math.cos(a), 0), color=P["bark"])
-        # ramas principales
-        for i in range(5):
-            a = i * math.tau / 5 + rng.uniform(-0.3, 0.3)
-            z = h * rng.uniform(0.7, 0.85)
-            b.cyl(0.4, 0.15, 6.0, 6, loc=(math.cos(a) * 2.5, math.sin(a) * 2.5, z), rot=(1.15 * math.sin(a), -1.15 * math.cos(a), 0), color=P["bark"])
-        # dosel amplio
-        for i in range(9):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 5.5)
-            r = rng.uniform(3.0, 4.6)
-            b.ico(r, 1, loc=(math.cos(a) * d, math.sin(a) * d, h + rng.uniform(-1.5, 1.5)), scale=(1, 1, 0.5),
-                  color=P[rng.choice(["leaf_d", "leaf", "leaf_teal"])], noise=0.2, jit=0.04)
-        # lianas brillantes
-        for i in range(6):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(2, 5)
-            L = rng.uniform(3, 7)
-            b.cyl(0.06, 0.06, L, 4, loc=(math.cos(a) * d, math.sin(a) * d, h - 1 - L / 2), color=P["leaf_d"])
-            b.ico(0.18, 1, loc=(math.cos(a) * d, math.sin(a) * d, h - 1 - L), color=P["glow_cyan"], mat="Glow")
-    return fn
-
-
-def tree_glow(seed):
-    """Árbol bioluminiscente: sauce con frutos que brillan."""
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(4.5, 6)
-        b.cyl(0.35, 0.18, h, 6, loc=(0, 0, h / 2), rot=(rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0), color=P["bark_glow"])
-        b.ico(2.2, 1, loc=(0, 0, h), scale=(1, 1, 0.55), color=P["leaf_teal"], noise=0.2, jit=0.05)
-        for i in range(14):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(1.0, 2.2)
-            L = rng.uniform(1.2, 2.6)
-            b.cyl(0.05, 0.03, L, 3, loc=(math.cos(a) * d, math.sin(a) * d, h - L / 2), color=P["leaf_d"])
-            b.ico(0.16, 0, loc=(math.cos(a) * d, math.sin(a) * d, h - L), color=P["glow_cyan"] if i % 3 else P["glow_pink"], mat="Glow")
-    return fn
-
-
-def tree_dead(seed):
-    def fn(b):
-        rng = b.rng
-        b.cyl(0.6, 0.6, 5.0, 7, loc=(0, 0, 0.45), rot=(0, math.pi / 2, rng.uniform(0, 3)), color=P["bark"], jit=0.04)
-        b.ico(0.5, 1, loc=(2.2, 0, 0.7), scale=(1, 1, 0.5), color=P["moss"], noise=0.3)
-        b.ico(0.4, 1, loc=(-1.2, 0.3, 0.9), scale=(1, 1, 0.5), color=P["moss"], noise=0.3)
-        for i in range(3):
-            b.ico(0.12, 0, loc=(rng.uniform(-2, 2), rng.uniform(-0.5, 0.5), 1.0), color=P["glow_green"], mat="Glow")
-    return fn
-
-
-def bush_fiber(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(5):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.5)
-            b.ico(rng.uniform(0.5, 0.8), 1, loc=(math.cos(a) * d, math.sin(a) * d, 0.5), scale=(1, 1, 0.8), color=P[rng.choice(["leaf", "leaf_l", "fiber"])], noise=0.2, jit=0.05)
-        for i in range(6):
-            a = rng.uniform(0, math.tau)
-            b.ico(0.1, 0, loc=(math.cos(a) * 0.7, math.sin(a) * 0.7, rng.uniform(0.5, 1.0)), color=P["paint2"])
-    return fn
-
-
-def fern(seed):
-    def fn(b):
-        rng = b.rng
-        n = 7
-        for i in range(n):
-            a = i * math.tau / n + rng.uniform(-0.2, 0.2)
-            b.blade(0.45, 1.4, loc=(0, 0, 0), rot=(0.9, 0, a), color=jitter(P["leaf_l"], rng, 0.08), bend=-0.3)
-    return fn
-
-
 def grass_clump(seed):
     def fn(b):
         rng = b.rng
@@ -378,51 +257,6 @@ def grass_clump(seed):
             a = rng.uniform(0, math.tau)
             d = rng.uniform(0, 0.25)
             b.blade(0.09, rng.uniform(0.4, 0.75), loc=(math.cos(a) * d, math.sin(a) * d, 0), rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(0, math.tau)), color=jitter(mix(P["leaf"], P["leaf_l"], rng.random()), rng, 0.05))
-    return fn
-
-
-def flower_pink(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(4):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0.1, 0.4)
-            hgt = rng.uniform(0.5, 0.9)
-            x, y = math.cos(a) * d, math.sin(a) * d
-            b.cyl(0.03, 0.03, hgt, 4, loc=(x, y, hgt / 2), color=P["leaf"])
-            for k in range(5):
-                pa = k * math.tau / 5
-                b.blade(0.12, 0.22, loc=(x, y, hgt), rot=(1.2, 0, pa), color=P["pink"])
-            b.ico(0.06, 0, loc=(x, y, hgt + 0.03), color=P["glow_pink"], mat="Glow")
-        for i in range(3):
-            b.blade(0.2, 0.5, rot=(0.8, 0, rng.uniform(0, math.tau)), color=P["leaf_l"])
-    return fn
-
-
-def mushroom_glow(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(rng.randint(3, 5)):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.6)
-            hgt = rng.uniform(0.3, 1.0)
-            x, y = math.cos(a) * d, math.sin(a) * d
-            b.cyl(0.06, 0.05, hgt, 5, loc=(x, y, hgt / 2), color=P["white"])
-            b.sphere(hgt * 0.35 + 0.1, 8, 4, loc=(x, y, hgt), scale=(1, 1, 0.5), color=rng.choice([P["glow_cyan"], P["glow_green"]]), mat="Glow")
-    return fn
-
-
-def reed(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(9):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.4)
-            hgt = rng.uniform(1.0, 1.8)
-            x, y = math.cos(a) * d, math.sin(a) * d
-            b.cyl(0.025, 0.02, hgt, 3, loc=(x, y, hgt / 2), rot=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0), color=P["leaf_teal"])
-            if i % 2 == 0:
-                b.cyl(0.05, 0.05, 0.25, 4, loc=(x, y, hgt), color=P["glow_cyan"], mat="Glow")
     return fn
 
 
@@ -438,30 +272,6 @@ def rock(seed, size=1.0, moss=True):
             b.ico(r, 1, loc=(rng.uniform(-0.5, 0.5) * size, rng.uniform(-0.5, 0.5) * size, r * 0.45), scale=(1, rng.uniform(0.7, 1.0), rng.uniform(0.55, 0.85)), rot=(0, 0, rng.uniform(0, 3)), color=mix(P["rock"], P["rock_d"], rng.random()), noise=0.22, jit=0.04)
         if moss:
             b.ico(0.5 * size, 1, loc=(0, 0, 0.75 * size), scale=(1.1, 1.1, 0.25), color=P["moss"], noise=0.2)
-    return fn
-
-
-def ore(seed, col):
-    def fn(b):
-        rng = b.rng
-        b.ico(1.0, 1, loc=(0, 0, 0.5), scale=(1.2, 1, 0.8), color=P["rock_d"], noise=0.2, jit=0.03)
-        for i in range(7):
-            a = rng.uniform(0, math.tau)
-            z = rng.uniform(0.3, 1.0)
-            b.ico(rng.uniform(0.18, 0.32), 0, loc=(math.cos(a) * 0.9, math.sin(a) * 0.8, z), color=col, mat="Metal", jit=0.05)
-    return fn
-
-
-def crystal_cluster(seed, col_key="crystal"):
-    def fn(b):
-        rng = b.rng
-        b.ico(0.7, 1, loc=(0, 0, 0.2), scale=(1.2, 1.2, 0.4), color=P["rock_d"], noise=0.2)
-        for i in range(7):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.5)
-            L = rng.uniform(0.8, 2.0)
-            tilt = rng.uniform(0.1, 0.5)
-            b.cyl(0.22, 0.0, L, 6, loc=(math.cos(a) * d, math.sin(a) * d, L / 2), rot=(tilt * math.sin(a), -tilt * math.cos(a), 0), color=jitter(P[col_key], rng, 0.05), mat="Glow")
     return fn
 
 
@@ -487,45 +297,6 @@ def robot_core():
     return fn
 
 
-def ruin_pillar(seed):
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(3, 5.5)
-        b.box((1.4, 1.4, 0.4), loc=(0, 0, 0.2), color=P["uri_d"])
-        b.cyl(0.55, 0.45, h, 6, loc=(0, 0, h / 2 + 0.4), color=P["uri"], jit=0.04)
-        b.box((1.3, 1.3, 0.35), loc=(0, 0, h + 0.55), rot=(rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0.3), color=P["uri_d"])
-        for k in range(3):
-            b.box((0.05, 0.4, 0.2), loc=(0.5, 0, 1 + k * 1.0), color=P["glow_pink"] if k % 2 else P["glow_cyan"], mat="Glow")
-        b.ico(0.6, 1, loc=(0.3, 0.2, h * 0.6), scale=(1, 1, 0.4), color=P["moss"], noise=0.3)
-    return fn
-
-
-def ruin_arch(seed):
-    def fn(b):
-        rng = b.rng
-        for s in (-1, 1):
-            b.box((0.9, 0.9, 5), loc=(s * 2.2, 0, 2.5), color=P["uri"], jit=0.03)
-        b.box((5.5, 1.0, 0.8), loc=(0, 0, 5.3), rot=(0, 0.05, 0), color=P["uri_d"])
-        b.torus(1.2, 0.12, 20, 6, loc=(0, 0, 3.2), rot=(math.pi / 2, 0, 0), color=P["glow_pink"], mat="Glow")
-        for i in range(5):
-            b.box((rng.uniform(0.4, 0.9),) * 3, loc=(rng.uniform(-3, 3), rng.uniform(-2, 2), 0.25), rot=(0, 0, rng.uniform(0, 3)), color=P["uri_d"])
-        b.ico(0.7, 1, loc=(2.2, 0.2, 5.6), scale=(1, 1, 0.4), color=P["moss"], noise=0.3)
-    return fn
-
-
-def ruin_altar():
-    def fn(b):
-        b.cyl(2.2, 2.4, 0.4, 8, loc=(0, 0, 0.2), color=P["uri_d"])
-        b.cyl(1.6, 1.8, 0.4, 8, loc=(0, 0, 0.6), color=P["uri"])
-        b.box((0.6, 0.3, 1.6), loc=(0, 0, 1.6), color=P["uri_d"])
-        b.box((0.45, 0.32, 1.1), loc=(0, 0, 1.6), color=P["glow_cyan"], mat="Glow")
-        for i in range(6):
-            a = i * math.tau / 6
-            b.cyl(0.15, 0.15, 1.5, 5, loc=(math.cos(a) * 2.0, math.sin(a) * 2.0, 1.1), color=P["uri"])
-            b.ico(0.18, 1, loc=(math.cos(a) * 2.0, math.sin(a) * 2.0, 1.95), color=P["glow_pink"], mat="Glow")
-    return fn
-
-
 def probe_pod():
     """Sonda vieja de Saily (referencia al original)."""
     def fn(b):
@@ -537,20 +308,6 @@ def probe_pod():
             b.cyl(0.06, 0.06, 1.2, 4, loc=(math.cos(a) * 0.9, math.sin(a) * 0.9, 0.4), rot=(0.5 * math.sin(a), -0.5 * math.cos(a), 0), color=P["metal_d"], mat="Metal")
         b.cyl(0.03, 0.03, 1.2, 4, loc=(0.3, 0.2, 2.0), rot=(0.3, 0.2, 0), color=P["metal"], mat="Metal")
         b.ico(0.08, 0, loc=(0.48, 0.38, 2.55), color=P["red"], mat="Glow")
-    return fn
-
-
-def hollow_stump():
-    def fn(b):
-        rng = b.rng
-        n = 10
-        for i in range(n):
-            a = i * math.tau / n
-            hgt = rng.uniform(1.2, 2.6)
-            b.box((0.5, 0.35, hgt), loc=(math.cos(a) * 1.2, math.sin(a) * 1.2, hgt / 2), rot=(0, 0, a), color=jitter(P["bark"], rng, 0.05))
-        b.ico(1.0, 1, loc=(0, 0, 0.2), scale=(1, 1, 0.3), color=P["moss"], noise=0.2)
-        for i in range(4):
-            b.ico(0.14, 0, loc=(rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), 0.5), color=P["glow_green"], mat="Glow")
     return fn
 
 
@@ -762,11 +519,6 @@ def ship_faro():
 
 
 # ----------------------------------------------------------------------------
-# Edificios de la colonia
-# ----------------------------------------------------------------------------
-
-
-# ----------------------------------------------------------------------------
 # Especiales y planetas 2-4
 # ----------------------------------------------------------------------------
 
@@ -789,68 +541,6 @@ def node_monolith():
     return fn
 
 
-def ash_tree(seed):
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(4, 6.5)
-        b.cyl(0.35, 0.12, h, 6, loc=(0, 0, h / 2), rot=(rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), 0), color=hexcol("2a2220"))
-        for i in range(4):
-            a = rng.uniform(0, math.tau)
-            z = h * rng.uniform(0.5, 0.9)
-            b.cyl(0.1, 0.03, 1.8, 4, loc=(math.cos(a) * 0.6, math.sin(a) * 0.6, z), rot=(1.0 * math.sin(a), -1.0 * math.cos(a), 0), color=hexcol("2a2220"))
-        for i in range(5):
-            b.box((0.05, 0.05, rng.uniform(0.4, 1.0)), loc=(0.3 * math.cos(i), 0.3 * math.sin(i), rng.uniform(0.5, h - 1)), color=hexcol("ff6a1a"), mat="Glow")
-        b.ico(1.2, 1, loc=(0, 0, h), scale=(1, 1, 0.5), color=hexcol("5a3a30"), noise=0.3)
-    return fn
-
-
-def lava_rock(seed, size=1.0):
-    def fn(b):
-        rng = b.rng
-        for i in range(rng.randint(1, 3)):
-            r = rng.uniform(0.6, 1.1) * size
-            b.ico(r, 1, loc=(rng.uniform(-0.5, 0.5) * size, rng.uniform(-0.5, 0.5) * size, r * 0.45), scale=(1, rng.uniform(0.7, 1.0), rng.uniform(0.55, 0.85)), color=mix(hexcol("2a2228"), hexcol("3a3030"), rng.random()), noise=0.25)
-        for i in range(4):
-            b.box((0.05, rng.uniform(0.3, 0.8), 0.05), loc=(rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.uniform(0.3, 0.8) * size), rot=(rng.uniform(0, 3), 0, rng.uniform(0, 3)), color=hexcol("ff5a1a"), mat="Glow")
-    return fn
-
-
-def obsidian_spire(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(rng.randint(3, 5)):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.7)
-            L = rng.uniform(1.5, 4.0)
-            t = rng.uniform(0.0, 0.35)
-            b.cyl(0.35, 0.0, L, 5, loc=(math.cos(a) * d, math.sin(a) * d, L / 2), rot=(t * math.sin(a), -t * math.cos(a), 0), color=hexcol("1a1424"), mat="Metal")
-        b.ico(0.12, 0, loc=(0, 0, 0.3), color=hexcol("b05aff"), mat="Glow")
-    return fn
-
-
-def sulfur_vent():
-    def fn(b):
-        b.cyl(1.1, 0.5, 1.6, 8, loc=(0, 0, 0.8), color=hexcol("4a4030"))
-        b.cyl(0.5, 0.45, 0.2, 8, loc=(0, 0, 1.65), color=hexcol("e8d84a"))
-        b.cyl(0.35, 0.35, 0.05, 8, loc=(0, 0, 1.75), color=hexcol("ffb03a"), mat="Glow")
-        for i in range(6):
-            a = i * math.tau / 6
-            b.ico(0.25, 0, loc=(math.cos(a) * 1.0, math.sin(a) * 1.0, 0.2), color=hexcol("e8d84a"))
-    return fn
-
-
-def sulfur_crystal(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(6):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.4)
-            L = rng.uniform(0.5, 1.2)
-            b.cyl(0.14, 0.02, L, 4, loc=(math.cos(a) * d, math.sin(a) * d, L / 2), rot=(0.3 * math.sin(a), -0.3 * math.cos(a), 0), color=hexcol("f0e050"), mat="Glow")
-        b.ico(0.5, 1, loc=(0, 0, 0.1), scale=(1.2, 1.2, 0.35), color=hexcol("4a4030"))
-    return fn
-
-
 def ash_grass(seed, col):
     def fn(b):
         rng = b.rng
@@ -861,150 +551,16 @@ def ash_grass(seed, col):
     return fn
 
 
-def ember_flower(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(3):
-            a = rng.uniform(0, math.tau)
-            x, y = math.cos(a) * 0.2, math.sin(a) * 0.2
-            hgt = rng.uniform(0.3, 0.6)
-            b.cyl(0.03, 0.02, hgt, 3, loc=(x, y, hgt / 2), color=hexcol("3a2a20"))
-            b.ico(0.1, 0, loc=(x, y, hgt), color=hexcol("ff7a2a"), mat="Glow")
-    return fn
-
-
-def ice_spire(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(rng.randint(2, 4)):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.8)
-            L = rng.uniform(2.0, 5.0)
-            t = rng.uniform(0.0, 0.25)
-            b.cyl(0.6, 0.05, L, 6, loc=(math.cos(a) * d, math.sin(a) * d, L / 2), rot=(t * math.sin(a), -t * math.cos(a), 0), color=hexcol("cfefff"), mat="Metal")
-    return fn
-
-
-def ice_chunk(seed):
-    def fn(b):
-        rng = b.rng
-        for i in range(rng.randint(2, 3)):
-            b.box((rng.uniform(0.6, 1.2), rng.uniform(0.6, 1.2), rng.uniform(0.5, 1.0)), loc=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), 0.35), rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(0, 3)), color=hexcol("bfe8ff"), mat="Metal")
-        b.ico(0.15, 0, loc=(0, 0, 0.9), color=hexcol("7af0ff"), mat="Glow")
-    return fn
-
-
-def coral_crystal(seed):
-    def fn(b):
-        rng = b.rng
-        def branch(x, y, z, a, t, L, depth):
-            dx, dy = math.cos(a) * math.sin(t), math.sin(a) * math.sin(t)
-            ex, ey, ez = x + dx * L, y + dy * L, z + math.cos(t) * L
-            b.cyl(0.08 * (depth + 1), 0.05 * (depth + 1), L, 5, loc=((x + ex) / 2, (y + ey) / 2, (z + ez) / 2), rot=(-math.sin(a) * t, math.cos(a) * t, 0), color=hexcol("5ae8ff"), mat="Glow")
-            if depth > 0:
-                for k in range(2):
-                    branch(ex, ey, ez, a + rng.uniform(-1.2, 1.2), t + rng.uniform(0.2, 0.5), L * 0.7, depth - 1)
-            else:
-                b.ico(0.1, 0, loc=(ex, ey, ez), color=hexcol("ff9af0"), mat="Glow")
-        for i in range(3):
-            branch(0, 0, 0, rng.uniform(0, math.tau), rng.uniform(0.0, 0.3), 0.8, 2)
-        b.ico(0.5, 1, loc=(0, 0, 0), scale=(1.2, 1.2, 0.4), color=hexcol("9ac8e8"))
-    return fn
-
-
-def pearl_clam(seed):
-    def fn(b):
-        b.sphere(0.7, 10, 5, loc=(0, 0, 0.25), scale=(1, 1, 0.35), color=hexcol("e8e0f0"), mat="Metal")
-        b.sphere(0.7, 10, 5, loc=(0, -0.15, 0.6), scale=(1, 1, 0.3), rot=(-0.7, 0, 0), color=hexcol("d0c8e8"), mat="Metal")
-        b.ico(0.22, 2, loc=(0, 0.1, 0.45), color=hexcol("fff0ff"), mat="Glow")
-    return fn
-
-
-def frost_tree(seed):
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(5, 8)
-        b.cyl(0.3, 0.1, h, 6, loc=(0, 0, h / 2), color=hexcol("6a7a8a"))
-        for i in range(5):
-            t = i / 4
-            z = 1.6 + t * (h - 2)
-            r = 2.0 * (1 - t) + 0.4
-            b.cyl(r, 0.05, 1.6, 6, loc=(0, 0, z), rot=(0, 0, rng.uniform(0, 1)), color=mix(hexcol("e8f8ff"), hexcol("9ad0f0"), t))
-        b.ico(0.15, 0, loc=(0, 0, h + 0.3), color=hexcol("7af0ff"), mat="Glow")
-    return fn
-
-
-def storm_tree(seed):
-    def fn(b):
-        rng = b.rng
-        h = rng.uniform(5, 8)
-        x = y = 0.0
-        z = 0.0
-        segs = 5
-        for i in range(segs):
-            nx, ny = x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6)
-            nz = z + h / segs
-            L = math.sqrt((nx - x) ** 2 + (ny - y) ** 2 + (nz - z) ** 2)
-            b.cyl(0.35 * (1 - i / segs) + 0.08, 0.3 * (1 - (i + 1) / segs) + 0.06, L, 5, loc=((x + nx) / 2, (y + ny) / 2, (z + nz) / 2), rot=(-(ny - y) / L, (nx - x) / L, 0), color=hexcol("2a2038"))
-            x, y, z = nx, ny, nz
-        for i in range(4):
-            a = rng.uniform(0, math.tau)
-            b.ico(rng.uniform(0.8, 1.4), 1, loc=(x + math.cos(a) * 0.8, y + math.sin(a) * 0.8, z + rng.uniform(-0.6, 0.4)), scale=(1, 1, 0.5), color=hexcol("4a2a6a"), noise=0.25)
-        for i in range(5):
-            b.ico(0.1, 0, loc=(x + rng.uniform(-1.2, 1.2), y + rng.uniform(-1.2, 1.2), z - rng.uniform(0.3, 1.2)), color=P["glow_pink"], mat="Glow")
-    return fn
-
-
-def exotic_crystal(seed):
-    def fn(b):
-        rng = b.rng
-        b.ico(0.7, 1, loc=(0, 0, 0.2), scale=(1.2, 1.2, 0.4), color=hexcol("2a2440"), noise=0.2)
-        for i in range(5):
-            a = rng.uniform(0, math.tau)
-            d = rng.uniform(0, 0.4)
-            L = rng.uniform(1.0, 2.2)
-            t = rng.uniform(0.1, 0.4)
-            b.cyl(0.25, 0.0, L, 4, loc=(math.cos(a) * d, math.sin(a) * d, L / 2 + 0.2), rot=(t * math.sin(a), -t * math.cos(a), 0), color=jitter(hexcol("c25aff"), rng, 0.06), mat="Glow")
-        b.ico(0.25, 1, loc=(0, 0, 2.8), color=P["glow_pink"], mat="Glow")
-    return fn
-
 # ----------------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------------
 
 def main():
-    for i in range(3):
-        single("tree_fronda_%d" % i, tree_fronda(i), seed=100 + i)
-    single("tree_fronda_blue", tree_fronda(5, 0.9, ("leaf_teal", "leaf_blue", "leaf_d")), seed=105)
-    single("tree_fronda_pink", tree_fronda(6, 0.85, ("leaf", "leaf_pink", "leaf_d")), seed=106)
-    for i in range(2):
-        single("tree_pine_%d" % i, tree_pine(i), seed=120 + i)
-    for i in range(2):
-        single("tree_giant_%d" % i, tree_giant(i), seed=140 + i)
-    for i in range(2):
-        single("tree_glow_%d" % i, tree_glow(i), seed=160 + i)
-    single("log_fallen", tree_dead(0), seed=170)
-    for i in range(2):
-        single("bush_fiber_%d" % i, bush_fiber(i), seed=180 + i)
-    single("fern", fern(0), seed=190)
+    # La naturaleza (árboles, plantas, rocas, cristales y ruinas) sale de build_nature.py
     single("grass", grass_clump(0), seed=191)
-    single("flower_pink", flower_pink(0), seed=192)
-    single("mushroom_glow", mushroom_glow(0), seed=193)
-    single("reed", reed(0), seed=194)
-    for i in range(3):
-        single("rock_%d" % i, rock(i, 1.0 + i * 0.4), seed=200 + i)
-    single("pebble", rock(9, 0.35, moss=False), seed=209)
-    single("ore_iron", ore(0, P["iron"]), seed=210)
-    single("ore_copper", ore(1, P["copper"]), seed=211)
-    single("crystal_blue", crystal_cluster(0, "crystal"), seed=212)
     single("scrap_pile", scrap_pile(0), seed=213)
     single("robot_core", robot_core(), seed=214)
-    for i in range(2):
-        single("ruin_pillar_%d" % i, ruin_pillar(i), seed=220 + i)
-    single("ruin_arch", ruin_arch(0), seed=222)
-    single("ruin_altar", ruin_altar(), seed=223)
     single("probe_pod", probe_pod(), seed=224)
-    single("hollow_stump", hollow_stump(), seed=225)
     single("creature_plumbo", creature_plumbo(), seed=230)
     single("creature_chispa", creature_chispa(), seed=231)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1020,24 +576,9 @@ def main():
     buildings.build_all()
     single("echo_stone", echo_stone(), seed=600)
     single("node_monolith", node_monolith(), seed=601)
-    for i in range(2):
-        single("ash_tree_%d" % i, ash_tree(i), seed=610 + i)
-        single("lava_rock_%d" % i, lava_rock(i, 1.0 + i * 0.5), seed=612 + i)
-        single("obsidian_spire_%d" % i, obsidian_spire(i), seed=614 + i)
-        single("ice_spire_%d" % i, ice_spire(i), seed=620 + i)
-        single("frost_tree_%d" % i, frost_tree(i), seed=622 + i)
-        single("storm_tree_%d" % i, storm_tree(i), seed=630 + i)
-    single("sulfur_vent", sulfur_vent(), seed=616)
-    single("sulfur_crystal", sulfur_crystal(0), seed=617)
     single("ash_grass", ash_grass(0, hexcol("8a6a50")), seed=618)
-    single("ember_flower", ember_flower(0), seed=619)
-    single("ice_chunk", ice_chunk(0), seed=624)
-    single("coral_crystal", coral_crystal(0), seed=625)
-    single("pearl_clam", pearl_clam(0), seed=626)
     single("ice_grass", ash_grass(1, hexcol("a8d8e8")), seed=627)
-    single("exotic_crystal", exotic_crystal(0), seed=632)
     single("storm_grass", ash_grass(2, hexcol("7a5aa8")), seed=633)
-    single("ore_titanium", ore(2, hexcol("e0e8f8")), seed=634)
     build_robot()
     build_rover()
 

@@ -9,12 +9,12 @@
  "terrain_style": "ice",
  "liquid": "ice",
  "landing_biome": "snowfield",
- "water_color": "#9ad8f0",
- "water_deep": "#5a9ac8",
+ "water_color": "#6ab8d8",
+ "water_deep": "#2a6a96",
  "fog_color": "#8ab0c4",
  "ambient": "#4a6a80",
  "sky_tint": "#b0e0f0",
- "shore_color": "#d8eef8",
+ "shore_color": "#b4cede",
  "rock_color": "#8a9aa8",
  "hazard": "chispa",
  "hazard_tint": "#bff0ff",
@@ -42,9 +42,9 @@
  "biomes": {
   "snowfield": {
    "ground": [
-    "#b8d0e0",
-    "#a8c4d8",
-    "#c4dae8"
+    "#a6c0d2",
+    "#94b0c6",
+    "#b6cedd"
    ],
    "spacing": 4.3,
    "fill": 0.7999999999999999,
@@ -88,13 +88,19 @@
      3,
      "pearl"
     ]
+   ],
+   "layers": [
+    1,
+    0,
+    0,
+    0
    ]
   },
   "frostwood": {
    "ground": [
-    "#98b8cc",
-    "#88accc",
-    "#a8c4d8"
+    "#8aacc2",
+    "#7a9eba",
+    "#9cbace"
    ],
    "spacing": 3.5,
    "fill": 0.95,
@@ -132,13 +138,19 @@
      3,
      "coral"
     ]
+   ],
+   "layers": [
+    1,
+    0,
+    0,
+    0
    ]
   },
   "reef": {
    "ground": [
-    "#6aa8c4",
-    "#5a98bc",
-    "#7ab4cc"
+    "#5a9ab8",
+    "#4a88ae",
+    "#6aa8c2"
    ],
    "spacing": 3.8,
    "fill": 0.9,
@@ -167,13 +179,19 @@
      8,
      "ice"
     ]
+   ],
+   "layers": [
+    0.35,
+    0.65,
+    0,
+    0
    ]
   },
   "spires": {
    "ground": [
-    "#7a8898",
-    "#90a0b0",
-    "#6a7888"
+    "#707e8e",
+    "#8494a4",
+    "#606e7e"
    ],
    "spacing": 4.3,
    "fill": 0.85,
@@ -211,6 +229,12 @@
      6,
      "crystal"
     ]
+   ],
+   "layers": [
+    0.45,
+    0,
+    0.15,
+    0.4
    ]
   }
  },
@@ -255,5 +279,28 @@
  "part_rules": {},
  "specials": {
   "echo": 6
- }
+ },
+ "look": {
+  "layers": [
+   "snow",
+   "ice",
+   "dirt",
+   "rock"
+  ],
+  "rock": "rock",
+  "shore": "snow",
+  "macro_tint": "#dff2ff",
+  "sparkle": 0.6,
+  "vein": "#6ae8ff",
+  "clouds": 0.3,
+  "mist": 0.0018,
+  "night_ambient": "#26425e",
+  "night_fog": "#16304a",
+  "exposure": 0.74
+ },
+ "cover": 1.15,
+ "cover_color": "#c8dcea",
+ "ambient_fx": [
+  "snow"
+ ]
 }

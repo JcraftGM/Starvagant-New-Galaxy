@@ -851,5 +851,7 @@
  "help_planets_title": "네 개의 행성",
  "help_planets_text": "FRONDA는 정글, CENIZA는 화산과 로봇 공장, NÁCAR는 얼음과 조선소, UMBRA는 폭풍과 이색 물질의 행성입니다. 행성마다 하루 길이, 자원, 위험이 다릅니다.",
  "help_ending_title": "노드와 메시지",
- "help_ending_text": "마지막에는 노드가 있는 정거장을 짓고 함선 네 척을 모아, 성간 송신기로 Saily에 좌표, 노드 준비 완료, 그리고 직접 쓴 메시지를 보냅니다."
+ "help_ending_text": "마지막에는 노드가 있는 정거장을 짓고 함선 네 척을 모아, 성간 송신기로 Saily에 좌표, 노드 준비 완료, 그리고 직접 쓴 메시지를 보냅니다.",
+ "opt_quality": "그래픽 품질",
+ "opt_ultra": "울트라"
 }
