@@ -73,6 +73,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var w: Node = Game.world
+	if w == null:   # viajando a otro planeta
+		return
 	var p: Node = w.player
 	var driving: bool = p.driving
 	var input := Vector2.ZERO

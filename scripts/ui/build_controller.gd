@@ -120,6 +120,12 @@ func cancel() -> void:
 func _process(_delta: float) -> void:
 	if not active:
 		return
+	# Si alguien habla, el aviso se ve encima del cuadro de diálogo
+	var dialog: Control = get_parent().dialog
+	var bottom := -112.0 - (dialog.size.y + 8.0 if dialog.visible else 0.0)
+	if hint_panel.offset_bottom != bottom:
+		hint_panel.offset_bottom = bottom
+		hint_panel.offset_top = bottom
 	var w: Node = Game.world
 	var ray: Array = w.camera_rig.mouse_ray()
 	var hit = w.ray_terrain(ray[0], ray[1])
