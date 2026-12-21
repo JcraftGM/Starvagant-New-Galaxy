@@ -26,6 +26,8 @@ S6 = {
     "hint_k_rotate": ("girar", "rotate", "旋转", "girar", "회전", "回転"),
     "hint_k_repeat": ("otro igual", "build another", "再建一个", "outro igual", "하나 더", "もう一つ"),
     "hint_k_cancel": ("cancelar", "cancel", "取消", "cancelar", "취소", "キャンセル"),
+    "opt_quality": ("Calidad gráfica", "Graphics quality", "画面质量", "Qualidade gráfica", "그래픽 품질", "グラフィック品質"),
+    "opt_ultra": ("Ultra", "Ultra", "极高", "Ultra", "울트라", "ウルトラ"),
     "menu_help_hint": ("Ayuda en cualquier momento", "Help at any time", "随时查看帮助", "Ajuda a qualquer momento", "언제든지 도움말", "いつでもヘルプ"),
     # --- ventanas
     "ui_build_sub": ("Elige un edificio y colócalo en el terreno. Necesita estar cerca de la red eléctrica.",

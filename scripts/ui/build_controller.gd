@@ -46,6 +46,10 @@ func start(p_id: String) -> void:
 	ghost = MeshInstance3D.new()
 	ghost.mesh = Models.mesh(d.model)
 	ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var spin := Models.spin_part(d)
+	if spin:
+		spin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ghost.add_child(spin)
 	Game.world.add_child(ghost)
 	ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -124,14 +128,14 @@ func _process(_delta: float) -> void:
 	pos = hit
 	pos.y = w.height_at(pos.x, pos.z)
 	reason = w.colony.check_place(id, pos)
-	ghost.global_position = pos
+	ghost.global_position = Vector3(pos.x, w.colony.seat_height(pos, Data.building(id).get("radius", 2.0)), pos.z)
 	ghost.rotation.y = rot
 	ring.global_position = pos + Vector3.UP * 0.15
 	var d := Data.building(id)
 	off_grid = reason == "" and BuildingScript.uses_grid(d) and not w.colony.in_grid(pos, d.get("radius", 2.0))
 	var m := mat_bad if reason != "" else (mat_far if off_grid else mat_ok)
-	for s in ghost.mesh.get_surface_count():
-		ghost.set_surface_override_material(s, m)
+	for g in [ghost] + ghost.get_children():
+		g.material_override = m
 	ring.material_override = m
 	hint.text = tr(reason) if reason != "" else (tr("hint_off_grid") if off_grid else "")
 	hint.add_theme_color_override("font_color", UiTheme.RED if reason != "" else UiTheme.GOLD)

@@ -1090,5 +1090,7 @@
  "gd_note_pack": "{p} 上弄不到，提前带上。",
  "gd_note_free": "没有燃料电池时只能返回 FRONDA，而且免费。到那里再做。",
  "gd_note_story": "跟随主线剧情即可解锁。",
- "gd_trip": "前往 {p}"
+ "gd_trip": "前往 {p}",
+ "opt_quality": "画面质量",
+ "opt_ultra": "极高"
 }

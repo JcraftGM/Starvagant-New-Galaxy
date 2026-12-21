@@ -1090,5 +1090,7 @@
  "gd_note_pack": "{p}에서는 구할 수 없으니 미리 챙기세요.",
  "gd_note_free": "연료 전지가 없으면 FRONDA로만 돌아갈 수 있습니다. 무료이고, 거기서 더 만들 수 있습니다.",
  "gd_note_story": "이야기를 진행하면 해금됩니다.",
- "gd_trip": "{p} 여행"
+ "gd_trip": "{p} 여행",
+ "opt_quality": "그래픽 품질",
+ "opt_ultra": "울트라"
 }

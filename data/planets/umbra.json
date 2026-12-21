@@ -11,11 +11,11 @@
  "landing_biome": "barrens",
  "water_color": "#3a2a6a",
  "water_deep": "#140a2a",
- "fog_color": "#4a3a6a",
- "ambient": "#3a2a5a",
+ "fog_color": "#46406a",
+ "ambient": "#34405e",
  "sky_tint": "#7a5aa8",
- "shore_color": "#3a3048",
- "rock_color": "#4a4058",
+ "shore_color": "#4a4a5e",
+ "rock_color": "#5c5668",
  "hazard": "chispa",
  "hazard_tint": "#ff7ae0",
  "fauna": [],
@@ -40,9 +40,9 @@
  "biomes": {
   "barrens": {
    "ground": [
-    "#3e3650",
-    "#4a3e5c",
-    "#332a42"
+    "#4a4a58",
+    "#5a5262",
+    "#3e4452"
    ],
    "spacing": 4.2,
    "fill": 0.82,
@@ -86,13 +86,19 @@
      3,
      "ore_copper"
     ]
+   ],
+   "layers": [
+    0.3,
+    0.7,
+    0,
+    0
    ]
   },
   "thicket": {
    "ground": [
-    "#3a2a4a",
-    "#4a3058",
-    "#2a2038"
+    "#2e4450",
+    "#4a3e60",
+    "#2a3444"
    ],
    "spacing": 3.5,
    "fill": 0.95,
@@ -132,13 +138,19 @@
      6,
      "shroom"
     ]
+   ],
+   "layers": [
+    0.75,
+    0,
+    0,
+    0.25
    ]
   },
   "ruins": {
    "ground": [
-    "#5a5070",
-    "#4a4060",
-    "#6a6080"
+    "#5e5a72",
+    "#4e5060",
+    "#6e6a80"
    ],
    "spacing": 4.2,
    "fill": 0.87,
@@ -177,13 +189,19 @@
      4,
      "stormtree"
     ]
+   ],
+   "layers": [
+    0.1,
+    0.4,
+    0.5,
+    0
    ]
   },
   "mesa": {
    "ground": [
-    "#6a5a7a",
-    "#5a4a6a",
-    "#7a6a8a"
+    "#6e6272",
+    "#5e5464",
+    "#807082"
    ],
    "spacing": 4.2,
    "fill": 0.87,
@@ -227,6 +245,12 @@
      5,
      "ore_iron"
     ]
+   ],
+   "layers": [
+    0,
+    0.35,
+    0.65,
+    0
    ]
   }
  },
@@ -266,5 +290,30 @@
  "specials": {
   "node_shard": 10,
   "echo": 6
- }
+ },
+ "look": {
+  "layers": [
+   "moss",
+   "dirt",
+   "rock",
+   "litter"
+  ],
+  "rock": "rock",
+  "shore": "dirt",
+  "macro_tint": "#c8a0d8",
+  "vein": "#b45aff",
+  "plankton": "#b06aff",
+  "plankton_day": 0.35,
+  "clouds": 0.5,
+  "mist": 0.0028,
+  "night_ambient": "#2c2450",
+  "night_fog": "#1a1236",
+  "exposure": 1.12
+ },
+ "cover": 0.6,
+ "cover_color": "#4a6a72",
+ "ambient_fx": [
+  "rain",
+  "void"
+ ]
 }

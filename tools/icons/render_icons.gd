@@ -68,6 +68,7 @@ func _run() -> void:
 	RenderingServer.global_shader_parameter_set("player_view_pos", Vector3(0, 0, 1000))
 	RenderingServer.global_shader_parameter_set("canopy_fade", 0.0)
 	RenderingServer.global_shader_parameter_set("night_glow", 0.4)
+	var blds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/buildings.json"))
 	for job in _jobs():
 		for c in holder.get_children():
 			c.free()
@@ -85,8 +86,11 @@ func _run() -> void:
 			node = Models.scene(job[1])
 		else:
 			var mi := MeshInstance3D.new()
-			mi.mesh = Models.mesh(job[1])
+			mi.mesh = Models.building_afloat(job[1]) if job[1].begins_with("bld_") else Models.mesh(job[1])
 			node = mi
+			var spin: MeshInstance3D = Models.spin_part(blds.get(job[0].trim_prefix("bld_"), {}))
+			if spin:
+				mi.add_child(spin)
 		holder.add_child(node)
 		var aabb := _aabb(node)
 		var center := aabb.get_center()

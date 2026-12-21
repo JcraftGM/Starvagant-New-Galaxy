@@ -149,6 +149,20 @@ func ground_color(x: float, z: float, h: float, slope: float) -> Color:
 	col.a = bc.get("dark", 0.0)
 	return col
 
+## Aspecto del suelo en un punto: color (a = oscuridad del dosel), pesos de las cuatro
+## capas de textura y densidad de hierba. El borde de los biomas se ondula para que las
+## transiciones parezcan naturales. La roca de las pendientes y la orilla las pone el shader.
+func ground_at(x: float, z: float, h: float) -> Dictionary:
+	var wx := n_detail.get_noise_2d(x * 2.3, z * 2.3) * 9.0
+	var wz := n_detail.get_noise_2d(z * 2.3 + 500.0, x * 2.3) * 9.0
+	var bc: Dictionary = biome_cfg.get(biome(x + wx, z + wz, h), {})
+	var pal: Array = bc.get("ground", ["#4f8a3a", "#6aa548", "#8ab858"])
+	var t := n_color.get_noise_2d(x, z) * 0.5 + 0.5
+	var col := Color(pal[0]).lerp(Color(pal[1]), t * 2.0) if t < 0.5 else Color(pal[1]).lerp(Color(pal[2]), t * 2.0 - 1.0)
+	col.a = bc.get("dark", 0.0)
+	var w: Array = bc.get("layers", [1, 0, 0, 0])
+	return {"color": col, "weights": Color(w[0], w[1], w[2], w[3]), "grass": GrassField.density_of(bc)}
+
 ## Busca una posición que cumpla una regla (para piezas de la nave y especiales).
 func find_spot(rng: RandomNumberGenerator, min_d: float, max_d: float, want_biome: String = "", near_water: bool = false, tries: int = 400) -> Vector2:
 	var best := Vector2.ZERO

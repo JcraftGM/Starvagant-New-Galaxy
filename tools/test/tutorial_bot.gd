@@ -57,6 +57,9 @@ var _over := false
 var _granted := {}
 var _spot_cache := {}
 var _robot_q := ""
+var _stage := 0                 # momento de la partida que toca en «metas»
+var _stage_t := 0.0
+var _asked := 0
 var _calm := false
 var _pace := 0.0                # 0 = tan rápido como se pueda
 var _leg := ""                  # planeta en el que empezó el tramo
@@ -595,35 +598,40 @@ func _robot_quests() -> void:
 
 # ------------------------------------------------------------------ metas: guía para todo
 func _goals() -> void:
-	var g: RefCounted = hud.tutorial.guide
-	var n := 0
-	var empty := {}
-	var stages := [["al empezar", []], ["con todas las piezas", ["parts"]], ["con todos los planetas", ["parts", "planets"]]]
-	for st in stages:
-		if "parts" in st[1]:
+	# Tres momentos de la partida, con un par de segundos entre ellos para que las misiones se enteren.
+	const STAGES := ["al empezar", "con todas las piezas", "con todos los planetas"]
+	if _stage == STAGES.size():
+		_say("metas probadas: %d, sin respuesta: %d" % [_asked, _problems.size()])
+		_finish("metas")
+		return
+	if _t < _stage_t:
+		return
+	if _stage_t == 0.0:
+		if _stage == 1:
 			for p in Data.planet("fronda").parts:
 				Game.set_flag("part_" + p)
 				if not p in Game.parts_found:
 					Game.parts_found.append(p)
-		if "planets" in st[1]:
+		elif _stage == 2:
 			for f in ["ship_repaired", "unlock_ceniza", "planet_ceniza", "robot_factory", "unlock_nacar", "planet_nacar", "unlock_umbra", "planet_umbra", "node_ready"]:
 				Game.set_flag(f)
-		var goals := []
-		for b in Data.buildings:
-			if b != "beacon":
-				goals.append({"t": "build", "v": b, "n": 1})
-		for s in Data.recipes:
-			for r in Data.recipes[s]:
-				goals.append({"t": "upgrade", "v": r.upgrade, "n": 1} if r.has("upgrade") and not r.get("repeatable", false) else {"t": "craft", "v": r.id, "n": 1})
-		for o in goals:
-			var s: Dictionary = g.next_step({"id": "prueba", "obj": [o]})
-			n += 1
-			if s.is_empty() or s.text == "" or s.text.contains("{") or s.text.contains("gd_"):
-				empty["%s %s (%s)" % [o.t, o.v, st[0]]] = s.get("text", "nada")
-	_say("metas probadas: %d, sin respuesta: %d" % [n, empty.size()])
-	for k in empty:
-		_problem("%s -> %s" % [k, empty[k]])
-	_finish("metas")
+		Events.quest_updated.emit()
+		_stage_t = _t + 2.0
+		return
+	var goals := []
+	for b in Data.buildings:
+		if b != "beacon":
+			goals.append({"t": "build", "v": b, "n": 1})
+	for st in Data.recipes:
+		for r in Data.recipes[st]:
+			goals.append({"t": "upgrade", "v": r.upgrade, "n": 1} if r.has("upgrade") and not r.get("repeatable", false) else {"t": "craft", "v": r.id, "n": 1})
+	for o in goals:
+		var s: Dictionary = hud.tutorial.guide.next_step({"id": "prueba", "obj": [o]})
+		_asked += 1
+		if s.is_empty() or s.text == "" or s.text.contains("{") or s.text.contains("gd_"):
+			_problem("%s %s (%s) -> %s" % [o.t, o.v, STAGES[_stage], s.get("text", "nada")])
+	_stage += 1
+	_stage_t = 0.0
 
 # ------------------------------------------------------------------ cierre
 func _finish(why: String) -> void:

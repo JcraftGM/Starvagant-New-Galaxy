@@ -14,10 +14,13 @@ var repeat_recipe := ""
 var auto_t := 0.0
 var extra: Dictionary = {}     # datos propios (piezas instaladas, etc.)
 var mesh_inst: MeshInstance3D
+var spin: MeshInstance3D       # parte que gira cuando hay energía
 var light: OmniLight3D
 var status: Label3D
 var _t := 0.0
 var _beam_t := 0.0
+var _spin_axis := Vector3.UP
+var _spin_v := 0.0
 
 func setup(p_id: String, saved: Dictionary) -> void:
 	id = p_id
@@ -31,12 +34,16 @@ func setup(p_id: String, saved: Dictionary) -> void:
 
 func _ready() -> void:
 	mesh_inst = MeshInstance3D.new()
-	var tint := Color(def.tint) if def.has("tint") else Color.WHITE
-	mesh_inst.mesh = Models.mesh(def.model, tint)
+	mesh_inst.mesh = Models.mesh(def.model)
 	add_child(mesh_inst)
+	spin = Models.spin_part(def)
+	if spin:
+		var ax: Array = def.spin.get("axis", [0, 1, 0])
+		_spin_axis = Vector3(ax[0], ax[1], ax[2]).normalized()
+		add_child(spin)
 	if def.has("light") or id == "beacon":
 		light = OmniLight3D.new()
-		light.position = Vector3(0, 3.4 if id == "lamp" else 5.6, 0)
+		light.position = Vector3(0, 3.4 if id == "lamp" else 7.3, 0)
 		light.light_color = Color("ffd98a") if id == "lamp" else Color("9af0ff")
 		light.omni_range = def.get("light", 12.0)
 		light.light_energy = 0.0
@@ -55,7 +62,8 @@ func _ready() -> void:
 		Game.set_flag("radar")
 
 func _top() -> float:
-	return mesh_inst.mesh.get_aabb().end.y if mesh_inst and mesh_inst.mesh else 3.0
+	var top: float = mesh_inst.mesh.get_aabb().end.y if mesh_inst and mesh_inst.mesh else 3.0
+	return maxf(top, spin.position.y + spin.mesh.get_aabb().end.y) if spin else top
 
 func to_dict() -> Dictionary:
 	return {"id": id, "x": global_position.x, "z": global_position.z, "rot": rotation.y,
@@ -86,6 +94,14 @@ func _process(delta: float) -> void:
 		var night := 1.0 - clampf((maxf(Clock.alfa_elevation(), 0) + maxf(Clock.omega_elevation(), 0)) * 4.0, 0.0, 1.0)
 		light.light_energy = (2.4 if id == "lamp" else 1.4) * maxf(night, 0.25) * (1.0 if powered else 0.0)
 		light.visible = light.light_energy > 0.01
+	# La parte giratoria arranca y se para poco a poco; parada de trabajo, gira despacio
+	if spin:
+		var want := 0.0
+		if powered:
+			want = float(def.spin.speed) * (1.0 if is_working() else 0.3) * maxf(efficiency, 0.3)
+		_spin_v = move_toward(_spin_v, want, delta * float(def.spin.speed) * 0.5)
+		if _spin_v > 0.0:
+			spin.rotate(_spin_axis, _spin_v * delta)
 	# Estado
 	var s := ""
 	if not connected and needs_grid():

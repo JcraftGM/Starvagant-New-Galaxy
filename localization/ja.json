@@ -1090,5 +1090,7 @@
  "gd_note_pack": "{p}では手に入らないので、持っていこう。",
  "gd_note_free": "燃料電池がないときは FRONDA にだけ無料で戻れます。そこで作り足そう。",
  "gd_note_story": "物語を進めると解放されます。",
- "gd_trip": "{p}への旅"
+ "gd_trip": "{p}への旅",
+ "opt_quality": "グラフィック品質",
+ "opt_ultra": "ウルトラ"
 }

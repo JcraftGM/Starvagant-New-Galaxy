@@ -1,6 +1,6 @@
 extends VBoxContainer
-## Opciones: idioma, volúmenes, densidad de vegetación, oclusión ambiental, pantalla completa
-## y cuánta ayuda da el juego.
+## Opciones: idioma, volúmenes, calidad gráfica, densidad de vegetación, oclusión ambiental, pantalla
+## completa y cuánta ayuda da el juego.
 
 const Tutorial := preload("res://scripts/ui/tutorial.gd")
 
@@ -26,6 +26,16 @@ func _ready() -> void:
 			Loc.set_setting("audio", bus, v)
 			Sfx.apply_volumes())
 		_row(tr("opt_vol_" + bus.to_lower()), s)
+	var qual := OptionButton.new()
+	for i in 4:
+		qual.add_item(tr(["opt_low", "opt_medium", "opt_high", "opt_ultra"][i]), i)
+	qual.select(GfxQuality.level())
+	qual.item_selected.connect(func(i):
+		Loc.set_setting("video", "quality", i)
+		GfxQuality.apply(get_viewport())
+		if Game.world:
+			Game.world.day_cycle.apply_quality())
+	_row(tr("opt_quality"), qual)
 	var dens := OptionButton.new()
 	var vals := [0.5, 1.0, 1.6]
 	for i in 3:
@@ -39,7 +49,7 @@ func _ready() -> void:
 	ssao.toggled.connect(func(on):
 		Loc.set_setting("video", "ssao", on)
 		if Game.world:
-			Game.world.day_cycle.env.ssao_enabled = on)
+			Game.world.day_cycle.apply_quality())
 	_row(tr("opt_ssao"), ssao)
 	var fs := CheckBox.new()
 	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

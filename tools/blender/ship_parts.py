@@ -249,11 +249,13 @@ class Kit(base.Builder):
         for x in (-0.18, 0.18):
             self.lathe([(0, 0.2), (0.11, 0.19), (0.13, 0.12)], 10, m @ Matrix.Translation((x, 0, 0)), CYAN, "Glow")
 
-    def bake_ao(self, dist=2.2, rays=20, dark=0.36):
-        """Oscurece los rincones (oclusión ambiental) en el color de los vértices."""
+    def bake_ao(self, dist=2.2, rays=20, dark=0.36, probes=(0.12,)):
+        """Oscurece los rincones (oclusión ambiental) en el color de los vértices. Se mide un poco
+        hacia el centro de la cara; con varios `probes`, si el punto cae dentro de otra pieza
+        (un tornillo, un aro) se prueba con el siguiente, más adentro."""
         self.bm.faces.ensure_lookup_table()
         self.bm.normal_update()
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces[:])
+        self.recalc()
         tree = BVHTree.FromBMesh(self.bm)
         dirs = []
         for i in range(rays):
@@ -271,7 +273,11 @@ class Kit(base.Builder):
             wd = [(q @ d, d.z) for d in dirs]
             cen = f.calc_center_median()
             for loop in f.loops:
-                p = loop.vert.co.lerp(cen, 0.12) + n * 0.02
+                for t in probes:
+                    p = loop.vert.co.lerp(cen, t) + n * 0.02
+                    hit = tree.ray_cast(p, n, dist) if len(probes) > 1 else (None,)
+                    if hit[0] is None or hit[1].dot(n) < 0.0:
+                        break
                 occ = 0.0
                 for d, w in wd:
                     hit = tree.ray_cast(p, d, dist)

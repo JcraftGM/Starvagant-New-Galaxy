@@ -84,6 +84,16 @@ func check_place(id: String, pos: Vector3) -> String:
 		return "toast_needs_" + d.needs
 	return ""
 
+## Altura a la que se asienta un edificio: la del punto más alto que pisa, para que la ladera no
+## asome por encima de la plataforma. Por el otro lado, el cimiento del modelo tapa el hueco.
+func seat_height(pos: Vector3, r: float) -> float:
+	var w: Node = Game.world
+	var y: float = w.height_at(pos.x, pos.z)
+	for k in 8:
+		var a := k * TAU / 8.0
+		y = maxf(y, w.height_at(pos.x + cos(a) * r, pos.z + sin(a) * r) - 0.3)
+	return y
+
 func place(id: String, pos: Vector3, rot: float, free: bool = false) -> Node:
 	var d := Data.building(id)
 	if not free and not Game.take_items(d.get("cost", {})):
@@ -104,7 +114,7 @@ func _spawn(id: String, pos: Vector3, rot: float, saved: Dictionary) -> Node:
 	var b := BuildingScript.new()
 	b.setup(id, saved)
 	add_child(b)
-	pos.y = Game.world.height_at(pos.x, pos.z)
+	pos.y = seat_height(pos, b.radius)
 	b.global_position = pos
 	b.rotation.y = rot
 	buildings.append(b)

@@ -6,6 +6,7 @@ var menu_layer: CanvasLayer
 
 func _ready() -> void:
 	get_tree().root.theme = UiTheme.theme()
+	GfxQuality.apply(get_viewport())
 	if Loc.get_setting("video", "fullscreen", false):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	Events.request_travel.connect(_on_travel)
@@ -28,6 +29,9 @@ func _ready() -> void:
 			return
 		if a.begins_with("--uishots=") and ResourceLoader.exists("res://tools/test/ui_shots.gd"):
 			add_child(load("res://tools/test/ui_shots.gd").new())
+			auto = true
+		if a.begins_with("--gfxshots=") and ResourceLoader.exists("res://tools/test/gfx_shots.gd"):
+			add_child(load("res://tools/test/gfx_shots.gd").new())
 			auto = true
 		if a.begins_with("--acciones=") and ResourceLoader.exists("res://tools/test/action_shots.gd"):
 			add_child(load("res://tools/test/action_shots.gd").new())
