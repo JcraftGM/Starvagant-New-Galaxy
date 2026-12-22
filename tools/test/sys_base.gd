@@ -17,7 +17,7 @@ class Fake extends GameSystem:
 			return {}
 		return {"dist": 0.0, "text": "Probar", "act": func(): done += 1, "hold": hold, "pos": spot, "no": no}
 	func companion_tick(robot: Node, _delta: float) -> bool:
-		if robot.duty() != "follow":
+		if robot.duty() != "fake":
 			return false
 		robot.global_position = spot
 		return true
@@ -122,7 +122,7 @@ func run() -> void:
 	var brisa: Node = w.companion_node("brisa")
 	near(brisa.efficiency(), (0.7 + 0.6 * 0.7) * 1.1 * 0.5, "con luz azul trabajan un 10 % más", 0.02)
 	brisa.state.task = "operate"
-	Game.set_duty("brisa", "follow")
+	Game.set_duty("brisa", "fake")
 	await frames(3)
 	ok(brisa.global_position.distance_to(f.spot) < 1.0, "a un robot con encargo lo mueve la mecánica")
 	ok(brisa.bonus_for(lamp) == 0.0, "y mientras no ayuda en la colonia")
@@ -147,4 +147,4 @@ func run() -> void:
 	await reload()
 	var l2: Node = w.colony.find_one("lamp")
 	ok(l2.mode() == "focus" and is_equal_approx(l2.light_range(), 19.04), "la mejora se guarda")
-	ok(Game.duty("brisa") == "follow" and Game.systems.fake.x == 2 and Game.last_fact("fake").n == 3, "encargos, mecánicas y recuerdos se guardan")
+	ok(Game.duty("brisa") == "fake" and Game.systems.fake.x == 2 and Game.last_fact("fake").n == 3, "encargos, mecánicas y recuerdos se guardan")

@@ -89,7 +89,7 @@ func show_lesson(l: Dictionary) -> void:
 		_do_mark = UiTheme.tex_rect(UiTheme.glyph("checkbox_off"), 18, UiTheme.PINK)
 		_do_row.add_child(_do_mark)
 		for k in String(l.get("keys", "")).split("+", false):
-			_do_row.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 15))
+			_do_row.add_child(UiTheme.keycap(UiTheme.key_text(k), 15))
 		var dl := UiTheme.title(act, 16, UiTheme.TEXT)
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

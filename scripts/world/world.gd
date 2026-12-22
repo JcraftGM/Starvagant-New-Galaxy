@@ -19,6 +19,10 @@ var sites: Array = []                    # sitios que piden las mecánicas: {id,
 ## resolve_collision, nearest_thing) y la colonia sigue funcionando en su sitio.
 var interior: Node = null
 const INSIDE_X := 2000.0
+## Lo que ponen las mecánicas en el terreno: obstáculos Vector3(x, z, radio) y pasarelas por las
+## que se camina por encima del agua, {a, b: Vector3 a su altura, w: ancho, arc: lo que sube en medio}.
+var solids: Array[Vector3] = []
+var decks: Array[Dictionary] = []
 var chunks := {}                         # Vector2i -> Chunk
 var pending := {}                        # Vector2i -> true (en cola o construyéndose)
 var ready_queue: Array = []
@@ -436,9 +440,19 @@ func height_at(x: float, z: float) -> float:
 		return interior.height_at(x, z)
 	var key := Vector2i(int(floor(x / ChunkBuilder.SIZE)), int(floor(z / ChunkBuilder.SIZE)))
 	var c: Chunk = chunks.get(key)
-	if c:
-		return c.height_local(x - c.position.x, z - c.position.z)
-	return gen.height(x, z)
+	var h := c.height_local(x - c.position.x, z - c.position.z) if c else gen.height(x, z)
+	return h if decks.is_empty() else maxf(h, _deck_at(Vector2(x, z)))
+
+## Altura de la pasarela que pasa por este punto, o -INF.
+func _deck_at(p: Vector2) -> float:
+	var best := -INF
+	for d in decks:
+		var a := Vector2(d.a.x, d.a.z)
+		var ab := Vector2(d.b.x, d.b.z) - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
+		if p.distance_to(a + ab * t) <= d.w * 0.5:
+			best = maxf(best, lerpf(d.a.y, d.b.y, t) + d.arc * 4.0 * t * (1.0 - t))
+	return best
 
 func is_liquid_at(x: float, z: float) -> bool:
 	if interior != null and x > INSIDE_X:
@@ -459,6 +473,8 @@ func resolve_collision(pos: Vector3, radius: float) -> Vector3:
 			for col in c.colliders:
 				p = _push(p, col, radius)
 	for col in colony.colliders:
+		p = _push(p, col, radius)
+	for col in solids:
 		p = _push(p, col, radius)
 	# Límites del mundo
 	var lim := gen.half - 12.0
@@ -654,7 +670,9 @@ func companion_bonus(b: Node) -> float:
 
 func on_upgrade(u: String, from_building: Node) -> void:
 	if u == "robot":
-		_create_robot()
+		# En la Fábrica se elige a quién despertar (crew.gd); sin ella, van en su orden.
+		var crew: Node = systems.get_system("crew")
+		_create_robot(crew.take_offer() if crew != null and from_building != null else "")
 		return
 	Game.apply_upgrade(u)
 	Events.toast.emit(tr("toast_upgrade") + " " + tr("up_" + u), Color(0.6, 1.0, 0.8))
@@ -670,19 +688,19 @@ func on_upgrade(u: String, from_building: Node) -> void:
 		if ships >= 4:
 			Game.set_flag("fleet_ready")
 
-func _create_robot() -> void:
-	var taken := []
-	for c in Game.companions:
-		taken.append(c.id)
+func _create_robot(chosen: String = "") -> void:
 	var order := ["brisa", "kobalt", "pixel", "orbita", "musgo", "chatarra", "vigia", "lira"]
+	if chosen != "":
+		order.push_front(chosen)
 	for rid in order:
-		if not rid in taken:
+		if Game.companion(rid).is_empty():
 			Game.companions.append({"id": rid, "task": "rest", "mood": 70.0, "missions": 0, "perks": []})
 			Events.companions_changed.emit()
 			var info: Dictionary = Data.robots[rid]
 			Events.toast.emit(tr("toast_robot_born") % info.name, Color(info.color))
 			Sfx.play("robot_voice_%d" % info.voice, 0.0)
 			Events.say.emit(info.name, tr("rob_%s_hello" % rid))
+			Game.note("robot", {"robot": rid})
 			Quests.on_event("robot", rid, 1)
 			return
 	Game.add_item("robot_core", 1)

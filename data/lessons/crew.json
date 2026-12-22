@@ -1,0 +1,6 @@
+{"lessons": [
+  {"id": "crew_pick", "topic": "robots", "icon": "item_robot_core", "when": ["sys:crew:offer"], "done": ["did:crew_pick"]},
+  {"id": "crew_invite", "topic": "robots", "icon": "robot_brisa", "when": ["sys:crew:can_invite", "flag:assigned_task"], "done": ["did:crew_join"], "keys": "Rmb"},
+  {"id": "crew_send", "topic": "robots", "icon": "robot_kobalt", "when": ["sys:crew:party"], "done": ["did:crew_send"], "keys": "Rmb"},
+  {"id": "crew_request", "topic": "robots", "icon": "glyph:heart", "when": ["sys:crew:wants"], "done": ["did:crew_thanks"], "until": ["!sys:crew:wants"], "keys": "E"}
+]}

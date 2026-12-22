@@ -784,7 +784,8 @@ func _chispa() -> Dictionary:
 	if Clock.phase != "night":
 		return _step("wait:chispa", "gd_wait_chispa", {"t": clock(Clock.to_seconds(Clock.hours_until(["night"])))}, {"wait": true, "hint": tr("gd_h_wait")})
 	if _colony().lit(_me()):
-		return _step("chispa:dark", "gd_chispa_dark")
+		var own: Dictionary = Game.world.systems.guide_objective({"t": "dark"}, 1, self)
+		return own if not own.is_empty() else _step("chispa:dark", "gd_chispa_dark")
 	return _step("chispa", "gd_chispa", {}, {"keys": "Space", "action": "pulse"})
 
 # ------------------------------------------------------------------ robots, nave y viajes
