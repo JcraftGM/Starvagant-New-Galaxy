@@ -1,0 +1,294 @@
+{
+ "enter": 0.7,
+ "exit": 0.6,
+ "take": 0.6,
+ "turn": 0.25,
+ "prize": 0.9,
+ "gem": 7.0,
+ "refuge": 12.0,
+ "charge": 6.0,
+ "inside_charge": 1.0,
+ "ally_reach": 1.0,
+ "hint": 25.0,
+ "more_flasks": 3,
+ "doors": [
+  {"min": 70, "max": 130, "sep": 45},
+  {"min": 130, "max": 210, "sep": 60},
+  {"min": 190, "max": 310, "sep": 60}
+ ],
+ "rooms": [
+  {"id": "f1", "planet": "fronda", "gate": ["blue"], "coins": 12, "prize": {"crystal": 2},
+   "map": [
+    "   .*.   ",
+    "   ...   ",
+    "    c    ",
+    "    c    ",
+    "  C...   ",
+    "  ....   ",
+    "    b    ",
+    "    b    ",
+    "  .B...  ",
+    "  A....  ",
+    "   .@.   "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "B": {"b": "bridge"},
+    "C": {"c": "bridge"}
+   }
+  },
+  {"id": "f2", "planet": "fronda", "gate": ["blue", "pink"], "coins": 18, "prize": {"crystal": 3},
+   "map": [
+    "  .*.        ",
+    "  ...        ",
+    "   z         ",
+    "   z         ",
+    " Z...        ",
+    " ....        ",
+    "   r         ",
+    "   r         ",
+    " ...X   ...  ",
+    " ....xxx..P  ",
+    " A...   ...  ",
+    "  .@.        "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "X": {"x": "bridge", "r": "root"},
+    "P": {"has": "pink"},
+    "Z": {"z": "bridge"}
+   }
+  },
+  {"id": "f3", "planet": "fronda", "gate": ["mixed"], "coins": 25, "prize": {"solar_cell": 2},
+   "map": [
+    "            .*. ",
+    "            ... ",
+    "             e  ",
+    "             e  ",
+    " Q..       ...E ",
+    " P..bb...cc.... ",
+    " ...qq...ff.... ",
+    " B..  .@.  ...F "
+   ],
+   "lamps": {
+    "B": {"has": "blue", "b": "bridge"},
+    "P": {"has": "pink"},
+    "Q": {"q": "root", "c": "bridge"},
+    "F": {"f": "root"},
+    "E": {"e": "bridge"}
+   }
+  },
+  {"id": "c1", "planet": "ceniza", "gate": ["pink"], "coins": 20, "prize": {"magma_glass": 1},
+   "map": [
+    "   .*.        ",
+    "   ...        ",
+    "  ##d##       ",
+    "  H...K   ... ",
+    "  .....xxx..P ",
+    "  A...X   ... ",
+    "   .@.        "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "X": {"x": "bridge"},
+    "P": {"has": "pink"},
+    "H": {},
+    "K": {}
+   },
+   "doors": {"d": ["H", "K"]}
+  },
+  {"id": "c2", "planet": "ceniza", "gate": ["blue", "pink"], "coins": 28, "prize": {"magma_glass": 2},
+   "map": [
+    "      .*.      ",
+    "      ...      ",
+    "     ##d##     ",
+    "     H...K     ",
+    "     .....     ",
+    "     y   z     ",
+    "     y   z     ",
+    "  ....   ....  ",
+    "  A..     ..P  ",
+    "  ...xx.xx...  ",
+    "      ...      ",
+    "      .@.      "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "P": {"has": "pink"},
+    "H": {},
+    "K": {}
+   },
+   "doors": {"d": ["H", "K"]},
+   "clock": {"cells": ["x", "y", "z"], "every": 4, "at": [7, 7]}
+  },
+  {"id": "c3", "planet": "ceniza", "gate": ["mixed"], "coins": 36, "prize": {"magma_glass": 3},
+   "map": [
+    "       .*.       ",
+    "       ...       ",
+    "      ##d##      ",
+    "      H...K      ",
+    "      ....zz...  ",
+    "            ...  ",
+    "        T   ...  ",
+    "            ..R  ",
+    "            ...  ",
+    " ...xx....yy...  ",
+    " .P.  ....rr...  ",
+    " ...   .@.       "
+   ],
+   "lamps": {
+    "T": {"has": "blue"},
+    "P": {"has": "pink"},
+    "R": {"r": "root"},
+    "H": {},
+    "K": {}
+   },
+   "doors": {"d": ["H", "K"]},
+   "clock": {"cells": ["x", "y", "z"], "crank": true, "lamp": "T", "start": 2}
+  },
+  {"id": "n1", "planet": "nacar", "gate": ["blue"], "coins": 28, "prize": {"pearl": 1},
+   "map": [
+    "     .*.      ",
+    "     ...      ",
+    "      b       ",
+    "      b       ",
+    "   ......     ",
+    "   .1....   B ",
+    "   ......     ",
+    "   .J..A.     ",
+    "     .@.      "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "J": {"beam": "^"},
+    "B": {"b": "bridge"}
+   },
+   "mirrors": {"1": "\\"}
+  },
+  {"id": "n2", "planet": "nacar", "gate": ["blue", "pink"], "coins": 36, "prize": {"pearl": 2},
+   "map": [
+    "           D         ",
+    "                     ",
+    "                     ",
+    "                     ",
+    "          ...        ",
+    " 8        .2.gg.*.   ",
+    "          ...  ...   ",
+    "          r b        ",
+    "          r b        ",
+    "        ......       ",
+    " 9      ..1...    B  ",
+    "        ......       ",
+    "        A.J.P.       ",
+    "          .@.        "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "P": {"has": "pink"},
+    "J": {"beam": "^"},
+    "B": {"b": "bridge", "r": "root"},
+    "D": {"g": "bridge"}
+   },
+   "mirrors": {"1": "\\", "2": "\\"},
+   "fixed": {"9": "\\", "8": "/"}
+  },
+  {"id": "n3", "planet": "nacar", "gate": ["mixed"], "coins": 45, "prize": {"pearl": 3},
+   "map": [
+    "              K      ",
+    "   9     H           ",
+    "                     ",
+    "                     ",
+    "           .....##   ",
+    "           ......d.*.",
+    "  .....bbbb.....##.. ",
+    "  .1.5.    ...2..    ",
+    "  .....rrrr......    ",
+    "  ...J.              ",
+    "   B.@.              ",
+    "              R      "
+   ],
+   "lamps": {
+    "J": {"has": "mixed", "beam": "^"},
+    "B": {"b": "bridge"},
+    "R": {"r": "root"},
+    "H": {},
+    "K": {}
+   },
+   "doors": {"d": ["H", "K"]},
+   "mirrors": {"1": "/", "2": "/"},
+   "fixed": {"9": "/"},
+   "prism": "5"
+  },
+  {"id": "u1", "planet": "umbra", "gate": ["night"], "coins": 36, "prize": {"exotic_matter": 1},
+   "map": [
+    "   .*.    ",
+    "   ...    ",
+    "  ##x##   ",
+    "  X...    ",
+    "  ##w##   ",
+    "  .....   ",
+    "  ##u##   ",
+    "  .....   ",
+    "  ..V.N   ",
+    "   .@.    "
+   ],
+   "lamps": {
+    "N": {"has": "night", "cage": true},
+    "V": {"u": "barrier", "w": "shade"},
+    "X": {"x": "barrier"}
+   }
+  },
+  {"id": "u2", "planet": "umbra", "gate": ["night", "pink"], "coins": 45, "prize": {"exotic_matter": 2},
+   "map": [
+    "       .*.       ",
+    "       ...       ",
+    "      ##w##      ",
+    "      ......u... ",
+    "      .....  ... ",
+    "             ... ",
+    "        V    .N. ",
+    "             ... ",
+    " ...  ....rr.... ",
+    " .P.xx....rr...  ",
+    " ...  A...       ",
+    "       .@.       "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "P": {"has": "pink"},
+    "N": {"has": "night", "cage": true},
+    "V": {"x": "bridge", "r": "root", "u": "barrier", "w": "shade"}
+   }
+  },
+  {"id": "u3", "planet": "umbra", "gate": ["blue", "pink", "mixed", "night"], "coins": 60, "prize": {"exotic_matter": 3},
+   "map": [
+    "         ...C        ",
+    "  ...rrrr....        ",
+    "  R..    O..         ",
+    "  ...                ",
+    "  ...                ",
+    "  ...   .....  ....  ",
+    "  B...  X.g.V  ...Q  ",
+    "  ....xx.g*g.vv....  ",
+    "  P...  ..g..  ...D  ",
+    "  ...   A...M  ....  ",
+    "         .@.         "
+   ],
+   "lamps": {
+    "A": {"has": "blue"},
+    "P": {"has": "pink"},
+    "C": {"has": "night", "cage": true},
+    "Q": {"has": "mixed"},
+    "X": {"x": "bridge"},
+    "R": {"r": "root"},
+    "V": {"v": "barrier"},
+    "B": {"x": "bridge", "wants": "blue"},
+    "O": {"wants": "pink"},
+    "D": {"v": "barrier", "wants": "night"},
+    "M": {"wants": "mixed"}
+   },
+   "doors": {"g": ["B", "O", "D", "M"]},
+   "all": "g"
+  }
+ ]
+}

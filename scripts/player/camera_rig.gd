@@ -2,6 +2,7 @@ extends Node3D
 ## Cámara isométrica: perspectiva con FOV estrecho, giros de 90° (Q/R) y zoom con la rueda.
 
 var target: Node3D
+var focus: Node3D              # si lo hay, la cámara lo sigue en vez de a `target` (una sala entera)
 var camera: Camera3D
 var yaw := 45.0
 var yaw_target := 45.0
@@ -26,7 +27,7 @@ func _ready() -> void:
 
 func snap() -> void:
 	if target:
-		global_position = target.global_position
+		global_position = (focus if focus else target).global_position
 	_update_cam(0.0)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -46,7 +47,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if target and not locked:
-		var tp := target.global_position
+		var tp := (focus if focus else target).global_position
 		global_position = global_position.lerp(tp, 1.0 - exp(-delta * 6.0))
 	yaw = lerpf(yaw, yaw_target, 1.0 - exp(-delta * 8.0))
 	distance = lerpf(distance, distance_target, 1.0 - exp(-delta * 6.0))

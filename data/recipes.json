@@ -80,6 +80,18 @@
    "unlock": "part_heat_shield"
   },
   {
+   "id": "up_flasks",
+   "in": {
+    "crystal": 4,
+    "solar_cell": 2,
+    "bioresin": 2
+   },
+   "out": {},
+   "upgrade": "flasks",
+   "time": 12,
+   "unlock": "light_rooms"
+  },
+  {
    "id": "up_boots",
    "in": {
     "pollen": 4,
