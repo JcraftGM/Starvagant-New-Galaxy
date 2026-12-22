@@ -1,6 +1,7 @@
 extends "res://tools/test/sys_rooms.gd"
 ## Capturas de las puertas y las salas de luz del planeta de --planet. Con --sala=c2, solo esa.
-## Cada sala sale tres veces: al entrar, a mitad de la solución y con la puerta de fuera abierta.
+## Cada sala sale cinco veces: la puerta, al entrar, a mitad de la solución, en el pedestal y la puerta ya
+## encendida. Con --dentro no se hacen las puertas; con --puertas, solo las puertas.
 
 func run() -> void:
 	Game.guide_state["act1"] = true
@@ -30,6 +31,9 @@ func run() -> void:
 		for c: String in d.def.gate:
 			rooms._feed(d, c)
 		await seconds(2.6)
+		if "--puertas" in OS.get_cmdline_user_args():
+			await shot("%s_1_puerta_abierta" % d.id)
+			continue
 		light.state.flasks = ["", "", ""]
 		rooms.enter(d)
 		room = rooms.inside

@@ -73,9 +73,22 @@ func _door(def: Dictionary, at: Vector2) -> Dictionary:
 	v.visible = false
 	root.add_child(v)
 	d["veil"] = v
-	for c in def.gate:
-		if c in _fed(def.id):
-			_gem(d, c)
+	for i in def.gate.size():      # el cuenco de cada luz que pide lleva un aro de su color
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.2
+		ring.outer_radius = 0.27
+		ring.rings = 24
+		ring.ring_segments = 5
+		var m := MeshInstance3D.new()
+		m.mesh = ring
+		m.material_override = Fx._mat(light.COLORS[def.gate[i]])
+		m.material_override.emission_energy_multiplier = 1.2
+		m.position = Vector3(_socket(def.gate.size(), i), 5.55, 0.68)
+		m.rotation.x = PI * 0.5
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(m)
+		if def.gate[i] in _fed(def.id):
+			_gem(d, def.gate[i])
 	d.open = is_open(def)
 	if d.open:
 		d.slab.visible = false

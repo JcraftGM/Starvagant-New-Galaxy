@@ -52,6 +52,7 @@ var _t := 0.0
 var _kept := {}                         # luz del día, para devolverla al salir
 var _hint := {}                         # {key, step}: lo siguiente que habría que hacer
 var _task := -1
+var _apart := 0.0                       # para mirar cada medio segundo si un robot se ha quedado atrás
 
 # ------------------------------------------------------------------ montaje
 func build(p_rooms: Node3D, p_def: Dictionary) -> void:
@@ -627,6 +628,7 @@ func tick(delta: float) -> void:
 	_prize.position.y = 1.5 + 0.07 * sin(_t * 1.8)
 	_tick_clock(delta)
 	_tick_fall(delta)
+	_tick_friends(delta)
 	var me := cell_of(pl.global_position)
 	if _fall <= 0.0 and me >= 0 and logic.map[me] in [".", "@"]:
 		_safe = to_global(spot(me))
@@ -951,6 +953,28 @@ func draw_radar(hud: Node, to: Callable) -> void:
 		hud.radar.draw_circle(p, side * 0.42, color_of(c) if c > 0 else Color(0.35, 0.38, 0.5))
 		hud.radar.draw_arc(p, side * 0.42, 0, TAU, 16, Color(1, 1, 1, 0.6), 1.0, true)
 	hud.radar.draw_circle(to.call(to_global(spot(logic.goal))), side * 0.5, UiTheme.GOLD)
+
+## Un robot que se queda al otro lado de un hueco salta con RIKO.
+func _tick_friends(delta: float) -> void:
+	_apart -= delta
+	if _apart > 0.0 or logic.reach <= Logic.REACH or _fall > 0.0:
+		return
+	_apart = 0.5
+	var area := logic.areas(opened) as PackedInt32Array
+	var pl: Node3D = world.player
+	var me := cell_of(pl.global_position)
+	for c in Game.companions:
+		var n: Node3D = world.companion_node(c.id) if c.get("duty", "") == "follow" else null
+		if n == null or me < 0:
+			continue
+		var i := cell_of(n.global_position)
+		var far: int = int(n.get_meta("apart", 0)) + 1 if i < 0 or area[i] != area[me] else 0
+		if far >= 3:
+			far = 0
+			world.add_child(Fx.ring(n.global_position + Vector3.UP * 0.4, Color("a8c8ff"), 2.0))
+			n.place(pl.global_position - pl.facing * 1.1, world)
+			world.add_child(Fx.ring(n.global_position + Vector3.UP * 0.4, Color("a8c8ff"), 2.0))
+		n.set_meta("apart", far)
 
 ## Lo llama day_cycle.gd después de poner la luz del día.
 func dress(day: Node) -> void:

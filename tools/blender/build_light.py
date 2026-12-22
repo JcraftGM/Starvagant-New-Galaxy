@@ -26,6 +26,7 @@ GOLD = hexcol("d9a856")
 GOLD_D = hexcol("9a6a34")
 PALE = hexcol("cfe4f2")
 SEAM = hexcol("8fd8e8")
+ST, ST_D, ST_L = hexcol("9b95ab"), hexcol("77718c"), hexcol("c3bdcd")      # la puerta: más gris, que fuera la tiñe el cielo
 DARK = hexcol("2b3350")           # cristal de una lámpara apagada: la luz la pone el juego
 DEEP = 9.0                       # lo que baja una losa hasta perderse en la niebla
 
@@ -278,27 +279,27 @@ def door(b):
     """La puerta de una sala en el mundo: gradas, dos pilonos, dintel con cuatro cuencos y los dos
     soles entrelazados. La losa que la cierra va aparte. Mira hacia -Y."""
     rng = b.rng
-    for r, z, c in ((4.3, 0.12, URI_D), (3.7, 0.34, URI)):
+    for r, z, c in ((4.3, 0.12, ST_D), (3.7, 0.34, ST)):
         oct_(b, [(r + 0.1, z - 1.2), (r + 0.06, z - 0.05), (r, z)], [shade(c, 0.55), shade(c, 0.9), c], 14, PI / 14)
     for i in range(14):      # losas del rellano
         a = i * TAU / 14
-        b.block((1.1, 1.36, 0.12), ring(2.75, a, 0.36), rot=(rng.uniform(-0.015, 0.015), rng.uniform(-0.015, 0.015), a), color=shade(URI_L if i % 2 else URI, rng.uniform(0.85, 1.0)), chips=1)
-    oct_(b, [(2.05, 0.3), (2.05, 0.4), (1.98, 0.42)], [URI_D, URI_L, URI_L], 14, PI / 14)
+        b.block((1.1, 1.36, 0.12), ring(2.75, a, 0.36), rot=(rng.uniform(-0.015, 0.015), rng.uniform(-0.015, 0.015), a), color=shade(ST_L if i % 2 else ST, rng.uniform(0.85, 1.0)), chips=1)
+    oct_(b, [(2.05, 0.3), (2.05, 0.4), (1.98, 0.42)], [ST_D, ST_L, ST_L], 14, PI / 14)
     b.torus(1.55, 0.035, 40, 4, loc=(0, 0, 0.43), color=GOLD_D, mat="Metal")
     for s in (-1, 1):
-        b.block((1.75, 1.75, 0.5), (s * 2.35, 0.2, 0.62), color=URI_D, chips=2)
+        b.block((1.75, 1.75, 0.5), (s * 2.35, 0.2, 0.62), color=ST_D, chips=2)
         z = 0.85
         for i, (w, h) in enumerate(((1.42, 1.05), (1.34, 1.0), (1.26, 1.0), (1.2, 0.95))):
-            b.block((w, w, h * 0.985), (s * 2.35 + rng.uniform(-0.02, 0.02), 0.2, z + h / 2), color=shade(URI, rng.uniform(0.88, 1.1)), chips=1)
+            b.block((w, w, h * 0.985), (s * 2.35 + rng.uniform(-0.02, 0.02), 0.2, z + h / 2), color=shade(ST, rng.uniform(0.88, 1.1)), chips=1)
             z += h
-        b.block((1.6, 1.6, 0.3), (s * 2.35, 0.2, z + 0.12), color=URI_L, chips=1)
+        b.block((1.6, 1.6, 0.3), (s * 2.35, 0.2, z + 0.12), color=ST_L, chips=1)
         glyph(b, (s * 2.35, -0.53, 2.6), 0.5, 1.5, 0, SEAM)
         b.box((0.06, 0.05, 1.0), loc=(s * 2.35, -0.5, 1.35), color=GOLD_D, mat="Metal")
-        b.block((0.8, 0.8, 0.9), (s * 3.45, -1.1, 0.75), color=shade(URI_D, 1.1), chips=2)      # pebeteros
+        b.block((0.8, 0.8, 0.9), (s * 3.45, -1.1, 0.75), color=shade(ST_D, 1.1), chips=2)      # pebeteros
         oct_(b, [(0.2, 1.15), (0.44, 1.35), (0.46, 1.48), (0.36, 1.5)], [GOLD_D, GOLD, GOLD, GOLD_D], 10, 0, "Metal", (s * 3.45, -1.1))
     z = 5.25
-    b.block((6.5, 1.5, 0.95), (0, 0.2, z + 0.3), color=URI, chips=2)
-    b.block((6.9, 1.75, 0.28), (0, 0.2, z + 0.9), color=URI_L, chips=2)
+    b.block((6.5, 1.5, 0.95), (0, 0.2, z + 0.3), color=ST, chips=2)
+    b.block((6.9, 1.75, 0.28), (0, 0.2, z + 0.9), color=ST_L, chips=2)
     for i in range(4):      # los cuencos de las luces que pide
         x = -1.65 + i * 1.1
         b.torus(0.3, 0.06, 18, 6, loc=(x, -0.6, z + 0.3), rot=(PI / 2, 0, 0), color=GOLD, mat="Metal")
@@ -309,16 +310,16 @@ def door(b):
         for k in range(7):
             a = PI * (0.5 + s * 0.5) + (k - 3) * 0.42 if s < 0 else (k - 3) * 0.42
             b.shard((s * 0.5 + math.cos(a) * 0.92, 0.2, z + 1.75 + math.sin(a) * 0.92), (math.cos(a), 0, math.sin(a)), 0.34, 0.08, c, "Crystal", 4)
-    b.block((2.2, 0.7, 0.3), (0, 0.2, z + 1.0), color=URI_D)
+    b.block((2.2, 0.7, 0.3), (0, 0.2, z + 1.0), color=ST_D)
     for i in range(7):      # piedras caídas
         a = rng.uniform(0.3, 2.8)
-        b.block((rng.uniform(0.35, 0.75), rng.uniform(0.3, 0.6), rng.uniform(0.25, 0.45)), ring(rng.uniform(3.3, 4.6), a, 0.2), rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), a), color=URI_D, chips=2)
+        b.block((rng.uniform(0.35, 0.75), rng.uniform(0.3, 0.6), rng.uniform(0.25, 0.45)), ring(rng.uniform(3.3, 4.6), a, 0.2), rot=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), a), color=ST_D, chips=2)
 
 
 def slab(b):
     """La losa que cierra la puerta: los dos soles grabados."""
-    b.block((3.36, 0.42, 4.5), (0, 0.2, 2.62), color=shade(URI_D, 1.15), bevel=0.05)
-    b.block((3.0, 0.5, 0.3), (0, 0.2, 0.62), color=URI)
+    b.block((3.36, 0.42, 4.5), (0, 0.2, 2.62), color=shade(ST_D, 1.15), bevel=0.05)
+    b.block((3.0, 0.5, 0.3), (0, 0.2, 0.62), color=ST)
     for s, c in ((-1, hexcol("6fb0ff")), (1, hexcol("ff86d6"))):
         b.torus(0.78, 0.07, 32, 5, loc=(s * 0.42, -0.02, 2.9), rot=(PI / 2, 0, 0), color=GOLD_D, mat="Metal")
         b.torus(0.56, 0.03, 28, 4, loc=(s * 0.42, -0.02, 2.9), rot=(PI / 2, 0, 0), color=shade(c, 0.75), mat="Glow")

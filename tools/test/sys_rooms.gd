@@ -19,6 +19,12 @@ func run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sala="):
 			only = a.trim_prefix("--sala=")
+	if "--acompanado" in OS.get_cmdline_user_args():      # con un robot al lado, la luz llega más lejos
+		friend = "kobalt"
+		Game.companions.append({"id": friend, "task": "rest", "mood": 70.0, "missions": 0, "perks": []})
+		Events.companions_changed.emit()
+		await frames(3)
+		Game.set_duty(friend, "follow")
 	if only == "":
 		_proof()
 		await _doors()
@@ -121,6 +127,7 @@ var walked := 0.0              # metros que se llevan andados en esta sala
 var clock := 0.0
 var talk := "--pasos" in OS.get_cmdline_user_args()      # cuenta cada paso que da
 var only := ""                 # --sala=f2: solo esa sala
+var friend := ""               # --acompanado: el robot que va con RIKO
 
 func _play(k: int) -> void:
 	var d: Dictionary = rooms.doors[k]
@@ -152,6 +159,13 @@ func _play(k: int) -> void:
 			print("[p] %s %s: en %s, %s" % [d.id, room.now, room.logic.xy(room.cell_of(w.player.global_position)), path[0]])
 		await _step(path[0])
 	ok(_can_win(), "%s: no se llega al pedestal en %d pasos" % [d.id, steps])
+	if friend != "":
+		ok(room.logic.reach > Logic.REACH, "%s: en compañía la luz llega más lejos" % d.id)
+		await seconds(2.5)
+		var n: Node3D = w.companion_node(friend)
+		var a: PackedInt32Array = room.logic.areas(room.opened)
+		var i: int = room.cell_of(n.global_position)
+		ok(i >= 0 and a[i] == a[room.cell_of(w.player.global_position)], "%s: el robot está con RIKO y no en %s" % [d.id, room.plane(n.global_position)])
 	await _to_goal()
 	_face(room.to_global(room.spot(room.logic.goal)))
 	await frames(4)
