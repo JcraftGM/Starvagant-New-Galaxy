@@ -106,6 +106,8 @@ func _look(me: Vector2) -> void:
 				_trails[f.id] = tr_
 		elif d > 130.0:
 			_drop_trail(f.id)
+	for id in _trails:
+		_trails[id].dim(trailing() and id != _target.id)
 	if world.hud != null and Game.has_flag("radar"):
 		_radar_readings()
 

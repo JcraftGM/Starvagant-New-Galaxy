@@ -86,7 +86,7 @@ Ninguna necesita pantalla, salvo las capturas.
 | Que la guía sepa llegar a cualquier edificio, receta u objetivo | `--jugador=metas` | 3 s |
 | Primeros pasos, al ritmo de alguien que empieza | `--jugador=act1 --ritmo=2.5 --seed=7` | 30 s |
 | Misiones de los ocho robots | `--jugador=robots` | 35 s |
-| Buscar las seis piezas con reto, andando de verdad | `--jugador=piezas --seed=7` | 40 s |
+| Buscar las seis piezas con reto, andando de verdad | `--jugador=piezas --seed=7` | 1 min |
 | Un planeta suelto (con `--vacio` se llega sin nada) | `--jugador=todo --planet=ceniza` | 1 min |
 | Toda la historia de un tirón | `--jugador=todo --seed=1234` | 8 min |
 

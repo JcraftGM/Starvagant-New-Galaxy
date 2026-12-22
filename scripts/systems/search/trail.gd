@@ -86,6 +86,10 @@ func _lying(p: Vector2, a: float, long: float, wide: float) -> Transform3D:
 	z = x.cross(n).normalized()
 	return Transform3D(Basis(x * long, n, z * wide), at.call(p) + n * 0.07)
 
+## Mientras se sigue otro rastro, este se queda en segundo plano.
+func dim(on: bool) -> void:
+	_mat.set_shader_parameter("fade", 0.25 if on else 1.0)
+
 ## El escáner enciende las marcas en una onda que va desde RIKO hacia el centro.
 func light_up(from: float) -> void:
 	_wave = from + 4.0

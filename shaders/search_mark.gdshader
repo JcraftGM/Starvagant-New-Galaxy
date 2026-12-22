@@ -7,17 +7,22 @@ render_mode blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, sha
 uniform vec4 stain : source_color = vec4(0.05, 0.035, 0.03, 0.85);
 uniform vec4 ember : source_color = vec4(1.0, 0.45, 0.12, 1.0);
 uniform float glow = 0.6;
+uniform float fade = 1.0;        // las de otra cosa que no es la que se busca, apagadas
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float wave = -100.0;     // metros a los que va la onda del escáner
 
 varying flat float v_seed;
 varying flat float v_far;
 
+varying vec3 v_world;
+
 global uniform float night_glow;
+global uniform vec3 player_world_pos;
 
 void vertex() {
 	v_seed = INSTANCE_CUSTOM.x;
 	v_far = INSTANCE_CUSTOM.y;
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -44,6 +49,7 @@ void fragment() {
 	vec4 seen = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_tex, SCREEN_UV, 0.0).r, 1.0);
 	float over = seen.z / seen.w - VERTEX.z;      // metros que hay por delante de la marca
 	float through = mix(0.6, 0.1, smoothstep(2.0, 4.5, over));
+	through *= smoothstep(1.8, 2.6, distance(v_world.xz, player_world_pos.xz));      // a RIKO no lo atraviesa
 	float bare = clamp(body * stain.a + core * lit, 0.0, 1.0);
-	ALPHA = mix(bare, core * clamp(0.55 + lit, 0.0, 1.0) * through, smoothstep(0.12, 0.3, over));
+	ALPHA = mix(bare, core * clamp(0.55 + lit, 0.0, 1.0) * through, smoothstep(0.12, 0.3, over)) * fade;
 }

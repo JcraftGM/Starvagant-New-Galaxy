@@ -15,7 +15,7 @@ Antes, el escáner señalaba la pieza con el dedo. Ahora da un rumbo, dos rumbos
 | Reactor | Tres postes de energía en cadena hasta la toma de cobre. Suelta rayos: pegarse a él cuesta batería | La red y el alcance de los postes |
 | Antena | Rodearla hasta que la señal suene limpia: primero la baliza, luego otra pieza, que deja un rumbo de 4° en el mapa | Leer rumbos de oído |
 | Tren de aterrizaje | Clavar tres cables en suelo firme (grava clara). En el barro el cable se suelta. El barro frena a la mitad | Mirar el terreno, antes del deslizador |
-| Escudo térmico | Llevar luz de planta en planta (4,5 s de luz por salto) entre chispas que la roban | La luz es refugio, antes de la linterna |
+| Escudo térmico | Llevar luz de planta en planta (4,5 s de luz por salto) entre chispas que la roban. Unos goterones de luz marcan en el suelo el camino a la siguiente | La luz es refugio, antes de la linterna |
 | Ala | Un cierre de luz rosa. Se abre soltando esa luz (mecánica `light`) o encendiendo los tres cristales con el pulso en 7,5 s | Luz capturada |
 | Motor de salto | Salta entre tres cráteres cada vez que cambia la luz del cielo; se coge en los 12 s después de llegar | Las fases del día |
 
@@ -27,10 +27,10 @@ El Panel del casco y el Núcleo de IA siguen como estaban: flecha exacta y sin r
 
 - Las pistas están en el suelo, en el sonido y en el mapa, nunca en el horizonte: la cámara no lo enseña.
 - Nada se abarata y nada exige compañía. El Ala se puede abrir sin haber aprendido a guardar luz.
-- El rastro se ve a través de los helechos, no de los árboles: en la selva quedaba tapado.
+- El rastro se ve a través de los helechos, no de los árboles: en la selva quedaba tapado. Mientras se sigue uno, los demás (los hay azules, de núcleos y ecos) se quedan en segundo plano.
 - Un reto no cambia el sitio de la pieza. Los sitios nuevos (toma de tierra, plantas, cráteres) se eligen una vez y se guardan en `here.sites`.
 - Partidas de 0.7.1: las piezas ya recogidas no ganan reto; las que faltan, sí.
-- Los postes del Reactor son postes normales y se quedan. `grid_sources()` les deja engancharse a él aunque no lleguen a la base.
+- Los postes del Reactor son postes normales y se quedan. `grid_sources()` y `own_grid()` les dejan engancharse a él aunque no lleguen a la base.
 
 ## Dónde está cada cosa
 
