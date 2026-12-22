@@ -9,6 +9,7 @@ extends Node3D
 
 const Art := preload("res://scripts/rifts/rift_art.gd")
 const Guard := preload("res://scripts/rifts/rift_guard.gd")
+const Sign := preload("res://scripts/rifts/rift_sign.gd")
 const DIRS := [Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1)]
 const REACH := 2.0
 
@@ -167,7 +168,7 @@ func _build_seal() -> void:
 	var arch := Art.model("rift_arch", accent.lerp(Color.WHITE, 0.6))
 	arch.position = _at(at)
 	add_child(arch)
-	var veil := Art.inst(Art.curtain_mesh(3.3, 4.1), Art.mat("veil", {"color": accent.lerp(Color(0.5, 0.45, 0.8), 0.4)}))
+	var veil := Art.inst(Art.curtain_mesh(3.3, 4.1), Art.mat("veil", {"color": accent.lerp(Color.WHITE, 0.25)}))
 	veil.position = _at(at, 0.1)
 	add_child(veil)
 	seal = {"at": at, "node": arch, "veil": veil, "orbs": {}, "orb_nodes": [], "ready": 0.0, "gone": 0.0, "drink": 0.0}
@@ -183,8 +184,8 @@ func _build_seal() -> void:
 		g.name = "slot_" + c
 		add_child(g)
 		i += 1
-	var tag := Art.sign_text("%d" % roundi(cost), Art.GOLD, 72)
-	tag.position = _at(at, 6.3)
+	var tag := Sign.make("%d" % roundi(cost), "", Art.GOLD, 34.0, true)
+	tag.position = _at(at, 5.9)
 	add_child(tag)
 	seal["tag"] = tag
 	for side in [-1.0, 1.0]:

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_front, fog_disabled, shadows_disabled, depth_draw_never;
+render_mode unshaded, cull_front, fog_disabled, shadows_disabled;
 // El vacío de la grieta: nebulosa de dos colores con estrellas y una luz que sube del fondo.
 
 #include "common.gdshaderinc"
@@ -8,7 +8,7 @@ uniform vec3 deep : source_color = vec3(0.012, 0.014, 0.045);
 uniform vec3 cold : source_color = vec3(0.10, 0.28, 0.75);
 uniform vec3 warm : source_color = vec3(0.70, 0.12, 0.45);
 uniform vec3 below : source_color = vec3(0.35, 0.45, 1.0);
-uniform float below_power = 0.5;
+uniform float below_power = 0.22;
 
 varying vec3 dir;
 

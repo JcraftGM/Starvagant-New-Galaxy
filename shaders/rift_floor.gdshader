@@ -6,7 +6,7 @@ render_mode specular_schlick_ggx;
 #include "common.gdshaderinc"
 
 uniform vec3 accent : source_color = vec3(0.35, 0.6, 1.0);
-uniform vec3 stone : source_color = vec3(0.36, 0.33, 0.50);
+uniform vec3 stone : source_color = vec3(0.46, 0.41, 0.52);
 uniform float glow = 1.0;
 
 float hash(vec2 p) {

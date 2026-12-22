@@ -268,10 +268,13 @@ func come_back(fell: bool) -> void:
 		line = "say_rift_fell" if not got.is_empty() else "say_rift_fell_empty"
 	elif p.opened == 0:
 		line = "say_rift_back"
-	elif p.stage == 4:
+	elif p.heard:
 		line = "say_rift_bottom"
 	Events.say.emit(Data.game.ai_name, tr(line))
-	Events.tutorial_event.emit("rift:fall" if fell else "rift:leave")
+	if fell:
+		Events.tutorial_event.emit("rift:fall")
+	else:
+		Events.tutorial_event.emit("rift:leave")
 	if p.opened == 0 and not fell and not _closing:
 		here.erase("day")      # se ha asomado y ha vuelto: mientras siga abierta, puede entrar otra vez
 	else:
@@ -300,19 +303,17 @@ func on_stop(i: int) -> void:
 	Events.tutorial_event.emit("rift:rest:%d" % i)
 
 func on_room(q: Node3D) -> void:
-	Events.tutorial_event.emit("rift:room:" + String(q.def.kind))
+	Events.tutorial_event.emit("rift:room:%s" % q.def.kind)
 
 func on_loot(_got: Dictionary) -> void:
 	_hud.pulse()
 
 func on_pact(pid: String) -> void:
 	Events.toast.emit(tr("rift_pact_done").format({"x": tr("pact_" + pid)}), Art.GOLD)
-	Events.tutorial_event.emit("rift:pact:" + pid)
+	Events.tutorial_event.emit("rift:pact:%s" % pid)
 
 ## Al fondo: un recuerdo de la travesía uriana, el siguiente que falte por oír.
 func on_bottom() -> void:
-	if cfg.bottom != "memories":
-		return
 	var n := int(state.get("memories", 0))
 	var i := mini(n, int(cfg.memories) - 1)
 	if n < int(cfg.memories):

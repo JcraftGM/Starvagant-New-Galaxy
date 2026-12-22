@@ -258,6 +258,10 @@ def guard(b):
         b.panel(mask, a, c, 0.66, 1.0, 0.0, 0.14, 4, 3, 0.012, STONE_L, side=STONE_D, inner=JOINT)
         b.panel(mask, *sorted((sd * 0.36, sd * 1.0)), 0.40, 0.66, 0.0, 0.12, 3, 2, 0.012, PEARL, side=STONE_D, inner=JOINT)
     b.panel(mask, -0.9, 0.9, 0.05, 0.95, -0.16, -0.05, 6, 6, 0, JOINT)
+    # Nuca: un casco de piedra con una espiral de luz, que es lo que se ve desde la cámara
+    b.lathe([(0, 0.62), (0.34, 0.56), (0.60, 0.34), (0.70, 0.02), (0.62, -0.10)], 14, xf((0, 0.02, 0.22), (PI / 2 - 0.35, 0, 0)),
+            style=lambda j, i: ([STONE_L, STONE, STONE_L, STONE_D][j] if i % 2 else [STONE, STONE_D, STONE, STONE_D][j], "Base"))
+    b.ring(0.28, 0.37, 0.575, 0.63, 18, xf((0, 0.02, 0.22), (PI / 2 - 0.35, 0, 0)), GOLD, "Glow")
     # Ojo
     m = xf((0, 0.40, 0.12), (-PI / 2, 0, 0))
     b.ring(0.21, 0.31, 0.0, 0.16, 18, m, BRASS, "Metal")
@@ -316,7 +320,10 @@ def build_all(only=()):
         fn(b)
         if ao:
             b.bake_ao(dist=ao, rays=16, dark=0.42)
-        b.build(name)
+        obj = b.build(name)
+        if name.startswith("rift_urian"):      # siluetas lisas: el brillo del recuerdo sigue la curva
+            for p in obj.data.polygons:
+                p.use_smooth = True
         base.export(name)
         print(name, "ok", flush=True)
 

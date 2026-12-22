@@ -62,7 +62,8 @@ func _opening() -> void:
 	var at: Vector2 = r.spot
 	r.begin()
 	ok(r.spot == at, "abrirla dos veces no la mueve")
-	ok(r.left() > 100.0 and r.left() <= 120.0, "queda abierta lo que dura la Convergencia (%.0f s)" % r.left())
+	var whole := Clock.to_seconds(3.0)                     # la Convergencia dura 3 h; en segundos, según el planeta
+	ok(r.left() > whole * 0.83 and r.left() <= whole, "queda abierta lo que dura la Convergencia (%.0f s)" % r.left())
 	await move(r.ground(at + Vector2(2.0, 0)))
 	await seconds(0.3)
 	ok(w.player.target_act.get("text", "") == tr("rift_enter"), "la tecla E ofrece entrar")

@@ -8,6 +8,7 @@ extends Node3D
 
 const Art := preload("res://scripts/rifts/rift_art.gd")
 const Room := preload("res://scripts/rifts/rift_room.gd")
+const Sign := preload("res://scripts/rifts/rift_sign.gd")
 const AmbientFx := preload("res://scripts/world/ambient_fx.gd")
 const Fx := preload("res://scripts/entities/fx.gd")
 const ORIGIN := Vector3(2620, 40, 0)
@@ -196,9 +197,15 @@ func _build_leg(i: int) -> void:
 		_sign("rift_way_short", {"n": roundi(z.cost), "m": roundi(z.cost + z.hit_cost * z.max_hits)}, Vector2(-5.8 * side, v + 5.8), y, Art.PINK)
 	_collect()
 
+## Un puente que ya no hará falta: se apaga y no deja ni el contorno.
+func _dissolve(l: Dictionary) -> void:
+	l.on = false
+	l["gone"] = true
+
 func _sign(key: String, args: Dictionary, at: Vector2, y: float, color: Color) -> void:
-	var l := Art.sign_text(tr(key).format(args), color.lerp(Color.WHITE, 0.35), 50)
-	l.position = Vector3(at.x, y + 3.6, -at.y)
+	var t := tr(key).format(args).split("\n")
+	var l := Sign.make(t[0], t[1], color)
+	l.position = Vector3(at.x, y + 2.8, -at.y)
 	add_child(l)
 	_signs.append(l)
 
@@ -322,6 +329,8 @@ func tick(delta: float) -> void:
 		if l.lit != want:
 			l.lit = move_toward(l.lit, want, delta * 1.5)
 			l.node.material_override.set_shader_parameter("on", l.lit)
+		elif l.has("gone") and l.lit <= 0.0:
+			l.node.visible = false
 	if not carried.is_empty():
 		var to := player.global_position + Vector3.UP * (3.0 + 0.1 * sin(_t * 3.0))
 		carried.node.global_position = carried.node.global_position.lerp(to, 1.0 - exp(-delta * 10.0))
@@ -350,7 +359,7 @@ func _on_stop(p: Vector2) -> bool:
 func _enter(q: Node3D) -> void:
 	room = q
 	q.enter()
-	q.get_meta("in").on = false
+	_dissolve(q.get_meta("in"))
 	if lane == "":
 		lane = q.get_meta("lane")
 		for l in _signs:
@@ -358,7 +367,8 @@ func _enter(q: Node3D) -> void:
 		_signs.clear()
 		for other in rooms.duplicate():
 			if other.get_meta("lane") != lane:
-				other.get_meta("in").on = false
+				_dissolve(other.get_meta("in"))
+				_dissolve(other.get_meta("out"))
 				_drop(other, 1.2)
 	for other in rooms.duplicate():
 		if other != q and other.solved:
@@ -377,7 +387,7 @@ func _arrive(i: int) -> void:
 	stage = i
 	room = null
 	for q in rooms.duplicate():
-		q.get_meta("out").on = false
+		_dissolve(q.get_meta("out"))
 		_drop(q, 2.0)
 	var old: Dictionary = _stops[i - 1]
 	if old.node != null:
@@ -392,17 +402,18 @@ func _arrive(i: int) -> void:
 
 func _paint_sky(secs: float) -> void:
 	var m: ShaderMaterial = _sky.material_override
-	var a: Color = Art.DEPTH[stage]
-	var b: Color = Art.DEPTH[mini(stage + 1, 4)]
-	var from: Variant = m.get_shader_parameter("cold")
-	if secs <= 0.0 or from == null:
-		m.set_shader_parameter("cold", a.darkened(0.25))
-		m.set_shader_parameter("warm", b.darkened(0.35))
+	# Cuanto más abajo, más cálido y más oscuro, para que las islas sigan destacando
+	var dark := 0.30 + 0.10 * stage
+	var a: Color = Art.DEPTH[stage].darkened(dark)
+	var b: Color = Art.DEPTH[mini(stage + 1, 4)].darkened(dark + 0.08)
+	if secs <= 0.0 or m.get_shader_parameter("cold") == null:
+		m.set_shader_parameter("cold", a)
+		m.set_shader_parameter("warm", b)
 		m.set_shader_parameter("below", b)
 		return
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(m, "shader_parameter/cold", a.darkened(0.25), secs)
-	tw.tween_property(m, "shader_parameter/warm", b.darkened(0.35), secs)
+	tw.tween_property(m, "shader_parameter/cold", a, secs)
+	tw.tween_property(m, "shader_parameter/warm", b, secs)
 	tw.tween_property(m, "shader_parameter/below", b, secs)
 
 # ------------------------------------------------------------------ batería y botín
@@ -519,7 +530,7 @@ func interaction(pos: Vector3, facing: Vector3) -> Dictionary:
 		if d < 2.8 and pact == "" and stage == int(cfg.pacts.at):
 			out.append({"dist": maxf(0.0, d - 0.9), "text": tr("rift_pact").format({"x": tr("pact_" + a.id)}), "act": accept.bind(a.id), "hold": cfg.hold.pact,
 				"pos": world_pt(a.at, a.y), "extra": tr("rift_pact_more").format({"n": roundi(float(cfg.pacts.bonus) * 100.0)})})
-	if stage == 4 and not heard:
+	if stage == 4 and not heard and cfg.bottom == "memories":
 		var s: Dictionary = _stops[4]
 		var at: Vector2 = s.at + Vector2(0, 3.0)
 		var d := p.distance_to(at)
@@ -546,10 +557,8 @@ func _build_altars(s: Dictionary) -> void:
 		var g := Art.glow_disc(2.4, Color(Art.PINK if i else Art.BLUE, 0.6))
 		g.position = Vector3(at.x, 0.07, -at.y)
 		s.node.add_child(g)
-		var l := Art.sign_text("%s\n%s" % [tr("pact_" + offered[i]), tr("pact_%s_desc" % offered[i])], Color.WHITE, 40)
-		l.position = Vector3(at.x, 3.9, -at.y)
-		l.width = 420.0
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var l := Sign.make(tr("pact_" + offered[i]), tr("pact_%s_desc" % offered[i]), Art.PINK if i else Art.BLUE, 16.0)
+		l.position = Vector3(at.x, 2.9, -at.y)
 		s.node.add_child(l)
 		s.blocks.append(Vector3(s.at.x + at.x, s.at.y + at.y, 0.9))
 		_altars.append({"id": offered[i], "at": s.at + at, "y": s.y, "glow": g, "label": l})
@@ -585,6 +594,10 @@ func _build_bottom(s: Dictionary) -> void:
 	var ring := Art.model("rift_ring")
 	ring.position = Vector3(0, 0, -5.6)
 	s.node.add_child(ring)
+	for x in [-4.2, 4.2]:
+		s.blocks.append(Vector3(s.at.x + x, s.at.y + 5.6, 1.4))
+	if cfg.bottom != "memories":
+		return
 	var stand := Art.model("rift_stand")
 	stand.position = Vector3(0, 0, -3.0)
 	s.node.add_child(stand)
@@ -592,8 +605,6 @@ func _build_bottom(s: Dictionary) -> void:
 	o.position = Vector3(0, 1.75, -3.0)
 	s.node.add_child(o)
 	s.blocks.append(Vector3(s.at.x, s.at.y + 3.0, 0.55))
-	for x in [-4.2, 4.2]:
-		s.blocks.append(Vector3(s.at.x + x, s.at.y + 5.6, 1.4))
 	# Las figuras: una fila que camina de la mano hacia el anillo
 	crowd = Node3D.new()
 	s.node.add_child(crowd)
@@ -622,7 +633,7 @@ func guide_step(guide: RefCounted) -> Dictionary:
 		var h: Array = room.hint()
 		return guide._step("rift_%s_%d" % [h[0], opened], h[0], {}, {"pos": h[1], "keys": "E", "ring": true})
 	if at_stop and stage == 4:
-		if not heard:
+		if not heard and cfg.bottom == "memories":
 			return guide._step("rift_memory", "gd_rift_memory", {}, {"pos": world_pt(_stops[4].at + Vector2(0, 3.0), _stops[4].y), "keys": "E"})
 		return guide._step("rift_out", "gd_rift_out", {}, {"pos": world_pt(_stops[4].exit, _stops[4].y), "keys": "E"})
 	if at_stop:
@@ -647,8 +658,8 @@ func dress(day: Node) -> void:
 	var a: Color = Art.DEPTH[stage]
 	day.omega.visible = false
 	day.alfa.visible = true
-	day.alfa.light_color = a.lerp(Color.WHITE, 0.72)
-	day.alfa.light_energy = 1.15
+	day.alfa.light_color = Color("fff0e0").lerp(a, 0.12)
+	day.alfa.light_energy = 1.55
 	day.alfa.shadow_enabled = true
 	day.alfa.look_at_from_position(Vector3.ZERO, Vector3(-0.35, -1.0, -0.75), Vector3.UP)
 	day.starlight.visible = true
@@ -656,8 +667,8 @@ func dress(day: Node) -> void:
 	day.starlight.light_color = Art.DEPTH[mini(stage + 1, 4)]
 	day.starlight.light_energy = 0.55
 	day.starlight.look_at_from_position(Vector3.ZERO, Vector3(0.9, -0.35, 0.5), Vector3.UP)
-	day.env.ambient_light_color = a.lerp(Color("8a78c8"), 0.5)
-	day.env.ambient_light_energy = 0.62
+	day.env.ambient_light_color = a.lerp(Color("a89cc4"), 0.55)
+	day.env.ambient_light_energy = 0.5
 	day.env.ambient_light_sky_contribution = 0.0
 	day.env.fog_enabled = false
 	day.env.volumetric_fog_density = 0.0

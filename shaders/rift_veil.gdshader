@@ -21,9 +21,10 @@ void fragment() {
 	float spokes = exp(-abs(fract(a / 6.28318 * 8.0 + TIME * 0.03 * (1.0 - ready)) - 0.5) * 22.0) * step(r, 0.55) * step(0.2, r);
 	float mark = clamp(ring + spokes * 0.7, 0.0, 1.0);
 	vec3 c = mix(color, gold, ready);
-	float alpha = 0.26 + 0.20 * n + weave * 0.28 + mark * (0.5 + 0.4 * ready);
+	float rim = pow(clamp(max(abs(p.x), abs(p.y)), 0.0, 1.0), 6.0);
+	float alpha = 0.50 + 0.22 * n + weave * 0.25 + (mark + rim) * 0.5;
 	float hole = smoothstep(gone * 1.25 - 0.12, gone * 1.25 + 0.02, n * 0.7 + r * 0.35);
 	float burn = (1.0 - smoothstep(0.0, 0.16, abs(gone * 1.25 - (n * 0.7 + r * 0.35)))) * step(0.01, gone);
-	ALBEDO = c * (0.8 + mark * (1.3 + ready) + weave * 0.6 + drink * 1.5) + gold * burn * 3.0;
+	ALBEDO = c * (0.55 + n * 0.35 + rim * 0.9 + mark * (1.5 + ready) + weave * 0.5 + drink * 1.5) + gold * burn * 3.0;
 	ALPHA = clamp(alpha * hole + burn * 0.8, 0.0, 1.0) * (1.0 - smoothstep(0.92, 1.0, gone));
 }

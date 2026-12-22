@@ -256,17 +256,3 @@ static func light_mat(color: Color) -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = color
 	return m
-
-## Letrero flotante en la letra del juego.
-static func sign_text(text: String, color: Color, size: int = 52) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font = UiTheme.bold()
-	l.font_size = size
-	l.outline_size = 14
-	l.outline_modulate = Color(0.02, 0.02, 0.06, 0.9)
-	l.modulate = color
-	l.pixel_size = 0.012
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	return l
