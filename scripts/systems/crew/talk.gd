@@ -284,7 +284,7 @@ func _thank(rid: String) -> void:
 	c["mood"] = minf(100.0, float(c.get("mood", 70.0)) + crew.cfg.requests.mood)
 	var n: Node = crew.robot(rid)
 	for id in i.gift:
-		Game.add_item(id, int(i.gift[id]), n.global_position + Vector3.UP * 2.2)
+		Game.add_item(id, int(i.gift[id]), n.global_position + Vector3.UP * 2.2, true)
 	Events.say.emit(_name(rid), tr("req_%s_thanks" % i.id))
 	Events.toast.emit(tr("crew_thanks").format({"n": _name(rid), "m": int(crew.cfg.requests.mood)}), Color("8dff9a"))
 	Sfx.play("quest_done", -6.0)

@@ -377,7 +377,7 @@ func give(share: float, where: Vector3) -> void:
 	for id in loot:
 		var n := int(round(float(loot[id]) * share))
 		if n > 0:
-			Game.add_item(id, n, where + Vector3.UP * 2.0)
+			Game.add_item(id, n, where + Vector3.UP * 2.0, true)
 	Sfx.play("done", -4.0)
 	_dress(true)
 

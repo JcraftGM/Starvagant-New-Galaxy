@@ -284,7 +284,7 @@ func come_back(fell: bool) -> void:
 
 func _pay(got: Dictionary) -> void:
 	for k in got:
-		Game.add_item(k, int(got[k]), world.player.global_position + Vector3.UP * 2.0)
+		Game.add_item(k, int(got[k]), world.player.global_position + Vector3.UP * 2.0, true)
 
 ## Al guardar dentro se apunta lo que tocaría si RIKO saliera ahora: todo en un Remanso y, a
 ## medio tramo, lo mismo que si cayera.
