@@ -49,7 +49,10 @@ func _draw() -> void:
 	var tip: String = light.tip()
 	if tip != "":
 		var left := list.size() * STEP + 10.0
-		draw_string(UiTheme.font(), Vector2(left, 29.0), tip, HORIZONTAL_ALIGNMENT_LEFT, size.x - left, 14, light.tip_color())
+		var fs := 14                # las frases largas encogen un poco antes que salirse
+		while fs > 10 and UiTheme.font().get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - left:
+			fs -= 1
+		draw_string(UiTheme.font(), Vector2(left, 29.0), tip, HORIZONTAL_ALIGNMENT_LEFT, size.x - left, fs, light.tip_color())
 
 static func _box(bg: Color, border: Color, radius: float, width: int = 1) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()

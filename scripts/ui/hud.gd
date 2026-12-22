@@ -10,6 +10,9 @@ extends CanvasLayer
 const PHASE_COLORS := {"blue": Color("6fa8ff"), "mixed": Color("c08cff"), "pink": Color("ff8ad0"), "night": Color("4fd8c8")}
 const HUD_RES := ["wood", "fiber", "stone", "iron_ore", "copper_ore", "scrap", "crystal", "pollen", "sap"]
 const PROMPT_MARGIN := 112       # del borde de abajo a la indicación de «E …»
+const BAR_W := 76.0              # ancho de los botones de la barra, y lo mínimo que encogen
+const BAR_MIN := 60.0
+const RES_ROOM := 366.0          # lo que ocupan los recursos (o el radar) en su esquina, con margen
 
 var root: Control
 var clock_label: Label
@@ -102,7 +105,24 @@ func _ready() -> void:
 	Events.phase_changed.connect(_on_phase)
 	Events.companions_changed.connect(_refresh_action_bar)
 	_refresh_resources()
+	root.resized.connect(_fit_bar)
 	tutorial.start()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_retranslate.call_deferred()
+
+## Cambio de idioma a media partida: lo que se escribió una sola vez se vuelve a escribir.
+func _retranslate() -> void:
+	for b: Button in _action_buttons.values():
+		var texts: Array = b.get_meta("texts")
+		b.tooltip_text = "%s  (%s)" % [tr(texts[0]), texts[2]]
+		(b.find_child("Caption", true, false) as Label).text = tr(texts[1])
+	_fit_bar()
+	status_box.get_parent().tooltip_text = tr("tip_status")
+	_refresh_resources()
+	if window_kind() == "pause_menu":
+		open_window(preload("res://scripts/ui/pause_menu.gd").new())
 
 func _layer() -> Control:
 	var c := Control.new()
@@ -359,7 +379,7 @@ func _build_action_bar() -> void:
 		["help", "help", "F1", "ui_help"], ["pause", "gear", "Esc", "ui_menu"],
 	]
 	for d in defs:
-		_action_button(d[0], d[1], d[2], tr(d[3]), tr("help_tab_robots" if d[0] == "companions" else d[3]))
+		_action_button(d[0], d[1], d[2], d[3], "help_tab_robots" if d[0] == "companions" else d[3])
 		if d[0] == "pulse" or d[0] == "vehicle":
 			var s := VSeparator.new()
 			s.add_theme_constant_override("separation", 6)
@@ -367,12 +387,13 @@ func _build_action_bar() -> void:
 			_action_seps[d[0]] = s
 	_refresh_action_bar()
 
+## `tip` y `caption` son claves de texto, para poder cambiar de idioma a media partida.
 func _action_button(action: String, glyph: String, key: String, tip: String, caption: String) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = "FlatButton"
-	b.custom_minimum_size = Vector2(76, 66)
+	b.custom_minimum_size = Vector2(BAR_W, 66)
 	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = "%s  (%s)" % [tip, key]
+	b.tooltip_text = "%s  (%s)" % [tr(tip), key]
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1)
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -382,21 +403,41 @@ func _action_button(action: String, glyph: String, key: String, tip: String, cap
 	var ic := UiTheme.tex_rect(UiTheme.glyph(glyph), 28, UiTheme.TEXT)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var nm := UiTheme.label(caption, 12, UiTheme.TEXT)
+	var nm := UiTheme.label(tr(caption), 12, UiTheme.TEXT)
+	nm.name = "Caption"
+	nm.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.clip_text = true
-	nm.custom_minimum_size = Vector2(72, 0)
 	v.add_child(nm)
 	var kc := UiTheme.keycap(key, 9)
-	kc.position = Vector2(46 if key.length() <= 2 else 36, 2)
+	kc.name = "Key"
 	kc.modulate.a = 0.75
 	b.add_child(kc)
 	b.pressed.connect(func(): press_action(action))
+	b.set_meta("texts", [tip, caption, key])
 	action_bar.add_child(b)
 	_action_buttons[action] = b
 	return b
 
-## Botón de una mecánica en la barra, detrás de `after`. `shown` dice si ya toca enseñarlo.
+## La barra va centrada y a su izquierda están los recursos: cuando se juntan muchos botones se
+## estrechan para no pisarlos.
+func _fit_bar() -> void:
+	var seps: float = _action_seps.values().filter(func(x): return x.visible).size() * 10.0
+	var n := _action_buttons.values().filter(func(x): return x.visible).size()
+	var room := root.size.x - 2.0 * RES_ROOM - 36.0 - seps
+	var w := clampf(floorf(room / maxf(1.0, n)) - 4.0, BAR_MIN, BAR_W)
+	for b: Button in _action_buttons.values():
+		b.custom_minimum_size.x = w
+		var kc: Control = b.get_node("Key")
+		kc.position = Vector2(w - (30.0 if b.get_meta("texts")[2].length() <= 2 else 40.0), 2)
+		var nm: Label = b.find_child("Caption", true, false)
+		var fs := 12
+		while fs > 9 and nm.get_theme_font("font").get_string_size(nm.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w - 2.0:
+			fs -= 1
+		nm.add_theme_font_size_override("font_size", fs)
+
+## Botón de una mecánica en la barra, detrás de `after`. `caption` es una clave de texto y `shown`
+## dice si ya toca enseñarlo.
 func add_action(action: String, glyph: String, key: String, caption: String, shown: Callable, after: String = "pulse") -> void:
 	var b := _action_button(action, glyph, key, caption, caption)
 	action_bar.move_child(b, _action_buttons[after].get_index() + 1)
@@ -422,6 +463,7 @@ func _refresh_action_bar() -> void:
 	var mine: Array = ["build", "inventory", "map", "quests", "companions", "scan", "pulse"] + _shown_when.keys()
 	_action_seps.pulse.visible = _any_action(mine) and _action_buttons.vehicle.visible
 	_action_seps.vehicle.visible = _any_action(mine + ["vehicle"])
+	_fit_bar()
 
 func _any_action(list: Array) -> bool:
 	return list.any(func(k): return _action_buttons[k].visible)
@@ -719,7 +761,7 @@ func _build_dialog() -> void:
 	dialog_text.add_theme_font_size_override("normal_font_size", 19)
 	dialog_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(dialog_text)
-	dialog_next = UiTheme.key_hint("Enter", tr("ui_continue"), 12, UiTheme.DIM)
+	dialog_next = UiTheme.key_hint("Enter", "ui_continue", 12, UiTheme.DIM)
 	dialog_next.size_flags_horizontal = Control.SIZE_SHRINK_END
 	v.add_child(dialog_next)
 	dialog.visible = false
