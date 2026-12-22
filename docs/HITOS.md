@@ -9,4 +9,5 @@
 | 0.5.0 | Corrección 3 de Inge: gráficos nuevos (suelo con texturas, hierba densa, naturaleza nueva en los 4 planetas, agua, luz, partículas y 4 niveles de calidad). | Entregado (.exe Windows) |
 | 0.6.0 | Los 24 edificios rediseñados, cada uno con modelo propio y partes que giran con energía. | Entregado (.exe Windows) |
 | 0.7.0 | Corrección 4 de Inge: tutoriales nuevos (guía que calcula el siguiente paso de cualquier misión, 53 lecciones que salen cuando hacen falta, ayuda F1 y tres niveles de ayuda), en los 6 idiomas. | Entregado (.exe Windows) |
+| 0.7.1 | La flecha de la guía ya señala el Núcleo de IA aunque lo tape el panel del objetivo. | Entregado (.exe Windows) |
 | Después | Canciones con voz (prompts en `PROMPTS_CANCIONES.md`), nombre definitivo del robot protagonista, más planetas. | Pendiente |
