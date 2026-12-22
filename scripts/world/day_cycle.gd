@@ -201,6 +201,9 @@ func update_now() -> void:
 	sky_mat.set_shader_parameter("star_amount", night)
 	sky_mat.set_shader_parameter("nebula_amount", 0.15 + 0.5 * night)
 	env.glow_intensity = 0.35 + 0.45 * night
+	# Un lugar cerrado pone su propia luz encima de la del día
+	if Game.world != null and Game.world.interior != null and Game.world.interior.has_method("dress"):
+		Game.world.interior.dress(self)
 
 func _arc_t(h: float, rise: float, set_h: float) -> float:
 	var x := h

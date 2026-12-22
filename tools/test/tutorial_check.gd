@@ -31,6 +31,8 @@ func _run() -> void:
 	hud.tutorial.set_process(false)
 	for p in hud.tutorial.PARTS:
 		hud.reveal(p, true)
+	for p in hud.parts:      # las de las mecánicas, que se esconden hasta que sirven
+		hud.parts[p].show()
 	source = _read("res://scripts", ".gd") + _read("res://data", ".json")
 	var ids := {}
 	for l in Lessons.all():
@@ -95,7 +97,8 @@ func _exists(c: String) -> bool:
 			match d.get_slice(":", 0):
 				"build": return Data.buildings.has(d.get_slice(":", 1))
 				"window": return FileAccess.file_exists("res://scripts/ui/%s.gd" % d.get_slice(":", 1))
-			return ['did("%s', 'tutorial_event.emit("%s', 'on_event("%s'].any(func(s): return (s % d) in source)
+			return ['did("%s', 'tutorial_event.emit("%s', 'on_event("%s'].any(func(s): return (s % d) in source) \
+				or ('tutorial_event.emit("%s:" + ' % d.get_slice(":", 0)) in source      # «light_fill:» + color
 	return true
 
 # ------------------------------------------------------------------ tamaño

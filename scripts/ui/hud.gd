@@ -466,6 +466,8 @@ func _pop(c: Control) -> void:
 	tw.tween_property(c, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_CUBIC)
 	c.set_meta("pulse_tw", tw)
 
+var parts := {}                # partes de la interfaz que añaden las mecánicas: nombre -> Control
+
 ## Rectángulo en pantalla de una parte de la interfaz (para los focos de las lecciones).
 func part_rect(part: String) -> Rect2:
 	var c: Control = null
@@ -478,8 +480,7 @@ func part_rect(part: String) -> Rect2:
 		"resources": c = res_grid.get_parent()
 		"bar": c = action_bar.get_parent()
 		_:
-			if part.begins_with("action:"):
-				c = _action_buttons.get(part.substr(7))
+			c = _action_buttons.get(part.substr(7)) if part.begins_with("action:") else parts.get(part)
 	if c == null or not c.is_visible_in_tree():
 		return Rect2()
 	return c.get_global_rect()
@@ -547,6 +548,10 @@ func _draw_radar() -> void:
 	for i in 12:
 		var aa := a - i * 0.05
 		radar.draw_line(c, c + Vector2(cos(aa), sin(aa)) * r, Color(0.36, 0.95, 1.0, 0.16 * (1.0 - i / 12.0)), 2.0)
+	if w.interior != null:      # en un lugar cerrado solo se ve lo que hay en él
+		w.systems.draw_radar(self, func(p: Vector3): return _radar_pt(w, p, c, r))
+		radar.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(5, 5), c + Vector2(-5, 5)]), UiTheme.PINK)
+		return
 	for b in w.colony.buildings:
 		var p := _radar_pt(w, b.global_position, c, r)
 		radar.draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), UiTheme.CYAN)
@@ -599,6 +604,38 @@ func _set_prompt(key: String, text: String, extra: String = "") -> void:
 	prompt_row.add_child(UiTheme.title(text, 18, UiTheme.TEXT))
 	if extra != "":
 		prompt_row.add_child(UiTheme.label(extra, 15, UiTheme.GOLD))
+
+var _also: PanelContainer
+var _also_key := ""
+var _also_t := 0.0
+
+## Otra tecla que sirve aquí, encima de la indicación de E. Hay que repetirla mientras valga:
+## al dejar de pedirla se esconde sola.
+func also(key: String, text: String, color: Color) -> void:
+	_also_t = 0.2
+	if _also == null:
+		_also = _panel(Control.PRESET_CENTER_BOTTOM, "", PROMPT_MARGIN)
+		var h := HBoxContainer.new()
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		_also.add_child(h)
+	if _also_key != key + "|" + text:
+		_also_key = key + "|" + text
+		var h := _also.get_child(0)
+		for c in h.get_children():
+			h.remove_child(c)
+			c.queue_free()
+		h.add_child(UiTheme.keycap(key, 16))
+		h.add_child(UiTheme.title(text, 17, color.lerp(Color.WHITE, 0.3)))
+		_also.reset_size()
+
+func _tick_also(delta: float) -> void:
+	if _also == null:
+		return
+	_also_t -= delta
+	_also.visible = _also_t > 0.0 and window == null and not build_ctrl.active
+	var floor_y := prompt.offset_bottom - (prompt.size.y + 6.0 if prompt.visible else 0.0)
+	_also.offset_bottom = floor_y
+	_also.offset_top = floor_y
 
 # ------------------------------------------------------------------ avisos
 func _build_toasts() -> void:
@@ -838,6 +875,7 @@ func _process(delta: float) -> void:
 		_refresh_quests()
 	_place_toasts()
 	_update_prompt(w)
+	_tick_also(delta)
 	_update_dialog(delta)
 	_update_scan(delta, w)
 	_update_markers(w)
@@ -952,6 +990,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if window != null or build_ctrl.active:
+		return
+	if Game.world != null and Game.world.interior != null and (event.is_action_pressed("build") or event.is_action_pressed("map")):
+		toast(tr("toast_not_inside"), Color(1, 0.8, 0.5))
+		Sfx.play("deny", -6.0)
 		return
 	if event.is_action_pressed("build"):
 		open_window(preload("res://scripts/ui/build_menu.gd").new())

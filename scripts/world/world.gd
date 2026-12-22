@@ -782,6 +782,11 @@ func _tick_hazards(delta: float) -> void:
 	cr.global_position = p
 
 func _tick_audio() -> void:
+	if interior != null and interior.has_method("audio"):      # [música, ambiente] del lugar cerrado
+		var own: Array = interior.audio()
+		Sfx.music(own[0])
+		Sfx.ambience(own[1])
+		return
 	var m: String
 	if planet_id == "fronda":
 		m = "fronda_" + Clock.phase

@@ -75,34 +75,46 @@ func _coldest(n: int) -> Array:
 	list.sort_custom(func(x, y): return x.cold > y.cold)
 	return list.slice(0, n)
 
-## Cortina de nieve que cruza la colonia.
+## Cortina de nieve que cruza la colonia: rachas finas en el sentido del viento y niebla baja.
 func _wall(dir: Vector3) -> Node3D:
 	var n := Node3D.new()
+	var streak := PlaneMesh.new()
+	streak.size = Vector2(2.6, 0.075)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	n.add_child(_snow(320, streak, m, 0.6, 1.5, 0.75, 4.0))
+	n.add_child(_snow(54, QuadMesh.new(), SkyFront.soft_mat(), 5.0, 10.0, 0.13, 1.6))
+	n.rotation.y = atan2(-dir.z, dir.x)      # +X del nodo hacia donde sopla
+	return n
+
+func _snow(amount: int, mesh: Mesh, mat: Material, small: float, big: float, alpha: float, high: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = 260
+	p.amount = amount
 	p.lifetime = 1.5
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(3.0, 4.5, 46.0)
+	p.emission_box_extents = Vector3(4.0, high, 46.0)
 	p.direction = Vector3.RIGHT
-	p.spread = 16.0
+	p.spread = 7.0
 	p.gravity = Vector3(0, -1.0, 0)
 	p.initial_velocity_min = 13.0
-	p.initial_velocity_max = 24.0
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 3.4
-	p.position.y = 3.5
-	p.material_override = SkyFront.soft_mat()
-	p.mesh = QuadMesh.new()
+	p.initial_velocity_max = 25.0
+	p.scale_amount_min = small
+	p.scale_amount_max = big
+	p.position.y = high
+	p.mesh = mesh
+	p.material_override = mat
 	var g := Gradient.new()
 	g.set_color(0, Color(0.92, 0.98, 1.0, 0.0))
 	g.set_color(1, Color(0.8, 0.92, 1.0, 0.0))
-	g.add_point(0.25, Color(0.94, 0.98, 1.0, 0.34))
+	g.add_point(0.25, Color(0.94, 0.98, 1.0, alpha))
+	g.add_point(0.7, Color(0.94, 0.98, 1.0, alpha * 0.7))
 	p.color_ramp = g
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.add_child(p)
-	n.rotation.y = atan2(-dir.z, dir.x)      # +X del nodo hacia donde sopla
-	return n
+	return p
 
 func tick(delta: float) -> void:
 	super(delta)

@@ -7,6 +7,7 @@ extends SkyFront
 const Fx := preload("res://scripts/entities/fx.gd")
 const HOT := Color("ff8a3a")
 const ASH := Color("5b524d")
+const HEAT := 0.55             # cuánto tapa el brillo a una piedra recién caída
 
 var vents: Array = []          # en orden de estallido: {pos, node, glow, smoke, ring}
 var drops: Array = []          # trozos calientes en el suelo: {node, pos, item, left, wait}
@@ -169,7 +170,7 @@ func _spit(at: Vector3) -> void:
 		var n := MeshInstance3D.new()
 		n.mesh = Models.mesh(cfg.models[item])
 		n.scale = Vector3.ONE * 0.34
-		var m: StandardMaterial3D = Fx._mat(Color(HOT, 0.85))
+		var m: StandardMaterial3D = Fx._mat(Color(HOT, HEAT))
 		n.material_overlay = m
 		n.rotation = Vector3(_rng.randf() * 0.8, _rng.randf() * TAU, _rng.randf() * 0.8)
 		add_child(n)
@@ -193,7 +194,7 @@ func _tick_drops(delta: float) -> void:
 			continue
 		d.left -= delta
 		var k := clampf(d.left / float(cfg.cool), 0.0, 1.0)
-		d.mat.albedo_color.a = 0.85 * k
+		d.mat.albedo_color.a = HEAT * k
 		if flat(d.pos, me) < 1.5 and world.interior == null:
 			Game.add_item(d.item, 1, d.pos + Vector3.UP * 1.6)
 			Sfx.play("pop", -8.0, _rng.randf_range(0.9, 1.2))
@@ -282,7 +283,7 @@ static func _smoke(amount: int, life: float, small: float, big: float) -> CPUPar
 func _column() -> Node3D:
 	var n := Node3D.new()
 	n.position.y = 2.2
-	var fire := _smoke(70, 1.5, 0.8, 2.4)
+	var fire := _smoke(130, 1.5, 1.6, 3.8)
 	fire.preprocess = 0.0
 	fire.spread = 13.0
 	fire.initial_velocity_min = 12.0
