@@ -46,7 +46,7 @@ func run() -> void:
 				await seconds(1.0)
 				await shot("%s_3_medias" % d.id)
 		await seconds(1.0)
-		await _walk_to(range(room.logic.map.size()).filter(func(i): return room.logic.beside(i, room.logic.goal)))
+		await _to_goal()
 		_face(room.to_global(room.spot(room.logic.goal)))
 		await seconds(0.6)
 		await shot("%s_4_pedestal" % d.id)

@@ -174,10 +174,7 @@ func _show_next() -> void:
 	if _waiting.is_empty() or hud.window != null or hud.talking() or hud.tutorial.summary_open():
 		return
 	var pick := {}
-	var closed: bool = Game.world.interior != null      # ahí dentro solo hablan las mecánicas
 	for l in _waiting:
-		if closed and not l.when.any(func(c): return c.begins_with("sys:")):
-			continue
 		var urgent: bool = l.get("urgent", false)
 		if hud.build_ctrl.active and not urgent and l.get("during", "") != "placing":
 			continue

@@ -4,6 +4,6 @@
   {"id": "release", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:full", "did:light_fill"], "done": ["did:light_use"], "keys": "T", "spot": "flasks"},
   {"id": "nightlight", "topic": "explore", "icon": "glyph:moon", "when": ["phase:night", "sys:light:spark"], "done": ["did:light_fill:night"], "keys": "Z", "urgent": true},
   {"id": "light_door", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:door", "sys:light:has"], "done": ["did:light_door:gem"], "keys": "T"},
-  {"id": "light_room", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:room"], "done": ["did:light_room:give"], "keys": "T", "urgent": true}
+  {"id": "light_room", "inside": true, "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:room"], "done": ["did:light_room:give"], "keys": "T", "urgent": true}
  ]
 }

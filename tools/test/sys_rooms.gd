@@ -152,7 +152,7 @@ func _play(k: int) -> void:
 			print("[p] %s %s: en %s, %s" % [d.id, room.now, room.logic.xy(room.cell_of(w.player.global_position)), path[0]])
 		await _step(path[0])
 	ok(_can_win(), "%s: no se llega al pedestal en %d pasos" % [d.id, steps])
-	await _walk_to(range(room.logic.map.size()).filter(func(i): return room.logic.beside(i, room.logic.goal)))
+	await _to_goal()
 	_face(room.to_global(room.spot(room.logic.goal)))
 	await frames(4)
 	ok(w.player.target_act.get("text", "") == tr("lr_prize"), "%s: E ofrece el cristal: %s" % [d.id, w.player.target_act])
@@ -169,6 +169,14 @@ func _play(k: int) -> void:
 	ok(rooms.inside == null and w.interior == null, "RIKO sale de %s" % d.id)
 	ok(light.flasks() == ["blue", "", "pink"], "y recupera sus frascos: %s" % [light.flasks()])
 	ok(light.flat(w.player.global_position, d.pos) < 6.0, "delante de la puerta")
+
+## Hasta el pedestal. Un reloj que da un paso por el camino hace volver a empezar.
+func _to_goal() -> void:
+	var near_it := range(room.logic.map.size()).filter(func(i): return room.logic.beside(i, room.logic.goal))
+	for k in 12:
+		if room.cell_of(w.player.global_position) in near_it or not _can_win():
+			return
+		await _walk_to(near_it)
 
 func _can_win() -> bool:
 	var a: PackedInt32Array = room.logic.areas(room.opened)
