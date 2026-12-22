@@ -52,6 +52,9 @@ Todo está comentado en `scripts/systems/game_system.gd`. Resumen:
 - **Convergencia**: `convergence_events()` ofrece acontecimientos; `sky.gd` elige uno al día.
 - **Sitios del mundo**: `sites(taken)` devuelve lo que da `place(...)`: un claro, allanado o no, que se despeja y donde no se construye. Se recuerda con la partida.
 - **Tecla E**: `interaction(pos, facing)`. Gana lo que esté más cerca entre mecánicas, edificios y cosas. Con `hold`, usa la barra de cosecha.
+- **Pulso**: `on_pulse(desde)` cuando RIKO lo lanza (Espacio).
+- **Red eléctrica**: `grid_sources()` da otras redes `{pos, range}` a las que se engancha un poste, con su círculo azul al construir; `own_grid(b)` dice qué postes ya están en una de ellas y no tienen que llegar a la baliza.
+- **Choques**: `solids`, una lista de `Vector3(x, z, radio)` con lo que la mecánica ha puesto en el mundo y no se atraviesa.
 - **Interfaz**: `draw_map`, `map_legend`, `draw_radar`, `station_section`, `building_status`. En `setup()`: `world.hud.status_box` admite filas propias bajo la batería y `world.hud.add_action(...)`, botones en la barra.
 - **Robots**: `Game.set_duty(id, "follow" | "pilot" | "")` saca a un robot de la colonia; mientras lo tenga, lo mueve la mecánica que responda en `companion_tick`.
 - **Misiones y guía**: `objective_value`, `objective_label` y `guide_objective` para tipos de objetivo nuevos; `guide_spot` para lo que está escondido; `guide_blocked`, si la mecánica puede parar un edificio.
@@ -95,6 +98,7 @@ godot --headless --fixed-fps 60 --path . -- --tutocheck             # lecciones 
 godot --headless --fixed-fps 20 --path . -- --jugador=metas         # la guía, para todo
 godot --headless --fixed-fps 20 --path . -- --jugador=act1 --ritmo=2.5 --seed=7
 godot --headless --fixed-fps 20 --path . -- --jugador=robots
+godot --headless --fixed-fps 20 --path . -- --jugador=piezas --seed=7   # busca las seis piezas andando
 godot --headless --fixed-fps 20 --path . -- --smoke
 godot --headless --fixed-fps 20 --path . -- --jugador=todo --seed=1234   # 8 min, la historia entera
 ```

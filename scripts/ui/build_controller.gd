@@ -63,6 +63,11 @@ func start(p_id: String) -> void:
 			var gr := _grid_ring(n.global_position, n.def.grid_range)
 			Game.world.add_child(gr)
 			grid_rings.append(gr)
+	if id == "pylon":
+		for n in Game.world.systems.grid_sources():
+			var gr := _grid_ring(n.pos, n.range)
+			Game.world.add_child(gr)
+			grid_rings.append(gr)
 	hint_panel = PanelContainer.new()
 	hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_parent().root.add_child(hint_panel)
@@ -139,6 +144,8 @@ func _process(_delta: float) -> void:
 	ring.global_position = pos + Vector3.UP * 0.15
 	var d := Data.building(id)
 	off_grid = reason == "" and BuildingScript.uses_grid(d) and not w.colony.in_grid(pos, d.get("radius", 2.0))
+	if off_grid and id == "pylon":
+		off_grid = not w.systems.grid_sources().any(func(n): return n.pos.distance_to(pos) <= n.range + d.radius)
 	var m := mat_bad if reason != "" else (mat_far if off_grid else mat_ok)
 	for g in [ghost] + ghost.get_children():
 		g.material_override = m

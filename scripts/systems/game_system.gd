@@ -10,6 +10,8 @@ var world: Node
 var cfg: Dictionary            # números de data/systems/<id>.json
 var state: Dictionary          # se guarda con la partida
 var here: Dictionary           # se guarda con la partida, uno por planeta
+## Lo que esta mecánica pone en el mundo y choca (un pilar, una roca): Vector3(x, z, radio).
+var solids: Array = []
 
 # ------------------------------------------------------------------ vida
 ## Multiplicadores y sumas que esta mecánica cambia (los nombres, en docs/MECANICAS.md).
@@ -48,6 +50,19 @@ func convergence_events() -> Array:
 ## Un robot con `duty` (acompañar, pilotar…) no trabaja en la colonia: lo mueve quien se lo
 ## encargó. Devuelve true si es cosa de esta mecánica.
 func companion_tick(_robot: Node, _delta: float) -> bool:
+	return false
+
+## RIKO ha lanzado un pulso desde aquí.
+func on_pulse(_from: Vector3) -> void:
+	pass
+
+## Otras redes a las que se puede enganchar un poste, además de la de la baliza:
+## [{pos, range}]. Al colocar un poste se ven con el mismo círculo azul.
+func grid_sources() -> Array:
+	return []
+
+## Este poste ya está enganchado a una de esas redes: no se le pide llegar a la de la baliza.
+func own_grid(_b: Node) -> bool:
 	return false
 
 # ------------------------------------------------------------------ sitios del mundo

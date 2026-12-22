@@ -77,6 +77,19 @@ func convergence_events() -> Array:
 func companion_tick(robot: Node, delta: float) -> bool:
 	return list.any(func(s): return s.companion_tick(robot, delta))
 
+func on_pulse(from: Vector3) -> void:
+	for s in list:
+		s.on_pulse(from)
+
+func grid_sources() -> Array:
+	var out := []
+	for s in list:
+		out.append_array(s.grid_sources())
+	return out
+
+func own_grid(b: Node) -> bool:
+	return list.any(func(s): return s.own_grid(b))
+
 func sites(taken: Array) -> Array:
 	var out := []
 	for s in list:

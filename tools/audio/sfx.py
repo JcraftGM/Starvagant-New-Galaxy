@@ -363,6 +363,42 @@ def rover_loop():
     return y * 0.5 + gr + tread
 
 
+# ------------------------------------------------------------- búsqueda de piezas (search.gd)
+def search_ping():
+    """Gota de sonar: un toque de cristal con una cola corta. Se repite más deprisa al acercarse."""
+    n = n_(0.5)
+    t = tt(n)
+    y = np.sin(2 * np.pi * 988 * t + 1.6 * np.sin(2 * np.pi * 1976 * t) * env_perc(n, 0.001, 0.03)) * env_perc(n, 0.002, 0.09)
+    y += np.sin(2 * np.pi * 1482 * t) * env_perc(n, 0.002, 0.05) * 0.35
+    y += np.sin(2 * np.pi * 494 * t) * env_perc(n, 0.003, 0.06) * 0.3
+    return _verb(y, 0.7, 0.25, 0.7, seed=41)
+
+
+def search_static():
+    """Ruido de radio en bucle exacto de 2 s: siseo, chasquidos y una portadora que tiembla."""
+    L = n_(2.0)
+    X = n_(0.4)
+    t = tt(L)
+    y = S.fold_xfade(bp(noise(L + X, 51), 700, 5200), L) * (0.7 + 0.3 * np.sin(2 * np.pi * S.qfreq(1.5, L) * t))
+    y += S.fold_xfade(bp(noise(L + X, 52), 200, 900), L) * 0.5
+    r = rng_(53)
+    for _ in range(26):
+        i = r.integers(0, L - 900)
+        y[i:i + 900] += r.uniform(-1, 1, 900) * np.linspace(1, 0, 900) ** 3 * r.uniform(0.4, 1.3)
+    y += np.sin(2 * np.pi * S.qfreq(1870, L) * t + 3.0 * np.sin(2 * np.pi * S.qfreq(5, L) * t)) * 0.07
+    return y
+
+
+def search_tone():
+    """Señal limpia en bucle exacto de 2 s: una quinta cálida que late despacio."""
+    L = n_(2.0)
+    t = tt(L)
+    y = np.zeros(L)
+    for f, a in ((440, 1.0), (660, 0.55), (880, 0.35), (1320, 0.16), (220, 0.35)):
+        y += np.sin(2 * np.pi * S.qfreq(f, L) * t) * a * (0.85 + 0.15 * np.sin(2 * np.pi * S.qfreq(2, L) * t + f))
+    return np.tanh(y * 0.6)
+
+
 # ------------------------------------------------------------- voces de robot
 VOWELS = {"a": (800, 1200), "e": (450, 1900), "i": (300, 2300), "o": (480, 850), "u": (330, 700),
           "y": (380, 1700)}
@@ -451,11 +487,12 @@ SFX = {
     "build": build, "done": done, "part_found": part_found, "unlock": unlock, "chispa": chispa,
     "zap": zap, "ui_open": ui_open, "ui_close": ui_close, "quest_done": quest_done,
     "typewriter": typewriter, "ship_launch": ship_launch, "jump": jump, "rover_loop": rover_loop,
+    "search_ping": search_ping, "search_static": search_static, "search_tone": search_tone,
 }
 for _i in range(1, 9):
     SFX[f"robot_voice_{_i}"] = (lambda k: (lambda: robot_voice(k)))(_i)
 
-LOOPS = {"rover_loop"}
+LOOPS = {"rover_loop", "search_static", "search_tone"}
 MAXLEN = {"ship_launch": (5.6, 0.8), "jump": (3.0, 0.5)}
 MAXLEN.update({f"robot_voice_{k}": (1.0, 0.15) for k in range(1, 9)})
 

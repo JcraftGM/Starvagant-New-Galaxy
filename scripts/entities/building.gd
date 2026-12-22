@@ -120,7 +120,7 @@ static func uses_grid(d: Dictionary) -> bool:
 	return d.get("power", 0.0) != 0.0 or d.has("solar") or d.has("store") or d.has("grid_range")
 
 func needs_grid() -> bool:
-	return id != "beacon" and uses_grid(def)
+	return id != "beacon" and uses_grid(def) and not Game.world.systems.own_grid(self)
 
 func is_working() -> bool:
 	if def.has("station"):

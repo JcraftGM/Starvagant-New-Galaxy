@@ -556,9 +556,9 @@ func _draw_radar() -> void:
 			radar.draw_circle(_radar_pt(w, n.global_position, c, r), 3.5, Color(Data.robots.get(cd.id, {}).get("color", "#ffffff")))
 	if w.vehicle:
 		radar.draw_circle(_radar_pt(w, w.vehicle.global_position, c, r), 4.0, Color.WHITE)
-	if Game.has_flag("radar") and w.planet_id == "fronda":
+	if w.planet_id == "fronda":
 		for f in w.features:
-			if f.kind == "part" and not Game.planet_state().harvested.has(f.id):
+			if f.kind == "part" and w.systems.get_system("search").pinned(f):
 				var fp := _radar_pt(w, Vector3(f.pos.x, 0, f.pos.y) + Vector3(0, w.player.global_position.y, 0), c, r)
 				radar.draw_circle(fp, 4.5, UiTheme.GOLD)
 	w.systems.draw_radar(self, func(p: Vector3): return _radar_pt(w, p, c, r))
@@ -790,7 +790,7 @@ func _update_scan(delta: float, w: Node) -> void:
 		scan_t = 0.0
 
 func _update_markers(w: Node) -> void:
-	# Con el radar, las piezas restantes se marcan siempre en pantalla.
+	# Con el radar, las piezas ya vistas (en modo guiado, todas) se marcan siempre en pantalla.
 	for c in markers.get_children():
 		c.queue_free()
 	if not Game.has_flag("radar") or w.planet_id != "fronda":
@@ -798,7 +798,7 @@ func _update_markers(w: Node) -> void:
 	var cam: Camera3D = w.camera_rig.camera
 	var vp := root.get_viewport_rect().size
 	for f in w.features:
-		if f.kind != "part" or Game.planet_state().harvested.has(f.id):
+		if f.kind != "part" or not w.systems.get_system("search").pinned(f):
 			continue
 		var p := Vector3(f.pos.x, w.height_at(f.pos.x, f.pos.y) + 2.0, f.pos.y)
 		if cam.is_position_behind(p):
