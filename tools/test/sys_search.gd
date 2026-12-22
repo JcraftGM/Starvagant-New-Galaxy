@@ -312,6 +312,7 @@ func _wing() -> void:
 	ok(t.lit[0] > 0.0 and t.lit[1] <= 0.0, "un pulso enciende el cristal de al lado")
 	await seconds(s.cfg.wing.hold + 0.3)
 	ok(t.lit[0] <= 0.0, "y se apaga solo")
+	await _wing_light(t)
 	for i in 3:
 		await _go(t.pillars[i] + (t.pillars[i] - t.f.pos).normalized() * 1.5)
 		w.player._pulse_cd = 0.0
@@ -321,6 +322,26 @@ func _wing() -> void:
 	p = w.resolve_collision(_at(t.f.pos + Vector2(4.4, 0)), 0.45)
 	near(Vector2(p.x, p.z).distance_to(t.f.pos), 4.4, "la cúpula ya no estorba", 0.05)
 	ok(await _grab("wing"), "el Ala se recupera")
+
+## El otro modo de abrir el Ala: soltar luz rosa junto al cierre (mecánica «light», si está).
+func _wing_light(t: Node) -> void:
+	var light: GameSystem = w.systems.get_system("light")
+	if light == null:
+		return
+	Game.apply_upgrade("lantern")
+	var out: Vector2 = (t.pillars[0] - t.f.pos).normalized().rotated(PI / 3.0)      # entre dos cristales
+	await _go(t.f.pos + out * 7.2)
+	for c in ["blue", "pink"]:
+		light.state.flasks = [c, "", ""]
+		light.state.sel = 0
+		await seconds(0.5)
+		ok((light.goal.get("what", "") == "lock") == (c == "pink"), "T ofrece el cierre solo con su luz: %s, %s" % [c, light.goal.get("what", "")])
+		press("light_use")
+		ok(await until(func(): return t.done(), 4.0) == (c == "pink"), "con luz %s el Ala %s" % [c, "se abre" if c == "pink" else "sigue cerrada"])
+	# Se vuelve a cerrar, para probarlo también con el pulso
+	t.data.erase("done")
+	t._strike()
+	await seconds(12.5)
 
 func _engine() -> void:
 	var t = s.tasks.jump_engine
