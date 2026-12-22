@@ -101,11 +101,12 @@ func hours_left(list: Array) -> float:
 func to_seconds(hours: float) -> float:
 	return hours * hour_seconds * day_mult / maxf(speed, 0.001)
 
-## Multiplicador de energía solar según la fase.
-func solar_factor() -> float:
-	var a := maxf(alfa_elevation(), 0.0)
-	var o := maxf(omega_elevation(), 0.0)
-	return clampf(a * 1.0 + o * 0.6, 0.0, 1.2)
+## Multiplicador de energía solar según la hora. `alfa` y `omega`: lo que aprovecha cada sol un
+## panel con espejos (ver las mejoras del panel en data/buildings.json).
+func solar_factor(alfa: float = 1.0, omega: float = 1.0, h: float = hour) -> float:
+	var a := maxf(alfa_elevation(h), 0.0)
+	var o := maxf(omega_elevation(h), 0.0)
+	return clampf(a * 1.0 * alfa + o * 0.6 * omega, 0.0, 1.2)
 
 func clock_text() -> String:
 	var h := int(hour)

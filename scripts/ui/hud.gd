@@ -245,7 +245,7 @@ func _refresh_quests() -> void:
 		if not main and not pin and (shown_side >= 2 or guided not in ["", a.id]):
 			continue
 		var title := Quests.title_of(q)
-		var col := UiTheme.TEXT if main else UiTheme.readable(Color(Data.robots.get(a.owner, {}).get("color", "#ffffff")))
+		var col := UiTheme.TEXT if main else UiTheme.readable(Color(a.get("color", Data.robots.get(a.owner, {}).get("color", "#ffffff"))))
 		if pin:
 			quest_box.add_child(HSeparator.new())
 			var ph := HBoxContainer.new()
@@ -263,7 +263,7 @@ func _refresh_quests() -> void:
 			shown_side += 1
 			var sep := HSeparator.new()
 			quest_box.add_child(sep)
-			var who := UiTheme.label(Data.robots.get(a.owner, {}).get("name", ""), 12, col)
+			var who := UiTheme.label(a.get("name", Data.robots.get(a.owner, {}).get("name", "")), 12, col)
 			quest_box.add_child(who)
 		if not pin:            # en una meta, el objetivo ya lo dice todo
 			var tl := UiTheme.title(title, 19 if main else 16, col)
@@ -327,7 +327,7 @@ func _refresh_resources() -> void:
 		h.add_theme_constant_override("separation", 2)
 		slot.add_child(h)
 		h.add_child(UiTheme.item_icon(id, 30))
-		var n := UiTheme.title(_short(Game.count(id)), 15, UiTheme.TEXT)
+		var n := UiTheme.title(_short(Game.count(id)), 15, UiTheme.TEXT if Game.room(id) > 0 else UiTheme.RED)
 		n.custom_minimum_size = Vector2(30, 0)
 		h.add_child(n)
 		res_grid.add_child(slot)

@@ -4,6 +4,7 @@ render_mode depth_draw_opaque, cull_disabled, specular_schlick_ggx;
 // (× color de instancia), viento, recorte cuando tapa al jugador y emisión para "Glow".
 
 #include "common.gdshaderinc"
+#include "paint.gdshaderinc"
 
 uniform float wind = 0.0;          // 0 = rígido
 uniform float emissive = 0.0;      // 0 = no emite
@@ -12,6 +13,7 @@ uniform float roughness_v = 0.85;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float fade_canopy = 0.0;   // 1 = se desvanece si tapa al jugador o le hace de techo; 0.5 = solo si lo tapa
 uniform float glow_night_boost = 1.0;
+uniform vec4 paint : source_color = vec4(0.0);   // color que sustituye al naranja (0 de opacidad: ninguno)
 uniform float soft_up = 0.0;       // 1 = hoja/pétalo: se ilumina como el suelo, sin caras negras
 
 varying float world_y;
@@ -44,6 +46,9 @@ void fragment() {
 		}
 	}
 	vec3 c = COLOR.rgb * tint.rgb;
+	if (paint.a > 0.0 && emissive == 0.0) {
+		c = painted(c, paint);
+	}
 	if (soft_up > 0.0 && !FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

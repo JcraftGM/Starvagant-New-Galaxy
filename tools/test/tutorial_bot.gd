@@ -513,9 +513,11 @@ func _press(b) -> bool:
 	return true
 
 ## Botón con uno de estos textos; si hay varios, uno que se pueda pulsar.
+## Un botón por su texto o por el nombre que le puso la ventana (WindowBase._mark).
 func _button(root: Node, texts: Array) -> Button:
-	var on := _find(root, func(n): return n is Button and n.text in texts and not n.disabled)
-	return on if on != null else _find(root, func(n): return n is Button and n.text in texts)
+	var known := func(n): return n is Button and (n.text in texts or n.get_meta("guide", "") in texts)
+	var on := _find(root, func(n): return known.call(n) and not n.disabled)
+	return on if on != null else _find(root, known)
 
 func _find(n: Node, ok: Callable) -> Node:
 	if n == null:

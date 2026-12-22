@@ -80,7 +80,7 @@ func check_place(id: String, pos: Vector3) -> String:
 					if Vector2(t.p.x - pos.x, t.p.z - pos.z).length() < r + Kinds.collide_radius(t.k) * t.s:
 						return "toast_overlap"
 	if d.has("auto") and d.auto.get("infinite", false):
-		if find_resource(pos, d.auto.kinds, d.auto.range).is_empty():
+		if find_resource(pos, BuildingScript.reach_kinds(d), d.auto.range).is_empty():
 			return "toast_needs_ore"
 	if d.has("needs") and find_resource(pos, [d.needs], 6.0).is_empty():
 		return "toast_needs_" + d.needs
@@ -132,7 +132,7 @@ func remove(b: Node) -> void:
 	# Devuelve la mitad del coste
 	var cost: Dictionary = d.get("cost", {})
 	for k in cost:
-		Game.add_item(k, int(ceil(cost[k] * 0.5)))
+		Game.add_item(k, int(ceil(cost[k] * 0.5)), null, true)
 	buildings.erase(b)
 	b.queue_free()
 	_rebuild_colliders()
@@ -195,6 +195,40 @@ func find_resource(pos: Vector3, kinds: Array, rng_m: float) -> Dictionary:
 					bd = d
 					best = {"chunk": c, "index": i, "thing": t}
 	return best
+
+## Lo que hay a mano de estos tipos: {tipo: {n: cuántas cosas, near: la más cercana}}.
+func survey(pos: Vector3, kinds: Array, rng_m: float) -> Dictionary:
+	var w: Node = Game.world
+	var out := {}
+	var key: Vector2i = w.chunk_of(pos)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var c: Chunk = w.chunks.get(key + Vector2i(dx, dz))
+			if c == null:
+				continue
+			for i in c.things.size():
+				var t: Dictionary = c.things[i]
+				var d := Vector2(t.p.x - pos.x, t.p.z - pos.z).length()
+				if d >= rng_m or not t.alive or not kinds.any(func(k): return t.k == k or t.k.begins_with(k + "_")):
+					continue
+				var e: Dictionary = out.get_or_add(t.k, {"n": 0, "d": INF})
+				e.n += 1
+				if d < e.d:
+					e.d = d
+					e["near"] = {"chunk": c, "index": i, "thing": t}
+	return out
+
+## ¿Está cargado todo el terreno que rodea este punto?
+func loaded_around(pos: Vector3) -> bool:
+	var w: Node = Game.world
+	var key: Vector2i = w.chunk_of(pos)
+	var lim := int(w.gen.half / ChunkBuilder.SIZE)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := key + Vector2i(dx, dz)
+			if mini(k.x, k.y) >= -lim and maxi(k.x, k.y) < lim and not w.chunks.has(k):
+				return false
+	return true
 
 func count(id: String) -> int:
 	var n := 0

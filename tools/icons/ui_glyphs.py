@@ -211,8 +211,19 @@ def arrow():
     save(im, "arrow")
 
 
+def ship():
+    im, d = new()
+    d.polygon([(128, 28), (168, 96), (168, 176), (88, 176), (88, 96)], outline=C, width=W)
+    d.polygon([(82, 118), (82, 182), (36, 206)], fill=C)
+    d.polygon([(174, 118), (174, 182), (220, 206)], fill=C)
+    d.ellipse((108, 84, 148, 124), fill=C)
+    line(d, [(108, 198), (108, 226)], 14)
+    line(d, [(148, 198), (148, 226)], 14)
+    save(im, "ship")
+
+
 for f in [build, inventory, map_, journal, robots, scan, pulse, vehicle, help_, gear, battery, bolt, sun, moon,
-          target, check, close, lock, star, heart, arrow]:
+          target, check, close, lock, star, heart, arrow, ship]:
     f()
 print("glifos:", len(os.listdir(OUT)))
 

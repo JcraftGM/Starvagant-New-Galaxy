@@ -31,6 +31,9 @@ var facts: Array = []
 ## Segundos desde que se guardó la partida cargada (-1 si no se sabe o es nueva).
 var away_seconds: float = -1.0
 
+## Tope de cada recurso; 0 es sin tope. Lo pone scripts/systems/economy.gd.
+var storage: int = 0
+
 # Red eléctrica (se recalcula cada segundo en la colonia activa)
 var power_produced: float = 0.0
 var power_consumed: float = 0.0
@@ -52,7 +55,7 @@ func _setup_input() -> void:
 		"build": [KEY_B], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "quests": [KEY_J],
 		"pulse": [KEY_SPACE], "scan": [KEY_F], "vehicle": [KEY_V], "pause": [KEY_ESCAPE],
 		"companions": [KEY_C], "cancel": [KEY_X], "help": [KEY_F1, KEY_H], "guide": [KEY_G],
-		"light_use": [KEY_T], "light_store": [KEY_Z],
+		"light_use": [KEY_T], "light_store": [KEY_Z], "routes": [KEY_N],
 	}
 	for i in 5:
 		keys["flask_%d" % (i + 1)] = [KEY_1 + i]
@@ -94,6 +97,7 @@ func new_game(p_seed: int = -1) -> void:
 	guide_state = {}
 	systems = {}
 	facts = []
+	storage = 0
 	away_seconds = -1.0
 	Clock.day = 1
 	Clock.hour = Data.game.get("start_hour", 1.0)
@@ -146,16 +150,30 @@ func set_duty(cid: String, d: String) -> void:
 func count(id: String) -> int:
 	return int(inventory.get(id, 0))
 
-func add_item(id: String, amount: int = 1, world_pos: Variant = null) -> void:
+## Cuánto cabe todavía de un recurso. Los que llevan «free» en data/items.json no ocupan sitio.
+func room(id: String) -> int:
+	if storage <= 0 or Data.items.get(id, {}).get("free", false):
+		return 1 << 30
+	return maxi(0, storage - count(id))
+
+## Suma (o resta) unidades y devuelve cuántas entraron. Lo que no cabe en los almacenes se
+## pierde, salvo con `always`: premios, recetas, compras y cargamentos entran siempre.
+func add_item(id: String, amount: int = 1, world_pos: Variant = null, always: bool = false) -> int:
 	if amount == 0:
-		return
-	inventory[id] = count(id) + amount
-	if inventory[id] <= 0:
-		inventory.erase(id)
-	Events.inventory_changed.emit()
+		return 0
+	var put := amount if always else mini(amount, room(id))
+	if put != 0:
+		inventory[id] = count(id) + put
+		if inventory[id] <= 0:
+			inventory.erase(id)
+		Events.inventory_changed.emit()
 	if amount > 0:
-		Events.item_gained.emit(id, amount, world_pos if world_pos != null else Vector3.INF)
+		if put > 0:
+			Events.item_gained.emit(id, put, world_pos if world_pos != null else Vector3.INF)
+		if put < amount:
+			Events.item_lost.emit(id, amount - put)
 		Quests.on_event("collect", id, amount)
+	return put
 
 func has_items(cost: Dictionary) -> bool:
 	for id in cost:
@@ -264,6 +282,7 @@ func load_game(s: int = 0) -> bool:
 	guide_state = d.get("guide", {})
 	systems = d.get("systems", {})
 	facts = d.get("facts", [])
+	storage = 0
 	var at: float = d.get("saved_at", 0.0)
 	away_seconds = maxf(0.0, Time.get_unix_time_from_system() - at) if at > 0.0 else -1.0
 	Clock.day = int(d.get("day", 1))

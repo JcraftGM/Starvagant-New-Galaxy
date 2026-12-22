@@ -172,3 +172,9 @@ func section(text: String, parent: Control) -> void:
 	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(line)
 	parent.add_child(h)
+
+## Le pone a un botón el nombre por el que lo pide la guía (`focus.button`) y lo resalta si le toca.
+func _mark(c: Control, id: String) -> void:
+	c.set_meta("guide", id)
+	if hud.tutorial.focus("button") == id:
+		UiTheme.glow(c)
