@@ -194,7 +194,7 @@ func _controls() -> void:
 		kb.custom_minimum_size = Vector2(120, 0)
 		kb.add_theme_constant_override("separation", 3)
 		for k in String(c[0]).split("+"):
-			kb.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 14))
+			kb.add_child(UiTheme.keycap(UiTheme.key_text(k), 14))
 		h.add_child(kb)
 		h.add_child(UiTheme.label(tr(c[1]), 15))
 		g.add_child(h)

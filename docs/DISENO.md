@@ -157,6 +157,10 @@ escondidos en el planeta 1), fabrica un robot nuevo, sin recuerdos, con personal
   explorar, construir.
 - **Ánimo**: cada robot tiene preferencias (fase del día favorita, tarea que le gusta y tarea que odia). Con buen
   ánimo rinde más; con mal ánimo protesta y rinde menos.
+- **Tripulación**: un robot puede salir con RIKO (dos desde NÁCAR) a cambio de dejar su tarea. Va a su lado, obedece a
+  lo que se señala con el botón derecho y abre sitios que a solas cuestan más o dan menos. Se elige a quién despertar
+  entre tres núcleos. Además, piden favores, se llevan bien o mal entre ellos y comentan lo que ha pasado. Reglas y
+  números: `docs/mecanicas/crew.md`.
 - **Misiones personales**: cada robot tiene una cadena de 3 misiones que va recuperando fragmentos de quién fue
   (pista: todos los núcleos son de la misma nave uriana perdida). Completarla da una mejora única.
 

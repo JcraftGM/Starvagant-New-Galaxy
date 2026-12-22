@@ -25,7 +25,7 @@
 - `scripts/player/robot.gd`: movimiento, batería solar, linterna, recolección, pulso y escáner. `camera_rig.gd`: cámara isométrica (FOV 30, giro de 90°, zoom, inclinación automática si algo tapa al robot).
 - `scripts/entities/colony.gd`: colocación, red eléctrica (BFS desde la baliza y torres), iluminación y cargadores. `building.gd`: colas de fabricación, producción automática.
 - `robot_rig.gd`: cuerpo de RIKO y los compañeros (`RobotRig.crear(id)`): malla con huesos del creador de personajes del original, árbol de animación, gestos y mirada; `robot_retoques.gd` mueve por código párpados, antenas y capas. `robot_faena.gd`: herramienta en la mano, rayo y chispas al cosechar.
-- `companion.gd`: los 8 robots (tareas, ánimo, frases). `vehicle.gd`: rover (deslizador que flota, con el robot sentado). `creature.gd`: plumbos y chispas.
+- `companion.gd`: los 8 robots (tareas, ánimo, frases). Fuera de la colonia, con RIKO, los mueve `scripts/systems/crew.gd` (`docs/mecanicas/crew.md`). `vehicle.gd`: rover (deslizador que flota, con el robot sentado). `creature.gd`: plumbos y chispas.
 
 ## Mecánicas
 - Cada mecánica (la noche, la luz capturada, las rutas…) es un archivo de `scripts/systems/` que hereda de `GameSystem`, con sus números en `data/systems/`, sus lecciones en `data/lessons/`, sus textos en `tools/i18n/m_<id>.py` y su prueba en `tools/test/sys_<id>.gd`. Enganches, reparto de archivos, teclas y pruebas: `docs/MECANICAS.md`.

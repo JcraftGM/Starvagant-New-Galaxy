@@ -96,7 +96,7 @@ func _controls() -> void:
 		kb.custom_minimum_size = Vector2(140, 0)
 		kb.add_theme_constant_override("separation", 4)
 		for k in String(c[0]).split("+"):
-			kb.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 15))
+			kb.add_child(UiTheme.keycap(UiTheme.key_text(k), 15))
 		h.add_child(kb)
 		h.add_child(UiTheme.wrap(tr(c[1]), 16, UiTheme.TEXT, 250))
 		g.add_child(h)
@@ -131,7 +131,7 @@ func _lesson(l: Dictionary) -> void:
 		dr.add_theme_constant_override("separation", 5)
 		v.add_child(dr)
 		for k in String(l.get("keys", "")).split("+", false):
-			dr.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 13))
+			dr.add_child(UiTheme.keycap(UiTheme.key_text(k), 13))
 		dr.add_child(UiTheme.label(act, 14, UiTheme.GOLD))
 	var more := Lessons.text(l.id, "more")
 	if more != "":

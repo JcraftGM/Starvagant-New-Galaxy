@@ -13,6 +13,8 @@ func build() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	list.add_child(grid)
 	var tasks: Array = preload("res://scripts/entities/companion.gd").TASKS
+	var crew: GameSystem = Game.world.systems.get_system("crew")
+	body.add_child(UiTheme.wrap(tr("crew_panel_two" if crew.slots() > 1 else "crew_panel_one"), 14, UiTheme.DIM, 900))
 	for c in Game.companions:
 		var info: Dictionary = Data.robots.get(c.id, {})
 		var col := UiTheme.readable(Color(info.get("color", "#ffffff")))
@@ -56,6 +58,12 @@ func build() -> void:
 			for pk in perks:
 				pn.append(tr("perk_" + pk))
 			v.add_child(UiTheme.wrap("★ " + ", ".join(pn), 12, UiTheme.GREEN, 330))
+		v.add_child(UiTheme.wrap(tr("crew_field") + " " + tr("rob_%s_field" % c.id), 12, UiTheme.TEXT, 330))
+		for t in crew.ties(c.id):
+			if crew.talk.knows(c.id, t[0]):
+				v.add_child(preload("res://scripts/ui/talk_panel.gd").tie_label(crew, t, 12))
+		if not crew.talk.request(c.id).is_empty():
+			v.add_child(UiTheme.wrap("♥ " + (crew.talk.progress(c.id) if crew.talk.request(c.id).heard else tr("crew_wants")), 13, UiTheme.GOLD, 330))
 		var th := HBoxContainer.new()
 		v.add_child(th)
 		th.add_child(UiTheme.label(tr("ui_task"), 14, UiTheme.DIM))
@@ -75,3 +83,10 @@ func build() -> void:
 				n.target = {}
 				n._say("assign"))
 		th.add_child(ob)
+		var bh := HBoxContainer.new()
+		v.add_child(bh)
+		if c.get("duty", "") in ["", "follow"]:
+			var tb := button(tr("crew_talk"), func(): crew.open_talk(c.id))
+			tb.focus_mode = Control.FOCUS_NONE
+			bh.add_child(tb)
+		bh.add_child(preload("res://scripts/ui/talk_panel.gd").buttons(crew, c.id, hud))
