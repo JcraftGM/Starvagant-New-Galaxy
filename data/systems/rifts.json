@@ -1,0 +1,38 @@
+{
+  "open": {"cell": 300, "jitter": 45, "edge": 90, "clear": 8, "near": 250, "weight": 1.0, "after": "act1"},
+  "legs": [
+    {"long": [14, 14], "short": 14},
+    {"long": [20, 20], "short": 20},
+    {"long": [30, 30], "short": 30}
+  ],
+  "last": 40,
+  "hits": 3,
+  "values": [1.0, 1.2, 1.5, 1.9, 2.4, 3.0, 4.0],
+  "loot": {
+    "fronda": {"crystal": 2, "pollen": 2, "sap": 1, "titanium_coin": 1},
+    "ceniza": {"obsidian": 2, "titanium": 2, "sulfur": 1, "titanium_coin": 1},
+    "nacar": {"ice": 2, "pearl": 1, "crystal": 1, "cold_plasma": 0.5, "titanium_coin": 1},
+    "umbra": {"crystal": 2, "exotic_matter": 1, "cold_plasma": 0.5, "titanium_coin": 1}
+  },
+  "planets": {"umbra": {"cost": 2, "loot": 2}},
+  "fall": {"keep": 0.5, "battery": 20},
+  "pacts": {
+    "at": 2,
+    "bonus": 0.3,
+    "offer": [["silence", "lead", "watch"], ["hunger", "clock", "bare"]],
+    "hunger_cost": 1.2,
+    "clock_drain": 0.25,
+    "bare_keep": 0.0,
+    "watch_hits": 1
+  },
+  "bottom": "memories",
+  "memories": 8,
+  "guard": {"speed": 2.4, "deeper": 0.08, "sight": 6.0, "cone": 34, "notice": 0.55, "rest": 3.5, "stun": 5.0},
+  "hunter": {"speed": 4.6, "reach": 1.5, "rest": 4.0},
+  "sweep": {"speed": 38, "width": 0.7},
+  "wave": {"every": 5.0, "speed": 5.0, "gap": 3.4},
+  "safe": 2.0,
+  "tiles": {"show": 4.5, "again": 3.0, "slip": 1.8},
+  "song": {"notes": 3, "deeper": 0.5, "beat": 0.55},
+  "hold": {"enter": 1.2, "seal": 1.3, "exit": 1.2, "memory": 2.0, "pact": 1.0}
+}

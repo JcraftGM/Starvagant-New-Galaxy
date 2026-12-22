@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 		Game.charge(delta * 1.6 * sf * (0.35 if _in_dark() else 1.0))
 	if w.colony.near_charger(global_position):
 		Game.charge(delta * 12.0)
-	if Game.battery < Game.battery_max * 0.15 and not _low_warned:
+	if Game.battery < Game.battery_max * 0.15 and not _low_warned and w.interior == null:
 		_low_warned = true
 		Events.say.emit(Data.game.ai_name, tr("say_low_battery"))
 	elif Game.battery > Game.battery_max * 0.4:
@@ -295,6 +295,10 @@ func harvest_progress() -> float:
 func pulse() -> void:
 	if _pulse_cd > 0.0:
 		return
+	var inside: Node = Game.world.interior
+	if inside != null and inside.has_method("pulse_blocked") and inside.pulse_blocked():
+		Events.toast.emit(tr("toast_no_pulse"), Color(1, 0.8, 0.5))
+		return
 	if not Game.use_energy(4.0):
 		Events.toast.emit(tr("toast_no_energy"), Color(1, 0.5, 0.4))
 		return
@@ -312,6 +316,9 @@ func pulse() -> void:
 
 func scan() -> void:
 	if _scan_cd > 0.0:
+		return
+	if Game.world.interior != null:
+		Events.toast.emit(tr("toast_not_inside"), Color(1, 0.8, 0.5))
 		return
 	if not Game.use_energy(2.0):
 		return

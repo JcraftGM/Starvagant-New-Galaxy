@@ -547,6 +547,10 @@ func _draw_radar() -> void:
 	for i in 12:
 		var aa := a - i * 0.05
 		radar.draw_line(c, c + Vector2(cos(aa), sin(aa)) * r, Color(0.36, 0.95, 1.0, 0.16 * (1.0 - i / 12.0)), 2.0)
+	if w.interior != null:      # en un lugar cerrado solo se ve lo que hay en él
+		w.systems.draw_radar(self, func(p: Vector3): return _radar_pt(w, p, c, r))
+		radar.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -7), c + Vector2(5, 5), c + Vector2(-5, 5)]), UiTheme.PINK)
+		return
 	for b in w.colony.buildings:
 		var p := _radar_pt(w, b.global_position, c, r)
 		radar.draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), UiTheme.CYAN)
@@ -952,6 +956,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if window != null or build_ctrl.active:
+		return
+	if Game.world != null and Game.world.interior != null and (event.is_action_pressed("build") or event.is_action_pressed("map")):
+		toast(tr("toast_not_inside"), Color(1, 0.8, 0.5))
+		Sfx.play("deny", -6.0)
 		return
 	if event.is_action_pressed("build"):
 		open_window(preload("res://scripts/ui/build_menu.gd").new())
