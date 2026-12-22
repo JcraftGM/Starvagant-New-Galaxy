@@ -7,16 +7,18 @@ extends GameSystem
 const COLORS := {"blue": Color("6fb0ff"), "pink": Color("ff86d6"), "mixed": Color("c79bff"), "night": Color("5fe0c4")}
 const Row := preload("res://scripts/ui/flasks_row.gd")
 const Glow := preload("res://scripts/systems/light/glow.gd")
+const Rooms := preload("res://scripts/systems/light/rooms.gd")
 const Fx := preload("res://scripts/entities/fx.gd")
 
 var goal := {}                 # lo que haría ahora la luz elegida: {what, pos, dist, text, …}
 var lit := {}                  # id de instancia de un edificio -> {b, what, left, glow}
 var ally: Node3D = null        # la chispa que acompaña a RIKO
+var rooms: Node3D              # las salas de luz de este planeta
 var _ally_left := 0.0
 var _pools: Array = []         # luces en el suelo: {glow, zone, left, follow}
 var _asked: Array = []         # cierres que han preguntado hace poco: {pos, colors, t}
 var _log: Array = []           # luces soltadas hace poco: {color, pos, t}
-var _source := {}              # de dónde se puede llenar un frasco ahora
+var at_hand := {}              # de dónde se puede llenar un frasco ahora
 var _filling := {}             # {slot, color, k} mientras se llena
 var _shaft: Node3D = null
 var _prey: Node = null         # chispa a la que se le está quitando la luz
@@ -38,6 +40,16 @@ func setup() -> void:
 	world.hud.status_box.move_child(_row, world.hud.power_row.get_index())
 	world.hud.parts["flasks"] = _row
 	world.hud.add_action("light_use", "flask", "T", "ui_light", has)
+	rooms = Rooms.new()
+	add_child(rooms)
+	rooms.setup(self)
+
+func sites(taken: Array) -> Array:
+	return Rooms.places(self, taken)
+
+## Cómo se consigue lo que abren las salas (los dos frascos de más).
+func guide_objective(o: Dictionary, _left: int, guide: RefCounted) -> Dictionary:
+	return rooms.guide_step(guide) if o.t == "unlock" and o.v == "light_rooms" else {}
 
 # ------------------------------------------------------------------ los frascos
 func has() -> bool:
@@ -97,12 +109,12 @@ func filling_color() -> String:
 
 ## Aclaración junto a los frascos: qué se puede guardar aquí.
 func tip() -> String:
-	if _source.is_empty() or _source.has("no") or not _filling.is_empty() or slot_for(_source.color, false) < 0:
+	if at_hand.is_empty() or at_hand.has("no") or world.interior != null or not _filling.is_empty() or slot_for(at_hand.color, false) < 0:
 		return ""
-	return "Z · " + tr("li_take_" + _source.color)
+	return "Z · " + tr("li_take_" + at_hand.color)
 
 func tip_color() -> Color:
-	return COLORS.get(_source.get("color", ""), UiTheme.DIM).lerp(Color.WHITE, 0.25)
+	return COLORS.get(at_hand.get("color", ""), UiTheme.DIM).lerp(Color.WHITE, 0.25)
 
 # ------------------------------------------------------------------ cada fotograma
 func tick(delta: float) -> void:
@@ -110,6 +122,7 @@ func tick(delta: float) -> void:
 	_tick_lit(delta)
 	_tick_pools(delta)
 	_tick_ally(delta)
+	rooms.tick(delta)
 	var on := has()
 	if on != _row.visible:
 		_row.visible = on
@@ -120,12 +133,16 @@ func tick(delta: float) -> void:
 	if _look <= 0.0:
 		_look = 0.1
 		goal = aim(color()) if color() != "" else {}
-		_source = source()
+		at_hand = source()
 	_tick_fill()
 	if _busy():
 		return
-	if world.player.acting.is_empty() and not goal.is_empty():
-		world.hud.also("T", goal.text, COLORS[color()])
+	if world.player.acting.is_empty():
+		if goal.has("text"):
+			world.hud.also("T", goal.text, COLORS[color()])
+		if world.interior != null and at_hand.has("color") and slot_for(at_hand.color, false) >= 0:
+			var t := tr("li_take_" + at_hand.color)
+			world.hud.also("Z", t.left(1).to_upper() + t.substr(1), COLORS[at_hand.color])
 	for i in flasks().size():
 		if Input.is_action_just_pressed("flask_%d" % (i + 1)):
 			select(i)
@@ -257,13 +274,16 @@ func use() -> void:
 	if color() == "":
 		var i := _next_full()
 		if i < 0:
-			_deny(tr("li_empty"))
+			_deny(tr("lr_empty" if rooms.inside != null else "li_empty"))
 			return
 		select(i)
 	var c := color()
 	var g := aim(c)
+	if g.has("no"):
+		_deny(g.no)
+		return
 	if g.is_empty():
-		_deny(tr("li_none_" + c))
+		_deny(tr("lr_no_reach") if rooms.inside != null else (tr("toast_not_inside") if world.interior != null else tr("li_none_" + c)))
 		return
 	world.player.start_act({"pos": g.pos, "hold": float(cfg.release), "during": _pour_out.bind(g, c), "act": _release.bind(g, c), "anim": "usar_objeto"})
 
@@ -283,7 +303,7 @@ func _pour_out(delta: float, _k: float, g: Dictionary, c: String) -> void:
 func _release(g: Dictionary, c: String) -> void:
 	if g.has("give") and not g.give.call():
 		return      # ya no hacía falta: la luz se queda en el frasco
-	flasks()[int(state.sel)] = ""
+	flasks()[int(state.sel)] = g.get("back", "")      # una lámpara encendida cambia su luz por esta
 	var i := _next_full()
 	if i >= 0:
 		state["sel"] = i
@@ -298,7 +318,8 @@ func _release(g: Dictionary, c: String) -> void:
 		"charge": _charge(g, c)
 		"slow", "lure", "hide": _light_ground(g, c)
 		"ally": _call_ally(c)
-	Game.note("light", {"color": c, "what": g.what})
+	if not g.what in ["lamp", "gem"]:
+		Game.note("light", {"color": c, "what": g.what})
 	Events.tutorial_event.emit("light_use:" + g.what)
 	Events.tutorial_event.emit("light_use")
 	state["used"] = int(state.get("used", 0)) + 1
@@ -313,7 +334,7 @@ func aim(c: String) -> Dictionary:
 	if world.interior != null:
 		return world.interior.light_goal(c) if world.interior.has_method("light_goal") else {}
 	var best := {}
-	for g in [_aim_lock(c), _aim_thing(c), _aim_building(c)]:
+	for g in [rooms.aim(c), _aim_lock(c), _aim_thing(c), _aim_building(c)]:
 		if not g.is_empty() and (best.is_empty() or g.dist < best.dist):
 			best = g
 	return best if not best.is_empty() else _aim_sparks(c)
@@ -519,9 +540,21 @@ func _tick_ally(delta: float) -> void:
 		ally = null
 
 # ------------------------------------------------------------------ respuestas al juego
-## La chispa que acompaña a RIKO mantiene lejos a las demás.
+## La chispa que acompaña a RIKO mantiene lejos a las demás, y las puertas de las salas resueltas.
 func lights(pos: Vector3) -> bool:
-	return ally != null and flat(ally.global_position, pos) < float(cfg.ally_range)
+	return (ally != null and flat(ally.global_position, pos) < float(cfg.ally_range)) or (rooms != null and rooms.lights(pos))
+
+func interaction(pos: Vector3, facing: Vector3) -> Dictionary:
+	return rooms.interaction(pos, facing)
+
+func draw_map(map: Control) -> void:
+	rooms.draw_map(map)
+
+func map_legend() -> Array:
+	return [[Color("b8a8ff"), "lr_room"]] if not rooms.known().is_empty() else []
+
+func draw_radar(hud: Node, at: Callable) -> void:
+	rooms.draw_radar(hud, at)
 
 func add(what: String, who: Variant) -> float:
 	return 1.0 if what == "sun" and _is_lit(who, "solar") else 0.0
@@ -540,12 +573,14 @@ func building_status(b: Node) -> String:
 	return "%d s" % int(ceil(lit[b.get_instance_id()].left)) if lit.has(b.get_instance_id()) else ""
 
 # ------------------------------------------------------------------ guía y lecciones
-## Prácticas: «flask» (llenar el primer frasco) y «release» (soltar una luz sobre algo a lo que le
-## haga falta ahora).
+## Prácticas: «flask» (llenar el primer frasco), «release» (soltar una luz sobre algo a lo que le
+## haga falta ahora) y «door» (abrir una puerta de luz, entrar y dar luz a una lámpara).
 func guide_practice(what: String, guide: RefCounted) -> Dictionary:
+	if what == "door":
+		return rooms.guide_practice(guide)
 	if what == "flask":
-		if _source.has("no"):
-			return guide._step("wait:sky", "", {}, {"text": _source.no, "wait": true})
+		if at_hand.has("no"):
+			return guide._step("wait:sky", "", {}, {"text": at_hand.no, "wait": true})
 		return guide._step("key:light_store", "gd_light_store", {}, {"keys": "Z", "hint": tr("gd_h_light_store")})
 	var t := useful()
 	if t.is_empty():
@@ -587,10 +622,10 @@ func useful() -> Dictionary:
 	return best
 
 func bot_step(step: Dictionary, bot: Node) -> bool:
-	if step.sig != "light:go":
-		return false
-	bot._go(step.pos, step.size + 0.8)
-	return true
+	if step.sig == "light:go":
+		bot._go(step.pos, step.size + 0.8)
+		return true
+	return rooms.bot_step(step, bot)
 
 func check(cond: String) -> bool:
 	match cond:
@@ -598,7 +633,7 @@ func check(cond: String) -> bool:
 		"has": return has()
 		"full": return has() and flasks().any(func(c): return c != "")
 		"used": return int(state.get("used", 0)) > 0
-		"goal": return has() and not goal.is_empty()
-		"source": return has() and not _source.is_empty() and not _source.has("no")
-		"spark": return has() and _source.has("spark")
-	return false
+		"goal": return has() and goal.has("text")
+		"source": return has() and not at_hand.is_empty() and not at_hand.has("no")
+		"spark": return has() and at_hand.has("spark")
+	return rooms.check(cond)

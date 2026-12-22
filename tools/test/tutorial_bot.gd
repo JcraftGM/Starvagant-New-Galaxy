@@ -11,7 +11,8 @@ extends Node
 ##   piezas  de la misión del Reactor a la del Motor de salto: busca cada pieza y resuelve su reto
 ##           andando de verdad (el resto, con atajos) y dice cuánto se tarda en cada una
 ##   robots  las misiones personales de los ocho robots, con los mismos atajos
-##   manos   nada por su cuenta: hace el paso que marque la guía. Lo usa sys_practicas.gd
+##   manos   nada por su cuenta: hace el paso que marque la guía. Lo usa sys_practicas.gd, que dice
+##           si también dentro de un lugar cerrado (`indoors`)
 ##   metas   no juega: pide la guía para cada edificio, receta y mejora en varios momentos
 ## Con --planet=ceniza (o nacar, umbra) «todo» empieza ahí, con lo anterior dado por hecho, y
 ## acaba al viajar al planeta siguiente: así los cuatro tramos se prueban a la vez.
@@ -27,6 +28,7 @@ const FILLER := ["tree", "bush", "rock", "log", "ore_copper", "ore_iron", "cryst
 const LIMIT := {"act1": 150.0, "todo": 90.0, "robots": 90.0, "piezas": 200.0}    # segundos sin avanzar que se dan por atasco
 
 var mode := "act1"
+var indoors := false            # «manos»: también dentro de un lugar cerrado
 var w: Node
 var hud: Node
 var step := {}
@@ -121,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	if _t < 1.5:
 		return
 	if mode == "manos":
-		step = hud.tutorial.step if hud.tutorial.guide_visible() and w.interior == null else {}
+		step = hud.tutorial.step if hud.tutorial.guide_visible() and (indoors or w.interior == null) else {}
 		if not step.is_empty():
 			_do(step)
 		return
@@ -481,15 +483,19 @@ func _go(to: Vector3, stop: float) -> bool:
 		if _free(me, a + o, d.length()):
 			a += o
 			break
-	var dir := Vector3(cos(a), 0, sin(a))
+	_stick(Vector3(cos(a), 0, sin(a)))
+	if d.length() > 35.0 and Game.battery > Game.battery_max * 0.45 and not _calm:
+		Input.action_press("sprint")
+	return false
+
+## Empuja las teclas de andar hacia una dirección del mundo.
+func _stick(dir: Vector3) -> void:
+	dir = Vector3(dir.x, 0, dir.z).normalized()
 	var cam: Node = w.camera_rig
 	var x: float = dir.dot(cam.right_flat())
 	var y: float = -dir.dot(cam.forward_flat())
 	Input.action_press("move_right" if x > 0.0 else "move_left", absf(x))
 	Input.action_press("move_down" if y > 0.0 else "move_up", absf(y))
-	if d.length() > 35.0 and Game.battery > Game.battery_max * 0.45 and not _calm:
-		Input.action_press("sprint")
-	return false
 
 func _free(me: Vector3, a: float, far: float) -> bool:
 	for r in [1.2, 2.4, 3.8]:

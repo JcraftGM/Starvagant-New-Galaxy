@@ -11,6 +11,7 @@ extends RefCounted
 ##   hold     condiciones para seguir, si no son las mismas: cuando fallan, su momento ha pasado
 ##   done     con cualquiera de estas señales («did:…») queda aprendida
 ##   auto     false = no empieza sola, solo al pedirla con «Guíame»
+##   early    true = su lección no la espera: también vale cuando aún no se puede practicar
 ##   now      dura poco: se cuela aunque se esté guiando otra cosa
 ##   act1     puede salir durante los primeros pasos
 ##
@@ -68,7 +69,7 @@ func covers(lesson: String) -> bool:
 ## Lección que espera a su práctica: las dos empiezan a la vez.
 func leads(lesson: String) -> bool:
 	return hud.tutorial.mode() == "full" and all().any(func(p):
-		return p.lesson == lesson and p.get("auto", true) and p.id != on() and state(p.id) == "" and int(_book().n.get(p.id, 0)) < TRIES)
+		return p.lesson == lesson and p.get("auto", true) and not p.get("early", false) and p.id != on() and state(p.id) == "" and int(_book().n.get(p.id, 0)) < TRIES)
 
 # ------------------------------------------------------------------ empezar y acabar
 ## ¿Se puede practicar ahora mismo? (botón «Guíame»)
@@ -158,8 +159,8 @@ func _next() -> void:
 		var quick: bool = p.get("now", false)
 		if state(p.id) != "" or not p.get("auto", true) or (t.act1_on() and not p.get("act1", false)):
 			continue
-		# Lo que dura poco interrumpe a lo demás; el resto espera a que no se esté guiando ni leyendo nada.
-		if now or (not quick and (on() != "" or _gap > 0.0 or t.busy() or not t.lessons.current.is_empty())):
+		# Lo que dura poco interrumpe a lo demás; el resto espera a que no se esté guiando ni leyendo otra cosa.
+		if now or (not quick and (on() != "" or _gap > 0.0 or t.busy() or t.lessons.current.get("id", p.lesson) != p.lesson)):
 			continue
 		if int(_book().n.get(p.id, 0)) >= TRIES or float(Game.guide_state.t) - float(_book().at.get(p.id, -REST)) < (20.0 if quick else REST):
 			continue

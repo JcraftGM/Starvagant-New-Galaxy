@@ -83,12 +83,21 @@ func place(key: String, r: float, rule: Dictionary, taken: Array) -> Dictionary:
 		var g := rng(hash(key))
 		var sep: float = rule.get("sep", 45.0)
 		var houses: Array = Game.planet_state().buildings.map(func(b): return Vector2(b.x, b.z))
-		var p := Vector2.ZERO
+		var best := Vector2.ZERO
+		var worst := 9
 		for attempt in 16:
-			p = world.gen.find_spot(g, rule.get("min", 80.0), rule.get("max", 200.0), rule.get("biome", ""), false, 80)
-			if taken.all(func(q): return p.distance_to(q) > sep) and houses.all(func(q): return p.distance_to(q) > r + 14.0):
+			var p: Vector2 = world.gen.find_spot(g, rule.get("min", 80.0), rule.get("max", 200.0), rule.get("biome", ""), false, 80)
+			var bad := 0 if world.gen.on_foot(p) else 4      # a un islote sin paso no se llega
+			if not houses.all(func(q): return p.distance_to(q) > r + 14.0):
+				bad += 2
+			if not taken.all(func(q): return p.distance_to(q) > sep):
+				bad += 1
+			if bad < worst:
+				worst = bad
+				best = p
+			if bad == 0:
 				break
-		known[key] = [p.x, p.y]
+		known[key] = [best.x, best.y]
 	return {"id": key, "pos": Vector2(known[key][0], known[key][1]), "r": r, "flat": rule.get("flat", true), "bare": rule.get("bare", r * 0.8)}
 
 ## Altura del suelo en un punto del mapa, como Vector3.

@@ -723,7 +723,7 @@ func _unlock(flag: String) -> Dictionary:
 		"node_ready": return _item("node_core", 1)
 		"robot_factory": return _building("robot_factory")
 		"depot": return _quest(Quests.current_main())      # se abre al acabar los primeros pasos
-	return {}
+	return Game.world.systems.guide_objective({"t": "unlock", "v": flag}, 1, self)      # lo abre una mecánica
 
 ## Un edificio sin red: hace falta un poste entre él y el nodo más cercano.
 func _connect(b: Node) -> Dictionary:

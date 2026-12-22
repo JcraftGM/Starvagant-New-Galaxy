@@ -1,8 +1,8 @@
 extends Node
 ## Repaso de los tutoriales sin jugar (unos 15 s). Conviene pasarlo al tocar misiones,
 ## edificios o textos, porque avisa de lo que se ha quedado viejo:
-##   · cada lección y cada práctica usan condiciones que existen y nombran misiones, edificios,
-##     mejoras, avisos… reales
+##   · cada lección y cada práctica usan campos y condiciones que existen y nombran misiones,
+##     edificios, mejoras, avisos… reales
 ##   · su icono, la parte de la interfaz que ilumina y lo que hace su botón «Guíame» existen
 ##   · su tarjeta cabe en pantalla, sin pisar los paneles, en los seis idiomas, aunque la ficha de
 ##     estado tenga todas sus filas
@@ -11,6 +11,8 @@ extends Node
 
 const Lessons := preload("res://scripts/tutorial/lessons.gd")
 const Practices := preload("res://scripts/tutorial/practices.gd")
+const LESSON := ["id", "topic", "icon", "when", "done", "until", "keys", "spot", "urgent", "during", "now", "guide", "quiet", "inside", "sys"]
+const PRACTICE := ["id", "sys", "lesson", "more", "when", "hold", "done", "auto", "early", "now", "act1"]
 
 class Ear extends Logger:
 	var heard: Array[String] = []
@@ -20,6 +22,7 @@ class Ear extends Logger:
 var bad: Array[String] = []
 var source := ""               # todo el código y los datos, para buscar mejoras y banderas
 var events: Array[PackedStringArray] = []      # avisos que lanza el código, a trozos: ["mode", "*", "*"]
+var answers := {}              # mecánica -> condiciones a las que responde
 var ear := Ear.new()
 
 func _ready() -> void:
@@ -65,6 +68,7 @@ func _read(dir: String, ext: String) -> String:
 
 # ------------------------------------------------------------------ datos
 func _lesson(hud: Node, l: Dictionary) -> void:
+	_fields(l, LESSON)
 	if not l.topic in Lessons.TOPICS:
 		bad.append("%s: tema desconocido «%s»" % [l.id, l.topic])
 	var ic: String = l.get("icon", "")
@@ -79,6 +83,7 @@ func _lesson(hud: Node, l: Dictionary) -> void:
 	_conditions(hud, l, ["when", "done", "until"])
 
 func _practice(hud: Node, p: Dictionary, lessons: Dictionary) -> void:
+	_fields(p, PRACTICE)
 	for l in [p.lesson] + p.get("more", []):
 		if not lessons.has(l):
 			bad.append("práctica %s: no hay lección «%s»" % [p.id, l])
@@ -87,6 +92,11 @@ func _practice(hud: Node, p: Dictionary, lessons: Dictionary) -> void:
 	if not Lessons.all().any(func(l): return l.id == p.lesson and l.get("guide", "") == p.id):
 		bad.append("práctica %s: su lección no la ofrece con «Guíame»" % p.id)
 	_conditions(hud, p, ["when", "hold", "done"])
+
+func _fields(of: Dictionary, known: Array) -> void:
+	for k in of:
+		if not k in known:
+			bad.append("%s: campo desconocido «%s»" % [of.id, k])
 
 func _conditions(hud: Node, of: Dictionary, lists: Array) -> void:
 	for list in lists:
@@ -120,7 +130,7 @@ func _exists(c: String) -> bool:
 		"have": return Data.items.has(x)
 		"planet": return x in Data.planet_order
 		"upgrade": return ('"upgrade": "%s"' % x) in source
-		"sys": return Game.world.systems.get_system(x) != null
+		"sys": return a.size() > 2 and a[2] in _answers(x)
 		"near": return ('"%s"' % x) in source
 		"phase": return Array(x.split(",")).all(func(p): return Data.game.phases.any(func(f): return f.id == p))
 		"flag":
@@ -134,6 +144,20 @@ func _exists(c: String) -> bool:
 			var parts := d.split(":")      # «mode:lamp» también se apunta con «mode:lamp:trap»
 			return events.any(func(e): return parts.size() <= e.size() and range(parts.size()).all(func(i): return e[i] in ["*", parts[i]]))
 	return true
+
+## Condiciones a las que responde una mecánica: lo que va entre comillas en sus funciones check().
+func _answers(id: String) -> Array:
+	if not answers.has(id):
+		var dir := "res://scripts/systems/" + id
+		var code := "\n" + FileAccess.get_file_as_string(dir + ".gd") if FileAccess.file_exists(dir + ".gd") else ""
+		if DirAccess.dir_exists_absolute(dir):
+			code += _read(dir, ".gd")
+		var words := []
+		for f in code.split("\nfunc "):
+			if f.begins_with("check("):
+				words.append_array(RegEx.create_from_string("\"([^\"]*)\"").search_all(f).map(func(m): return m.get_string(1).trim_suffix(":")))
+		answers[id] = words
+	return answers[id]
 
 # ------------------------------------------------------------------ tamaño
 func _fits(hud: Node) -> void:

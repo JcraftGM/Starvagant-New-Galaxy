@@ -3,6 +3,8 @@ extends RefCounted
 ## Generador procedural de un planeta: alturas, biomas y color del suelo.
 ## Es determinista (semilla) y se puede llamar desde hilos: solo lee.
 
+const WALK := 4.0                 # casilla de walkable()
+
 var cfg: Dictionary
 var seed_value: int
 var size: float
@@ -17,6 +19,7 @@ var biome_cfg: Dictionary
 var landing := Vector2.ZERO
 var flats: Array[Vector4] = []   # zonas allanadas: x, z, radio y altura (sin escalar)
 var landing_biome: String
+var _land := {}                  # lo que ya calculó walkable()
 
 var n_base := FastNoiseLite.new()
 var n_detail := FastNoiseLite.new()
@@ -177,6 +180,39 @@ func ground_at(x: float, z: float, h: float) -> Dictionary:
 	col.a = bc.get("dark", 0.0)
 	var w: Array = bc.get("layers", [1, 0, 0, 0])
 	return {"color": col, "weights": Color(w[0], w[1], w[2], w[3]), "grass": GrassField.density_of(bc)}
+
+## Tierra a la que se llega andando desde el aterrizaje sin cruzar líquido, en casillas de WALK
+## metros: Vector2i -> true. Vacío si el líquido es hielo, que se pisa.
+func walkable() -> Dictionary:
+	if liquid == "ice" or not _land.is_empty():
+		return _land
+	var out := {}
+	var n := int(size / WALK)
+	var start := Vector2i(((landing + Vector2(half, half)) / WALK).floor())
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	var i := 0
+	while i < queue.size():
+		var c := queue[i]
+		i += 1
+		out[c] = true
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var q := c + d
+			if q.x < 0 or q.y < 0 or q.x >= n or q.y >= n or seen.has(q):
+				continue
+			seen[q] = true
+			var p := walk_pos(q)
+			if height(p.x, p.y) >= water - 0.2:
+				queue.append(q)
+	_land = out
+	return out
+
+func walk_pos(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * WALK - Vector2(half, half)
+
+## ¿Se llega andando a este punto?
+func on_foot(p: Vector2) -> bool:
+	return liquid == "ice" or walkable().has(Vector2i(((p + Vector2(half, half)) / WALK).floor()))
 
 ## Busca una posición que cumpla una regla (para piezas de la nave y especiales).
 func find_spot(rng: RandomNumberGenerator, min_d: float, max_d: float, want_biome: String = "", near_water: bool = false, tries: int = 400) -> Vector2:

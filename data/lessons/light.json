@@ -2,6 +2,8 @@
  "lessons": [
   {"id": "flasks", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:has"], "done": ["did:light_fill"], "keys": "Z", "spot": "flasks", "guide": "flask"},
   {"id": "release", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:full", "did:light_fill"], "done": ["did:light_use"], "keys": "T", "spot": "flasks", "guide": "release"},
-  {"id": "nightlight", "topic": "night", "icon": "glyph:moon", "when": ["phase:night", "sys:light:spark"], "done": ["did:light_fill:night"], "keys": "Z", "urgent": true}
+  {"id": "nightlight", "topic": "night", "icon": "glyph:moon", "when": ["phase:night", "sys:light:spark"], "done": ["did:light_fill:night"], "keys": "Z", "urgent": true},
+  {"id": "light_door", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:has", "sys:light:door|sys:light:ready"], "done": ["did:light_door:gem"], "keys": "T", "now": true, "guide": "door"},
+  {"id": "light_room", "inside": true, "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:room"], "done": ["did:light_room:give"], "keys": "T", "urgent": true}
  ]
 }

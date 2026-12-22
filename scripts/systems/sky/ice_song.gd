@@ -41,6 +41,10 @@ func tick(delta: float) -> void:
 		_tries += 1
 		_seek = 120
 
+## «path»: hay un camino tendido.
+func check(cond: String) -> bool:
+	return cond == "path" and not slabs.is_empty()
+
 # ------------------------------------------------------------------ el camino
 ## Tiende el camino si cabe alrededor de RIKO.
 func _lay() -> bool:

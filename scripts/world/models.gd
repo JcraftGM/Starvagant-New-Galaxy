@@ -18,7 +18,7 @@ const WIND := {
 ## Modelos cuyo dosel se desvanece si tapa al robot o le hace de techo. Los edificios («bld_») solo si lo tapan.
 const CANOPY := ["tree_giant_0", "tree_giant_1", "tree_fronda_0", "tree_fronda_1", "tree_fronda_2", "tree_fronda_blue",
 	"tree_fronda_pink", "tree_pine_0", "tree_pine_1", "tree_glow_0", "tree_glow_1", "ash_tree_0", "ash_tree_1", "frost_tree_0", "frost_tree_1", "storm_tree_0", "storm_tree_1",
-	"ruin_arch", "ruin_pillar_0", "ruin_pillar_1",
+	"ruin_arch", "ruin_pillar_0", "ruin_pillar_1", "light_door", "light_door_slab", "lr_wall", "lr_arch",
 	"obsidian_spire_0", "obsidian_spire_1", "ice_spire_0", "ice_spire_1", "node_monolith"]
 
 const TEX := "res://assets/textures/world/%s.png"

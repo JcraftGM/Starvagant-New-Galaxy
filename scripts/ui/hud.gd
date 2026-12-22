@@ -569,7 +569,9 @@ func _radar_pt(w: Node, world: Vector3, c: Vector2, r: float) -> Vector2:
 	var rel: Vector3 = world - w.player.global_position
 	var fwd: Vector3 = w.camera_rig.forward_flat()
 	var right: Vector3 = w.camera_rig.right_flat()
-	var v := Vector2(rel.dot(right), -rel.dot(fwd)) / RADAR_RANGE * r
+	var own: Variant = w.interior.get("radar_range") if w.interior != null else null      # un lugar cerrado puede tener su escala
+	var far: float = own if own != null else RADAR_RANGE
+	var v := Vector2(rel.dot(right), -rel.dot(fwd)) / far * r
 	if v.length() > r - 4:
 		v = v.normalized() * (r - 4)
 	return c + v
@@ -649,33 +651,44 @@ func _set_prompt(key: String, text: String, extra: String = "") -> void:
 		prompt_row.add_child(UiTheme.label(extra, 15, UiTheme.GOLD))
 
 var _also: PanelContainer
-var _also_key := ""
-var _also_t := 0.0
+var _also_now := {}            # tecla -> {text, color, t}
+var _also_sig := ""
 
-## Otra tecla que sirve aquí, encima de la indicación de E. Hay que repetirla mientras valga:
-## al dejar de pedirla se esconde sola.
+## Otras teclas que sirven aquí, encima de la indicación de E. Hay que repetirlas mientras valgan:
+## al dejar de pedir una, se esconde sola.
 func also(key: String, text: String, color: Color) -> void:
-	_also_t = 0.2
+	_also_now[key] = {"text": text, "color": color, "t": 0.2}
+
+func _tick_also(delta: float) -> void:
+	var sig := ""
+	for key in _also_now.keys():
+		_also_now[key].t -= delta
+		if _also_now[key].t <= 0.0:
+			_also_now.erase(key)
+		else:
+			sig += key + "|" + _also_now[key].text + "|"
 	if _also == null:
+		if sig == "":
+			return
 		_also = _panel(Control.PRESET_CENTER_BOTTOM, "", PROMPT_MARGIN)
 		var h := HBoxContainer.new()
 		h.alignment = BoxContainer.ALIGNMENT_CENTER
 		_also.add_child(h)
-	if _also_key != key + "|" + text:
-		_also_key = key + "|" + text
+	if sig != _also_sig and sig != "":
+		_also_sig = sig
 		var h := _also.get_child(0)
 		for c in h.get_children():
 			h.remove_child(c)
 			c.queue_free()
-		h.add_child(UiTheme.keycap(key, 16))
-		h.add_child(UiTheme.title(text, 17, color.lerp(Color.WHITE, 0.3)))
+		for key in _also_now:
+			if h.get_child_count() > 0:
+				var gap := Control.new()
+				gap.custom_minimum_size.x = 14
+				h.add_child(gap)
+			h.add_child(UiTheme.keycap(key, 16))
+			h.add_child(UiTheme.title(_also_now[key].text, 17, _also_now[key].color.lerp(Color.WHITE, 0.3)))
 		_also.reset_size()
-
-func _tick_also(delta: float) -> void:
-	if _also == null:
-		return
-	_also_t -= delta
-	_also.visible = _also_t > 0.0 and window == null and not build_ctrl.active
+	_also.visible = sig != "" and window == null and not build_ctrl.active
 	var floor_y := prompt.offset_bottom - (prompt.size.y + 6.0 if prompt.visible else 0.0)
 	_also.offset_bottom = floor_y
 	_also.offset_top = floor_y

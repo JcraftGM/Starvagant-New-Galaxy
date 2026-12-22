@@ -10,7 +10,7 @@ extends "res://tools/test/sys_test.gd"
 const Bot := preload("res://tools/test/tutorial_bot.gd")
 const Practices := preload("res://scripts/tutorial/practices.gd")
 const Lessons := preload("res://scripts/tutorial/lessons.gd")
-const LIMIT := {"search": 600.0, "rift": 240.0}      # segundos para acabarla; las demás, 150
+const LIMIT := {"search": 600.0, "rift": 240.0, "door": 200.0}      # segundos para acabarla; las demás, 150
 
 var bot: Node
 var tut: Node
@@ -27,7 +27,7 @@ func run() -> void:
 	_hands(false)
 	_find()
 	_past_act1()
-	for id in ["search", "flask", "release", "post", "order", "upgrade", "trap", "swarm", "song", "rift", "crew"]:
+	for id in ["search", "flask", "release", "door", "post", "order", "upgrade", "trap", "swarm", "song", "rift", "crew"]:
 		if only.is_empty() or id in only:
 			await _practice(id)
 	if only.is_empty() or "reglas" in only:
@@ -103,7 +103,7 @@ func _practice(id: String) -> void:
 	tut.practices._gap = 0.0
 	var l := lesson(def.lesson)
 	if def.get("auto", true):
-		ok(await until(func(): return Practices.on() == id, 40.0), "%s: no sale sola" % id)
+		ok(await until(func(): return Practices.on() == id, 40.0), "%s: no sale sola: %s; %s" % [id, _why(), sys("light").at_hand])
 	else:
 		await seconds(3.0)
 		ok(Practices.on() == "", "%s: sale sin pedirla" % id)
@@ -122,6 +122,7 @@ func _practice(id: String) -> void:
 		t += get_process_delta_time()
 		if tut.lessons.current.get("id", "") == l.id:
 			cards.append(l.id)
+	bot.indoors = id == "door"
 	_hands(true)
 	while Practices.on() == id and t < float(LIMIT.get(id, 150.0)):
 		await get_tree().process_frame
@@ -159,7 +160,9 @@ func _practice(id: String) -> void:
 	ok(Practices.on() == "" and not tut.guide_visible(), "%s: la guía no se retira al acabar" % id)
 	if w.hud.window != null:
 		w.hud.close_window()
-	if w.interior != null:
+	if id == "door":
+		await _room()
+	elif w.interior != null:
 		await _leave()
 
 # ------------------------------------------------------------------ el momento de cada una
@@ -178,6 +181,25 @@ func _set_release() -> void:
 	await _set_flask()
 	sys("light").flasks()[0] = "blue"
 	tut.lessons.did("light_fill")
+
+## De madrugada, con los frascos vacíos y la puerta de la primera sala, que pide azul, a la vista.
+## Antes, lo que pasa al llegar a deshora: la lección no espera a que se pueda practicar.
+func _set_door() -> void:
+	await _set_flask()
+	var d: Dictionary = sys("light").rooms.doors[0]
+	var out: Vector3 = (home - d.pos).normalized()
+	await hour(12.0)
+	tut.lessons.did("light_fill")
+	await move(d.pos + out * 10.0)
+	await _calm()
+	tut.practices._gap = 0.0
+	ok(await until(func(): return tut.lessons.current.get("id", "") == "light_door", 40.0), "door: sin la luz que pide no sale la lección: %s" % _why())
+	ok(Practices.on() == "", "door: la práctica sale sin poder hacerse")
+	_fresh(["door"])
+	tut.practices._gap = 999.0
+	tut.lessons.did("light_fill")
+	await hour(2.0)
+	await move(d.pos + out * 36.0)
 
 func _set_post() -> void:
 	give(sys("economy").cfg.post.cost)
@@ -274,6 +296,35 @@ func _set_routes() -> void:
 	await travel("ceniza")
 	_find()
 	await seconds(1.0)
+
+# ------------------------------------------------------------------ dentro de la primera sala de luz
+## Con la práctica acabada la sala es cosa del jugador, pero G ayuda: haciendo solo lo que dice la
+## guía cada vez que uno se queda parado, se resuelve y se sale.
+func _room() -> void:
+	var rooms: Node = sys("light").rooms
+	var room: Node3D = rooms.inside
+	ok(room != null, "door: no está dentro de la sala")
+	if room == null:
+		return
+	ok(tut.lessons.state("light_room") == "done", "door: dar luz a una lámpara no aprende su lección")
+	tut.toggle_guide()
+	_hands(true)
+	var t := 0.0
+	var steps := []
+	while rooms.inside != null and t < 200.0:
+		room._idle = 60.0      # sin esperar a la pista cada vez
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var s: Dictionary = tut.step
+		if tut.guide_visible() and not s.is_empty() and rooms.inside != null and (steps.is_empty() or steps[-1] != s.sig):
+			steps.append(s.sig)
+			print("[practicas]    %s [%s] %s" % [Bot._clock(t), s.sig, s.text])
+	_hands(false)
+	bot.indoors = false
+	ok(rooms.is_solved(room.def.id if is_instance_valid(room) else rooms.doors[0].id), "door: siguiendo la guía no se resuelve la sala; pasos %s" % [steps.slice(-6)])
+	ok(rooms.inside == null, "door: siguiendo la guía no se sale de la sala")
+	if tut.guide_visible():
+		tut.toggle_guide()
 
 # ------------------------------------------------------------------ dentro de la grieta
 func _stand(at: Vector3) -> void:
@@ -383,7 +434,7 @@ func _rules() -> void:
 	Game.guide_state.did.erase("light_fill")
 	sys("light").flasks()[0] = ""
 	await _calm()
-	ok(await until(func(): return Practices.on() == "flask", 8.0), "no sale la de los frascos: %s, %s" % [_why(), sys("light")._source])
+	ok(await until(func(): return Practices.on() == "flask", 8.0), "no sale la de los frascos: %s, %s" % [_why(), sys("light").at_hand])
 	sys("light").flasks()[0] = "blue"
 	tut.lessons.did("light_fill")
 	await seconds(1.0)
