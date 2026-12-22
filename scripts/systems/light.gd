@@ -47,6 +47,10 @@ func setup() -> void:
 func sites(taken: Array) -> Array:
 	return Rooms.places(self, taken)
 
+## Cómo se consigue lo que abren las salas (los dos frascos de más).
+func guide_objective(o: Dictionary, _left: int, guide: RefCounted) -> Dictionary:
+	return rooms.guide_step(guide) if o.t == "unlock" and o.v == "light_rooms" else {}
+
 # ------------------------------------------------------------------ los frascos
 func has() -> bool:
 	return Game.has_upgrade("lantern")

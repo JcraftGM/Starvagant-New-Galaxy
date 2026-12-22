@@ -107,6 +107,8 @@ func _open(k: int) -> void:
 	w.player.facing = -d.node.global_basis.z
 	var gate: Array = d.def.gate
 	light.state.flasks = ["", "", ""]
+	if not Game.has_flag("light_rooms"):
+		ok(_guide(d.pos), "%s: la guía lleva a esta puerta" % d.id)
 	for c: String in gate:
 		ok(not d.open, "%s no se abre antes de tiempo" % d.id)
 		light.state.flasks[0] = c
@@ -118,8 +120,15 @@ func _open(k: int) -> void:
 		ok(d.gems.has(c), "la gema %s de %s se enciende" % [c, d.id])
 		ok(light.state.flasks[0] == "", "y gasta el frasco")
 	ok(d.open, "%s se abre con %s" % [d.id, gate])
+	if not Game.has_flag("light_rooms"):
+		ok(_guide(d.pos), "%s: y dice que se entre" % d.id)
 	await seconds(2.0)
 	ok(w.player.target_act.get("text", "") == tr("lr_enter"), "E ofrece entrar en %s: %s" % [d.id, w.player.target_act])
+
+## Lo que contesta la guía a «cómo consigo los dos frascos de más».
+func _guide(at: Vector3) -> bool:
+	var s: Dictionary = w.hud.tutorial.guide._unlock("light_rooms")
+	return s.get("pos") == at and s.text != "" and not s.text.contains("{")
 
 # ------------------------------------------------------------------ dentro
 var room: Node3D

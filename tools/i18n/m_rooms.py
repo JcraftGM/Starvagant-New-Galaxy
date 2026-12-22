@@ -110,6 +110,9 @@ S6 = {
                            "A Oficina já sabe fazer mais dois frascos: cinco luzes de uma vez", "이제 작업장에서 병 두 개를 더 만들 수 있습니다: 한 번에 빛 다섯 개", "工房で小瓶をさらに二本作れるようになった：光を五つまで持ち運べる"),
 
     # ------------------------------------------------------------------ guía (G)
+    "gd_room_door": ("Lleva luz {x} a esta puerta y suéltala con T", "Bring {x} light to this door and release it with T", "把光带到这扇门前，按 T 放出：{x}", "Leve luz {x} a esta porta e solte com T", "이 문에 빛을 가져와 T로 쓰세요: {x}", "この扉に光を運び、Tで放とう：{x}"),
+    "gd_room_in": ("Entra en la sala de luz", "Enter the light room", "进入光之室", "Entre na sala de luz", "빛의 방으로 들어가세요", "光の部屋に入ろう"),
+    "gd_note_rooms": ("Salas de luz resueltas: {n} de {m}", "Light rooms solved: {n} of {m}", "已解开的光之室：{n}/{m}", "Salas de luz resolvidas: {n} de {m}", "해결한 빛의 방: {n}/{m}", "解いた光の部屋：{n}/{m}"),
     "gd_room": ("Llega al pedestal", "Reach the pedestal", "到达石台", "Chegue ao pedestal", "받침대까지 가세요", "台座までたどり着こう"),
     "gd_room_out": ("Sala resuelta: vuelve arriba", "Room solved: head back up", "房间已解开：回到地面", "Sala resolvida: volte para cima", "방을 풀었습니다: 지상으로 돌아가세요", "部屋は解けた：地上へ戻ろう"),
     "gd_room_wait": ("Espera a que el reloj mueva las losas", "Wait for the clock to move the stones", "等石钟移动石板", "Espere o relógio mover as lajes", "시계가 돌판을 움직일 때까지 기다리세요", "時計が石板を動かすのを待とう"),

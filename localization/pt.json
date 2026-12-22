@@ -2005,5 +2005,8 @@
  "ls_light_room_title": "A luz vai e vem",
  "ls_light_room_text": "Uma lâmpada guarda a luz que você dá com T e a devolve com Z: nada se gasta. O anel mostra quais luzes servem; os pontos, aonde chegam.",
  "ls_light_room_do": "Dê luz a uma lâmpada",
- "ls_light_room_more": "Se travar, saia pelo arco: a sala recomeça e a porta continua aberta. Com G você pede ajuda; se ficar um tempo sem avançar, ela diz o próximo passo."
+ "ls_light_room_more": "Se travar, saia pelo arco: a sala recomeça e a porta continua aberta. Com G você pede ajuda; se ficar um tempo sem avançar, ela diz o próximo passo.",
+ "gd_room_door": "Leve luz {x} a esta porta e solte com T",
+ "gd_room_in": "Entre na sala de luz",
+ "gd_note_rooms": "Salas de luz resolvidas: {n} de {m}"
 }

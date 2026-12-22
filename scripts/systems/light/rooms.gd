@@ -349,6 +349,23 @@ func won(room: Node3D) -> void:
 	if solved() >= int(cfg.more_flasks):
 		Game.set_flag("light_rooms")
 
+## La guía, cuando hace falta resolver salas: la puerta más cercana sin resolver y la luz que le falta.
+func guide_step(guide: RefCounted) -> Dictionary:
+	if not light.has():
+		return guide._objective({"t": "upgrade", "v": "lantern"}, 1)
+	var left := doors.filter(func(d): return not is_solved(d.id))
+	if left.is_empty():
+		for def in cfg.rooms:
+			if not is_solved(def.id) and Game.has_flag("planet_" + def.planet):
+				return guide._planet(def.planet)
+		return guide._story()
+	var me: Vector3 = world.player.global_position
+	var d: Dictionary = left.reduce(func(a, b): return a if _flat(a.pos, me) <= _flat(b.pos, me) else b)
+	var step := {"pos": d.pos, "name": tr("lr_room"), "tall": 6.4, "note": tr("gd_note_rooms").format({"n": solved(), "m": int(cfg.more_flasks)})}
+	if d.open:
+		return guide._step("room_in_" + d.id, "gd_room_in", {}, step.merged({"keys": "E"}))
+	return guide._step("room_door_" + d.id, "gd_room_door", {"x": lacks(d)}, step.merged({"keys": "T"}))
+
 # ------------------------------------------------------------------ mapa y radar
 func draw_map(map: Control) -> void:
 	for d in known():
