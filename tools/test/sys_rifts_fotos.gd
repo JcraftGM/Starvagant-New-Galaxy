@@ -1,9 +1,8 @@
-extends "res://tools/test/sys_test.gd"
+extends "res://tools/test/sys_rifts.gd"
 ## Capturas de las grietas, para ver el aspecto sin jugarlas. No comprueba nada.
 ##   godot --path . -- --sistema=rifts_fotos --fotos=/tmp/fotos/ [--salas=prisms_1,hunt_2] [--planet=ceniza]
 ## Sin --salas: el desgarrón, la entrada, los Remansos, el altar y el fondo.
 
-var r: GameSystem
 var out := "/tmp/fotos/"
 
 func run() -> void:
@@ -22,6 +21,8 @@ func run() -> void:
 	await frames(4)
 	print("ms por fotograma: ", (Time.get_ticks_msec() - t0) / 4)
 	Game.guide_state["act1"] = true
+	await hour(6.0)
+	await _todays_is_rift()
 	Clock.hour = 7.3
 	await until(func(): return r.is_open(), 3.0)
 	await move(r.ground(r.spot + Vector2(2.6, 2.6)))
@@ -44,6 +45,8 @@ func _snap(file: String, wait: float, dist: float = 52.0) -> void:
 	w.hud._dialog_queue.clear()
 	w.hud._dialog_t = 0.0
 	await seconds(wait)
+	get_tree().root.disable_3d = false      # las pruebas no dibujan el mundo si no se pide
+	await frames(3)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(out + file + ".jpg", 0.9)
 	print("foto ", file, " a los ", Time.get_ticks_msec() / 1000, " s")
