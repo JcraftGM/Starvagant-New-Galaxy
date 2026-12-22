@@ -24,7 +24,7 @@ Una unidad de carga vale 6,5 titanios. Solo se encuentran cosas de planetas ya c
 
 ## Naves y pilotos
 
-- **Errante**: vale para todo, pero mientras vuela RIKO no puede cambiar de planeta (`travel_block`). La guía espera con él.
+- **Errante**: vale para todo, pero mientras vuela RIKO no puede cambiar de planeta (`travel_block`). La guía espera con él. Por eso el mapa propone antes cualquier otra nave libre, y la práctica no sale cuando la historia pide viajar y no hay otra (`sys:routes:trip`).
 - **Semilla**: llena de fibra, savia y polen lo que no ocupan las colonias, un 50 % más.
 - **Grulla**: carga la mitad. Cada 6 horas localiza un eco y la sonda de trueque del siguiente planeta por conocer.
 - **Faro**: con existir, baja un 40 % el riesgo de todas las rutas.
@@ -56,7 +56,7 @@ Lecciones que ya vienen puestas (`data/lessons/routes.json`): `routes_first` y `
 
 | Parte | Cuándo la conoce el jugador | Qué tiene que hacer esa vez | En qué se va a equivocar |
 |---|---|---|---|
-| Primera ruta | En CENIZA, con el Errante arreglado y al menos un robot. FRONDA ya lleva un rato guardando | Abrir el mapa (N), y dejar lo que sale elegido: Errante, primer robot libre, órbita baja, 6 horas. Enviar | Mandar el Errante justo cuando quería viajar. Enviar al robot que le hacía falta en la colonia. Elegir 23 horas la primera vez |
+| Primera ruta | En CENIZA, con el Errante arreglado y al menos un robot. FRONDA ya lleva un rato guardando | Abrir el mapa (N), y dejar lo que sale elegido: primera nave libre (el Errante, si no hay otra), primer robot libre, órbita baja, 6 horas. Enviar | Mandar el Errante justo cuando quería viajar. Enviar al robot que le hacía falta en la colonia. Elegir 23 horas la primera vez |
 | La vuelta | 6 horas de juego después | Nada: llega sola | Esperar más de lo que cabe en la bodega. Tener el almacén lleno (la carga entra igual) |
 | Avería | La primera que ocurra; con la órbita baja casi nunca | Repararla en el mismo mapa | Creer que ha perdido la nave o al robot |
 

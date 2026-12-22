@@ -52,9 +52,11 @@ func build() -> void:
 	_default()
 	refresh()
 
-## Se abre con lo último que se eligió, si todavía vale.
+## Se abre con lo último que se eligió, si todavía vale. Si no, con cualquier nave antes que el
+## Errante: es la que hace falta para viajar.
 func _default() -> void:
 	var free: Array = routes.ready_ships()
+	free = free.filter(func(s): return s != "errante") + free
 	ship = _last.get("ship", "") if _last.get("ship", "") in free else (free[0] if free.size() > 0 else "")
 	var crew: Array = routes.idle_pilots()
 	pilot = _last.get("pilot", "") if _last.get("pilot", "") in crew else (crew[0] if crew.size() > 0 else "")

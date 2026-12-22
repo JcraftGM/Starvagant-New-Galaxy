@@ -35,6 +35,7 @@ func run() -> void:
 		await _turns()
 	if only.is_empty() or "routes" in only:
 		await _practice("routes")
+		await _trip()
 
 func _find() -> void:
 	tut = w.hud.tutorial
@@ -42,7 +43,7 @@ func _find() -> void:
 
 ## Por qué no sale nada: lo que mira el motor antes de dar paso a una práctica o a una lección.
 func _why() -> String:
-	return "modo %s, práctica «%s», tarjeta «%s», esperan %s, silencio %.1f, ventana «%s», hablando %s, celebra «%s», hueco %.0f, hora %.1f" % [tut.mode(), Practices.on(), tut.lessons.current.get("id", ""),
+	return "modo %s, práctica «%s», paso «%s», tarjeta «%s», esperan %s, silencio %.1f, ventana «%s», hablando %s, celebra «%s», hueco %.0f, hora %.1f" % [tut.mode(), Practices.on(), tut.step.get("sig", ""), tut.lessons.current.get("id", ""),
 		tut.lessons._waiting.map(func(l): return l.id), tut.lessons._quiet, w.hud.window_kind(), w.hud.talking(), tut.practices.won, tut.practices._gap, Clock.hour]
 
 func _hands(on: bool) -> void:
@@ -299,7 +300,44 @@ func _set_routes() -> void:
 			Game.quest_state.done.append(q.id)
 	await travel("ceniza")
 	_find()
+	Game.add_item("fuel_cell", 4)      # de «Hacia el frío» solo falta lo que se hace aquí
 	await seconds(1.0)
+
+## Cuando la historia pide cambiar de planeta, la práctica de las rutas no sale: mandar el Errante
+## dejaría al jugador en tierra, esperándolo. Si la pide él, sí.
+func _trip() -> void:
+	Clock.day += 1      # ya ha vuelto la de la práctica
+	await seconds(1.0)
+	_quiet(["routes"])
+	Game.guide_state.lessons.erase("routes_first")
+	sys("routes").state.erase("count")
+	Game.quest_state.done.append("c07")
+	Events.quest_updated.emit()
+	await _calm()
+	await seconds(8.0)
+	ok(sys("routes").check("ready") and Quests.current_main().get("id", "") == "c08", "routes: no es el momento de viajar: %s" % Quests.current_main().get("id", ""))
+	ok(Practices.on() == "", "routes: sale justo cuando hay que viajar")
+	ok(tut.lessons.current.is_empty(), "routes: su lección sale justo cuando hay que viajar")
+	ok(tut.can_guide(lesson("routes_first")), "routes: con «Guíame» no se puede")
+	tut.guide_lesson(lesson("routes_first"))
+	await seconds(2.0)
+	ok(Practices.on() == "routes", "routes: la que pide el jugador se va sola")
+	tut.toggle_guide()
+	Game.quest_state.done.erase("c07")
+	Events.quest_updated.emit()
+	tut.practices._book().st.erase("routes")
+	tut.practices._gap = 0.0
+	ok(await until(func(): return Practices.on() == "routes", 20.0), "routes: pasado el viaje, no vuelve a salir: %s" % _why())
+	# Con otra nave libre no hay que esperar a nadie: el Errante se queda para viajar
+	Game.quest_state.done.append("c07")
+	ok(sys("routes").check("trip"), "routes: no sabe que toca viajar")
+	Game.upgrades["ship_semilla"] = true
+	ok(not sys("routes").check("trip"), "routes: con otra nave libre también espera")
+	sys("routes").open_panel()
+	ok(w.hud.window.ship == "semilla", "routes: propone el Errante habiendo otra nave: %s" % w.hud.window.ship)
+	w.hud.close_window()
+	Game.upgrades.erase("ship_semilla")
+	Game.quest_state.done.erase("c07")
 
 # ------------------------------------------------------------------ dentro de la primera sala de luz
 ## Con la práctica acabada la sala es cosa del jugador, pero G ayuda: haciendo solo lo que dice la

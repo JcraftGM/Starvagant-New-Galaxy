@@ -72,7 +72,15 @@ func check(cond: String) -> bool:
 		"sent": return int(state.get("count", 0)) > 0
 		"broken": return not state.get("broken", {}).is_empty()
 		"stock": return is_open() and left_colonies().any(func(p): return not stock(p).is_empty())
+		"trip": return _trip()
 	return false
+
+## ¿Lo siguiente es cambiar de planeta y no hay más nave que el Errante? Mandarlo ahora dejaría a
+## RIKO en tierra, esperándolo.
+func _trip() -> bool:
+	if ready_ships() != ["errante"]:
+		return false
+	return Quests.current_main().get("obj", []).any(func(o): return o.t == "planet") or world.hud.tutorial.step.get("sig", "").begins_with("travel:")
 
 # ------------------------------------------------------------------ quién puede ir y adónde
 ## Las rutas empiezan en CENIZA, con el Errante arreglado y alguien que lo pilote.

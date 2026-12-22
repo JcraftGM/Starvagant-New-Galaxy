@@ -8,7 +8,7 @@
   {"id": "door", "sys": "light", "lesson": "light_door", "more": ["light_room"], "when": ["did:light_fill", "sys:light:ready"], "hold": ["sys:light:ready|sys:light:room"], "done": ["did:light_room:give"], "early": true},
   {"id": "release", "sys": "light", "lesson": "release", "when": ["did:light_fill", "sys:light:useful"], "done": ["did:light_use"]},
   {"id": "crew", "sys": "crew", "lesson": "crew_invite", "more": ["crew_send"], "when": ["sys:crew:can_invite", "flag:assigned_task"], "hold": ["sys:crew:can_invite|sys:crew:party"], "done": ["did:crew_send"]},
-  {"id": "routes", "sys": "routes", "lesson": "routes_first", "when": ["sys:routes:ready", "quest_done:c06"], "done": ["did:route:depart"]},
+  {"id": "routes", "sys": "routes", "lesson": "routes_first", "when": ["sys:routes:ready"], "later": ["!quest_done:c06", "sys:routes:trip"], "done": ["did:route:depart"]},
   {"id": "post", "sys": "economy", "lesson": "eco_post", "when": ["sys:economy:post_lost"], "done": ["did:eco:post"], "auto": false},
   {"id": "order", "sys": "economy", "lesson": "eco_orders", "when": ["sys:economy:orders"], "done": ["did:eco:order_take"], "auto": false},
   {"id": "upgrade", "sys": "economy", "lesson": "eco_modes", "when": ["sys:economy:modes"], "done": ["did:mode"], "auto": false},

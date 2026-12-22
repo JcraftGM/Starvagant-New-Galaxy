@@ -597,9 +597,10 @@ func _shortcuts() -> void:
 				Game.add_item(id, 40)
 				_granted[id] = Game.count(id)
 		"wait":
-			if _act_cd <= 0.0:
+			# Una hora por segundo; a medianoche, el reloj pasa de día él solo. La ventana, antes, se cierra.
+			if _act_cd <= 0.0 and hud.window == null:
 				_act_cd = 1.0
-				Clock.hour = fposmod(floorf(Clock.hour) + 1.0, Clock.day_hours)
+				Clock.hour = floorf(Clock.hour) + 1.0
 		"busy", "machine":
 			for b in w.colony.buildings:
 				b.progress += 1.0

@@ -11,6 +11,7 @@ extends RefCounted
 ##   hold     condiciones para seguir, si no son las mismas: cuando fallan, su momento ha pasado
 ##   done     con cualquiera de estas señales («did:…») queda aprendida
 ##   auto     false = no empieza sola, solo al pedirla con «Guíame»
+##   later    mientras se cumpla alguna es mal momento: no empieza sola (con «Guíame», sí)
 ##   early    true = su lección no la espera: también vale cuando aún no se puede practicar
 ##   now      dura poco: se cuela aunque se esté guiando otra cosa
 ##   act1     puede salir durante los primeros pasos
@@ -141,7 +142,7 @@ func tick(delta: float) -> void:
 	if not p.is_empty():
 		if _any(p.done):
 			_learn(p)
-		elif not _all(p.get("hold", p.when)) or _lost > 4.0 or _still > PATIENCE or not (_book().asked or hud.tutorial.mode() == "full"):
+		elif not _all(p.get("hold", p.when)) or _lost > 4.0 or _still > PATIENCE or not (_book().asked or (hud.tutorial.mode() == "full" and not _any(p.get("later", [])))):
 			_pause(p)
 	elif on() != "":      # una práctica que ya no existe en esta versión
 		_end(on())
@@ -164,7 +165,7 @@ func _next() -> void:
 			continue
 		if int(_book().n.get(p.id, 0)) >= TRIES or float(Game.guide_state.t) - float(_book().at.get(p.id, -REST)) < (20.0 if quick else REST):
 			continue
-		if p.id != on() and _all(p.when) and not _step_of(p).is_empty():
+		if p.id != on() and _all(p.when) and not _any(p.get("later", [])) and not _step_of(p).is_empty():
 			begin(p.id)
 			return
 

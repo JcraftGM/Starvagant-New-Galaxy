@@ -60,7 +60,7 @@ Leer cómo se guarda la luz en un frasco no es lo mismo que haberlo hecho. Por e
 | `crew` | Salir con un robot y mandarle algo | Con un robot libre, cuando ya se ha dado alguna tarea | Mandarle a un sitio |
 | `rift` | Cruzar una grieta | Al abrirse una | Llegar al primer descanso, o caerse |
 | `song` | Cantar en la piedra | La primera noche con cuatro ecos | Acabar la canción |
-| `routes` | Enviar una nave a otro mundo | Con nave y piloto libres, tras instalarse en CENIZA | Verla despegar |
+| `routes` | Enviar una nave a otro mundo | Con nave y piloto libres, tras instalarse en CENIZA y si no toca viajar en ella | Verla despegar |
 | `post`, `order`, `upgrade`, `trap` | Reparar la sonda, coger un encargo, mejorar un edificio y la trampa de luz | Solo al pulsar **Guíame** en su lección | Hacerlo |
 
 Cómo se portan (todo está en `scripts/tutorial/practices.gd`):
@@ -104,7 +104,7 @@ El estado se guarda en la partida (`Game.guide_state`). Las partidas guardadas c
 
 Y, si se hace con teclas o en sitios nuevos, su práctica:
 
-1. En `data/practices.json`: `sys`, `lesson`, `when` (cuándo empieza), `hold` (cuándo sigue teniendo sentido) y `done` (con qué señal queda aprendida). El orden de la lista es el de preferencia. Y `"guide": "<práctica>"` en la lección, para que su tarjeta y la ayuda ofrezcan **Guíame**.
+1. En `data/practices.json`: `sys`, `lesson`, `when` (cuándo empieza), `hold` (cuándo sigue teniendo sentido) y `done` (con qué señal queda aprendida). Si hay un mal momento para hacerlo, `later`: mientras se cumpla, no sale sola. Una práctica nunca manda algo que retrase lo que pide la historia; por eso la de las rutas espera cuando toca viajar. El orden de la lista es el de preferencia. Y `"guide": "<práctica>"` en la lección, para que su tarjeta y la ayuda ofrezcan **Guíame**.
 2. En la mecánica, `guide_practice(what, guide)`: el paso que toca ahora mismo, mirando la partida. Se devuelve con `guide._step(...)`, y `{}` si no hay nada que hacer.
 3. En `tools/test/sys_practicas.gd`, una función `_set_<práctica>()` que prepare su momento. La prueba hace el resto: comprueba que sale sola y que siguiendo solo lo que dice la guía se aprende.
 

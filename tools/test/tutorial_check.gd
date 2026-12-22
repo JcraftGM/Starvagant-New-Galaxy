@@ -13,7 +13,7 @@ const Lessons := preload("res://scripts/tutorial/lessons.gd")
 const Practices := preload("res://scripts/tutorial/practices.gd")
 const Help := preload("res://scripts/ui/help_panel.gd")
 const LESSON := ["id", "topic", "icon", "when", "done", "until", "keys", "spot", "urgent", "during", "now", "guide", "quiet", "inside", "sys"]
-const PRACTICE := ["id", "sys", "lesson", "more", "when", "hold", "done", "auto", "early", "now", "act1"]
+const PRACTICE := ["id", "sys", "lesson", "more", "when", "hold", "later", "done", "auto", "early", "now", "act1"]
 
 class Ear extends Logger:
 	var heard: Array[String] = []
@@ -94,7 +94,7 @@ func _practice(hud: Node, p: Dictionary, lessons: Dictionary) -> void:
 		bad.append("práctica %s: «%s» no da los pasos" % [p.id, p.sys])
 	if not Lessons.all().any(func(l): return l.id == p.lesson and l.get("guide", "") == p.id):
 		bad.append("práctica %s: su lección no la ofrece con «Guíame»" % p.id)
-	_conditions(hud, p, ["when", "hold", "done"])
+	_conditions(hud, p, ["when", "hold", "later", "done"])
 
 func _fields(of: Dictionary, known: Array) -> void:
 	for k in of:

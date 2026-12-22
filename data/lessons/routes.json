@@ -1,6 +1,6 @@
 {
  "lessons": [
-  {"id": "routes_first", "topic": "travel", "icon": "ship_errante", "when": ["sys:routes:ready"], "done": ["sys:routes:sent"], "keys": "N", "guide": "routes"},
+  {"id": "routes_first", "topic": "travel", "icon": "ship_errante", "when": ["sys:routes:ready", "!sys:routes:trip"], "done": ["sys:routes:sent"], "keys": "N", "guide": "routes"},
   {"id": "routes_repair", "topic": "travel", "icon": "ship_errante", "when": ["sys:routes:broken"], "done": ["!sys:routes:broken"], "keys": "N", "now": true}
  ]
 }
