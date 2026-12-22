@@ -1210,6 +1210,8 @@
  "toast_needs_vent": "Must be next to a vent",
  "toast_no_energy": "Battery empty: find light or a charger",
  "toast_no_items": "Missing materials",
+ "toast_no_pulse": "The pulse doesn't work in here",
+ "toast_not_inside": "That doesn't work in here",
  "toast_overlap": "Something is in the way",
  "toast_part_found": "Part recovered!",
  "toast_pin_done": "Goal reached: {x}",

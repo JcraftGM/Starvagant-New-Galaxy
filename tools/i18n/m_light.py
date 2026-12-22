@@ -16,6 +16,10 @@ S6 = {
                              "열 차폐막 회수. 해금: 온실, 그리고 하늘의 빛을 병에 담는 크리스털 랜턴.",
                              "耐熱シールドを回収。解放：温室、そして空の光を小瓶にためるクリスタルランタンよ。"),
 
+    # ------------------------------------------------------------------ comunes a todos los lugares cerrados
+    "toast_not_inside": ("Eso no funciona aquí dentro", "That doesn't work in here", "在这里面无法使用", "Isso não funciona aqui dentro", "이 안에서는 쓸 수 없습니다", "ここの中では使えない"),
+    "toast_no_pulse": ("Aquí dentro el pulso no suena", "The pulse doesn't work in here", "在这里面无法使用脉冲", "Aqui dentro o pulso não soa", "이 안에서는 펄스를 쓸 수 없습니다", "ここの中ではパルスを使えない"),
+
     # ------------------------------------------------------------------ guardar (Z)
     "ui_light": ("Luz", "Light", "光", "Luz", "빛", "光"),
     "li_take_blue": ("guardar luz azul", "store blue light", "收集蓝光", "guardar luz azul", "푸른 빛 담기", "青い光をためる"),
