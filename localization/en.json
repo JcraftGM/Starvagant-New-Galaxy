@@ -397,7 +397,7 @@
  "gd_mode_off": "No help",
  "gd_mode_off_desc": "Nothing pops up on its own. G and F1 are still there if you need them.",
  "gd_mode_pick": "Install {x}",
- "gd_mode_pick_one": "Pick one of the two upgrades",
+ "gd_mode_pick_one": "Choose an upgrade and press Install",
  "gd_mode_tips": "Tips only",
  "gd_mode_tips_desc": "No guided steps: short cards when something new comes up. Press G for the next step, or Guide me to practice.",
  "gd_move": "Walk toward {x}",

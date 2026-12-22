@@ -1947,7 +1947,7 @@
  "gd_post_fix": "修复{x}",
  "gd_order_go": "到营地信标查看订单",
  "gd_order_take": "选一个订单，点击“接受”",
- "gd_mode_pick_one": "两种改装中选一种",
+ "gd_mode_pick_one": "选一种改装，点击“安装”",
  "gd_light_store": "把这道光装进小瓶",
  "gd_h_light_store": "装满之前别动。必须在露天处：巨树之下照不到天光。",
  "gd_light_pick": "选择 {n} 号小瓶",

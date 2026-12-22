@@ -650,7 +650,8 @@ func check(cond: String) -> bool:
 func bot_step(step: Dictionary, bot: Node) -> bool:
 	var kind: String = step.sig.get_slice(":", 0)
 	if kind == "trail":
-		_sniff(bot)
+		if not _target.is_empty():
+			_sniff(bot)
 		return true
 	for t: Task in tasks.values():
 		if t.bot(step, bot):

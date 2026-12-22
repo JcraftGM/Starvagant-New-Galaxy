@@ -216,7 +216,6 @@ func _library() -> void:
 	var grid := VBoxContainer.new()
 	grid.add_theme_constant_override("separation", 5)
 	_page.add_child(grid)
-	var first := true
 	for p in Song.PLANETS:
 		var ids: Array = song.cfg.phrases.map(func(f): return f.id).filter(func(i): return song.planet_of(i) == p)
 		if p != Game.planet_id and not ids.any(song.knows):
@@ -228,12 +227,9 @@ func _library() -> void:
 		pl.custom_minimum_size = Vector2(76, 0)
 		row.add_child(pl)
 		for i in ids:
-			var free: bool = song.knows(i) and _slot_with(i) < 0
-			row.add_child(_phrase_chip(i, first and free))
-			if free:
-				first = false
+			row.add_child(_phrase_chip(i))
 
-func _phrase_chip(pid: String, next: bool) -> Control:
+func _phrase_chip(pid: String) -> Control:
 	var ph: Dictionary = song.phrase(pid)
 	var b := Button.new()
 	b.name = "song_phrase_" + pid
@@ -260,7 +256,7 @@ func _phrase_chip(pid: String, next: bool) -> Control:
 		n.position = Vector2(3, 3)
 		b.add_child(n)
 	_mark(b, "song:phrase:" + pid)
-	if next:
+	if at < 0:      # todas las que quedan por elegir: la guía no elige por nadie
 		_mark(b, "song:phrase")
 	return b
 

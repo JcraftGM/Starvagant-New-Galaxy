@@ -47,6 +47,8 @@ var _wander_a := 0.0
 var _seen := {}                 # frases ya contadas
 var _words := {"diálogo": 0, "guía": 0, "lecciones": 0}
 var _lessons := []
+var _drill := ""                # práctica en marcha…
+var _drills := {}               # las que ha habido: {t: segundos, end: cómo quedó}
 var _quest := ""
 var _quest_t := 0.0
 var _times := []
@@ -78,6 +80,8 @@ func _ready() -> void:
 		if a.begins_with("--ritmo="):
 			_pace = float(a.substr(8))
 	_calm = _pace > 0.0
+	# La canción sigue el reloj de verdad; aquí el juego corre más, así que se le da el suyo.
+	preload("res://scripts/systems/song_player.gd").clock = func(): return Engine.get_physics_frames() * 1000000 / Engine.physics_ticks_per_second
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Events.request_travel.connect(_on_travel)
 	Events.toast.connect(func(t, _c): _say("    aviso: " + str(t)))
@@ -173,6 +177,16 @@ func _watch(delta: float) -> void:
 		_lessons.append(l.id)
 		_count("lecciones", hud.tutorial.lessons.text(l.id, "text"))
 		_say("    lección «%s»" % hud.tutorial.lessons.text(l.id, "title"))
+	var p := Practices.on()
+	if p != _drill:
+		if _drill != "":
+			_drills[_drill].end = hud.tutorial.practices.state(_drill)
+			_say("    práctica «%s»: %s" % [_drill, _drills[_drill].end])
+		if p != "":
+			_say("    empieza la práctica «%s»" % p)
+		_drill = p
+	if p != "":
+		_drills.get_or_add(p, {"t": 0.0, "end": "a medias"}).t += delta
 	var q := Quests.current_main()
 	if q.get("id", "") != _quest:
 		if _quest != "":
@@ -305,7 +319,11 @@ func _do(s: Dictionary) -> void:
 			if mode == "act1":
 				_fill_time()
 		"act":      # lo que ofrece una mecánica con la tecla E
-			if s.pos != null and _go(s.pos, s.get("size", 0.6) + 1.2) and not w.player.target_act.is_empty() and w.player.acting.is_empty():
+			if s.pos == null or not _go(s.pos, s.get("size", 0.6) + 1.2) or not w.player.acting.is_empty():
+				return
+			if w.player.target_act.is_empty():
+				_go(s.pos, 0.3)      # hay otra cosa igual de cerca: arrimarse más
+			else:
 				_key("interact", 0.6)
 		"press":    # un botón de la ventana abierta
 			_press(_button(hud.window, [s.focus.button]))
@@ -735,6 +753,8 @@ func _finish(why: String) -> void:
 	print("[jugador] %s en %s (día %d, %s h)" % [why, _clock(_t), Clock.day, Clock.clock_text()])
 	print("[jugador] por misión: ", ", ".join(_times.map(func(e): return "%s %s" % [e[0], _clock(e[1])])))
 	print("[jugador] palabras: %s · lecciones (%d): %s" % [_words, _lessons.size(), ", ".join(_lessons)])
+	if not _drills.is_empty():
+		print("[jugador] prácticas: ", ", ".join(_drills.keys().map(func(p): return "%s %s %s" % [p, _clock(_drills[p].t), _drills[p].end])))
 	print("[jugador] dudas de la guía: %d %s" % [_flicker, _doubts])
 	if _cost[0] > 0:
 		print("[jugador] calcular un paso: %.2f ms de media, %.2f ms el peor" % [_cost[1] / 1000.0 / _cost[0], _cost[2] / 1000.0])

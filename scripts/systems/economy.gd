@@ -657,6 +657,9 @@ func guide_practice(what: String, guide: RefCounted) -> Dictionary:
 					best = b
 			if best == null:
 				return {}
+			var open: Array = best.def.modes.keys().filter(func(m): return Game.has_flag(best.def.modes[m].get("unlock", "")))
+			if not open.any(func(m): return Game.has_items(best.def.modes[m].get("cost", {}))):
+				return guide._items(best.def.modes[open[0]].cost, guide._a("mode_%s_%s" % [best.id, open[0]]))
 			if guide._inside(best):
 				return guide._step("press:mode", "gd_mode_pick_one", {}, {"focus": {"button": "mode:"}, "window": "station_panel"})
 			return guide._step("enter:mode", "gd_mode_go", {"x": guide._a("bld_" + best.id)}, _at(best))

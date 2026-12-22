@@ -231,14 +231,23 @@ func _ofrecer() -> void:
 	await _wait(0.9)
 	await _shot("ofrecer")
 
+## Todas las páginas, con lo de las mecánicas a la vista y «Guíame» donde ya se puede practicar.
 func _ayuda() -> void:
-	for id in ["camera", "phases", "grid", "station", "energy", "sap"]:
+	await _at("f07")
+	_crew()
+	Game.upgrades["lantern"] = 1
+	Game.set_flag("assigned_task")
+	_place("lamp", Vector3(7, 0, 3))
+	Clock.hour = 11.0
+	for id in ["camera", "phases", "grid", "station", "night", "forecast", "swarm", "trap", "scan", "bearings", "flasks", "release", "rift", "robots", "crew_invite", "crew_send", "launch"]:
 		hud.tutorial.lessons._set_state(id, "seen")
-	hud.tutorial.lessons._set_state("charger", "new")
+	for id in ["charger", "eco_modes", "sap"]:
+		hud.tutorial.lessons._set_state(id, "new")
+	await _wait(1.0)
 	hud.press_action("help")
 	await _wait(1.2)
 	await _shot("ayuda")
-	for i in 3:
+	for i in Lessons.TOPICS.size() + 1:
 		hud.window._tabs.get_child(i).button_pressed = true
 		hud.window._show_page(i)
 		await _wait(0.4)

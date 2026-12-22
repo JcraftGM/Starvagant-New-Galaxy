@@ -178,7 +178,12 @@ S6 = {
     "gd_post_fix": ("Repara {x}", "Repair {x}", "修复{x}", "Conserte {x}", "{x} 수리하기", "{x}を修理しよう"),
     "gd_order_go": ("Mira los encargos en la Baliza", "Check the orders at the Camp beacon", "到营地信标查看订单", "Veja as encomendas na Baliza", "캠프 비컨에서 의뢰 살펴보기", "キャンプビーコンで依頼を見よう"),
     "gd_order_take": ("Elige un encargo y pulsa «Aceptar»", "Choose an order and press Accept", "选一个订单，点击“接受”", "Escolha uma encomenda e aperte Aceitar", "의뢰를 골라 '수락' 누르기", "依頼を選んで「引き受ける」を押そう"),
-    "gd_mode_pick_one": ("Elige una de las dos mejoras", "Pick one of the two upgrades", "两种改装中选一种", "Escolha uma das duas melhorias", "두 개조 중 하나 고르기", "二つの改造から一つ選ぼう"),
+    "gd_mode_pick_one": ("Elige una mejora y pulsa «Instalar»",
+                         "Choose an upgrade and press Install",
+                         "选一种改装，点击“安装”",
+                         "Escolha uma melhoria e aperte Instalar",
+                         "개조를 하나 골라 '설치' 누르기",
+                         "改造を選んで「取り付ける」を押そう"),
     "gd_deliver": ("Lleva a la baliza lo que pide el encargo: {x}", "Take what the order asks for to the beacon: {x}", "把订单要求的东西带到信标：{x}", "Leve à baliza o que a encomenda pede: {x}", "의뢰품을 비컨으로 가져가세요: {x}", "依頼の品をビーコンへ届けよう：{x}"),
     "gd_deliver_now": ("Pulsa «Entregar»", "Press “Deliver”", "点击“交付”", "Aperte “Entregar”", "‘납품’을 누르세요", "「納品する」を押そう"),
 

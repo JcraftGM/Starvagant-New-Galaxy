@@ -397,7 +397,7 @@
  "gd_mode_off": "Sin ayudas",
  "gd_mode_off_desc": "Nada aparece por su cuenta. G y F1 siguen ahí si los necesitas.",
  "gd_mode_pick": "Instala «{x}»",
- "gd_mode_pick_one": "Elige una de las dos mejoras",
+ "gd_mode_pick_one": "Elige una mejora y pulsa «Instalar»",
  "gd_mode_tips": "Solo consejos",
  "gd_mode_tips_desc": "Sin pasos guiados: tarjetas cortas cuando aparece algo nuevo. Con G pides el siguiente paso y con «Guíame», una práctica.",
  "gd_move": "Camina hacia {x}",

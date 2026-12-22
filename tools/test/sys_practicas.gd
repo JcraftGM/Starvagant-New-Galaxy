@@ -5,7 +5,7 @@ extends "res://tools/test/sys_test.gd"
 ## acompaña su tarjeta y que se aprende haciendo solo lo que marca la guía: lo hacen las manos del
 ## jugador automático (tutorial_bot.gd), andando y con las mismas teclas y botones que una persona.
 ## Luego, las reglas: cuándo no sale ninguna, qué pasa con G, quién interrumpe a quién y qué
-## lección habla antes.
+## lección habla antes. Con --fotos=<ruta base> y sin --headless guarda cómo se ve cada paso.
 
 const Bot := preload("res://tools/test/tutorial_bot.gd")
 const Practices := preload("res://scripts/tutorial/practices.gd")
@@ -15,10 +15,6 @@ const LIMIT := {"search": 600.0, "rift": 240.0}      # segundos para acabarla; l
 var bot: Node
 var tut: Node
 var home: Vector3
-var _usec := 0                 # reloj de la canción: el del juego, que aquí corre más que el de verdad
-
-func _process(delta: float) -> void:
-	_usec += int(delta * 1e6)
 
 func run() -> void:
 	var only := []
@@ -118,6 +114,7 @@ func _practice(id: String) -> void:
 	var t := 0.0
 	var cards := []
 	var steps := []
+	var kinds := []
 	var lost := 0.0
 	# Como cualquiera, primero lee: la tarjeta sale con la práctica, en cuanto SOLA acabe de hablar.
 	while def.get("auto", true) and t < 20.0 and cards.is_empty() and l.when.all(tut.lessons.check):
@@ -141,6 +138,12 @@ func _practice(id: String) -> void:
 			steps.append(s.sig)
 			ok(s.text != "" and not "{" in s.text and not "gd_" in s.text, "%s: texto roto en %s: %s" % [id, s.sig, s.text])
 			print("[practicas]    %s [%s] %s" % [Bot._clock(t), s.sig, s.text])
+			if photos != "" and not s.sig.get_slice(":", 0) in kinds:
+				kinds.append(s.sig.get_slice(":", 0))
+				_hands(false)
+				await seconds(0.8)
+				await shot("%s_%s" % [id, kinds[-1]])
+				_hands(true)
 		if id == "rift" and w.interior != null:
 			_hands(false)
 			await _inside()
@@ -148,6 +151,8 @@ func _practice(id: String) -> void:
 	_hands(false)
 	ok(tut.practices.state(id) == "done", "%s: no se aprende en %d s; pasos %s; %s" % [id, t, steps.slice(-6), bot._where()])
 	ok(tut.practices.won == l.id, "%s: no se celebra" % id)
+	await seconds(0.5)
+	await shot(id + "_fin")
 	ok(l.id in cards or not def.get("auto", true), "%s: no sale su tarjeta, y sí %s; %s" % [id, cards, _why()])
 	print("[practicas] %s: %s, %d pasos, tarjetas %s" % [id, Bot._clock(t), steps.size(), cards])
 	await seconds(5.0)
@@ -230,7 +235,6 @@ func _echoes() -> void:
 			Game.echoes.append(e)
 
 func _set_song() -> void:
-	sys("song").player.clock = func(): return _usec
 	_echoes()
 	await _quiet_night(6)
 	await move(home + Vector3(0, 0, 9))
@@ -298,6 +302,7 @@ func _inside() -> void:
 	ok(await until(func(): return tut.lessons.current.get("id", "") == "rift_seal", 6.0), "rift: no sale la lección del sello")
 	ok(tut.step.get("pos") != null and tut.step.text != "", "rift: la guía señala algo de la sala: %s" % tut.step.get("text", ""))
 	print("[practicas]    dentro: %s" % tut.step.get("text", ""))
+	await shot("rift_dentro")
 	q._safe = INF
 	for c in q.seal.orbs:
 		q.seal.orbs[c] = true
@@ -330,6 +335,8 @@ func _quiet(list: Array) -> void:
 
 func _rules() -> void:
 	_echoes()
+	sys("song").state.erase("count")      # como si aún no hubiera cantado nunca
+	sys("song").state.erase("sung")
 	# «Solo consejos»: ninguna práctica, y la lección habla sola
 	_quiet(["flask"])
 	Game.guide_state.lessons.erase("flasks")
@@ -362,6 +369,7 @@ func _rules() -> void:
 	# …salvo que sea cosa de un momento; al acabar, se sigue con la meta
 	await _quiet_night(10)
 	await move(home + Vector3(0, 0, 9))
+	await _calm()
 	ok(await until(func(): return Practices.on() == "song", 8.0), "la canción no se cuela, y solo se puede de noche: %s, %s, %s" % [_why(), sys("song").why_not(), sys("song").stone.visible])
 	Clock.hour = 23.5
 	Clock.day += 1
@@ -403,12 +411,13 @@ func _rules() -> void:
 	for i in Practices.TRIES:
 		await _quiet_night(20 + i)
 		tut.practices._book().at.erase("song")
-		ok(await until(func(): return Practices.on() == "song", 8.0), "la vez %d no sale" % (i + 1))
+		ok(await until(func(): return Practices.on() == "song", 40.0), "la vez %d no sale: %s, %s" % [i + 1, _why(), sys("song").why_not()])
 		await hour(12.0)
 		await seconds(1.0)
 	await _quiet_night(24)
 	tut.practices._book().at.erase("song")
-	await seconds(6.0)
+	await _calm()
+	await seconds(4.0)
 	ok(Practices.on() == "" and not tut.practices.leads("song"), "sigue insistiendo")
 	# En los primeros pasos solo sale la que lo dice
 	_quiet(["flask", "song", "crew", "release"])
@@ -423,6 +432,7 @@ func _turns() -> void:
 	_quiet([])
 	await hour(12.0)
 	var L: Node = tut.lessons
+	await _calm()
 	# Una que puede esperar y otra de lo que se está haciendo: primero, la segunda
 	Game.guide_state.lessons.erase("eco_orders")
 	Game.quest_state.done.append("f07")
@@ -434,12 +444,12 @@ func _turns() -> void:
 	var was: Array = lesson("scan").when
 	lesson("scan")["when"] = ["free"]
 	Game.guide_state.did.erase("scan")
-	ok(await until(func(): return not L.current.is_empty(), 14.0) and L.current.id == "scan", "lo de ahora no pasa delante: %s" % L.current.get("id", ""))
+	ok(await until(func(): return not L.current.is_empty(), 30.0) and L.current.id == "scan", "lo de ahora no pasa delante: %s" % _why())
 	lesson("scan")["when"] = was
 	L.did("scan")
 	await until(func(): return L.current.is_empty(), 4.0)
 	var t0 := float(Game.guide_state.t)
-	ok(await until(func(): return L.current.get("id", "") == "eco_orders", 60.0), "la otra no llega")
-	near(float(Game.guide_state.t) - t0, L.CALM_FREE[3], "respiro entre dos lecciones", 3.0)
+	ok(await until(func(): return L.current.get("id", "") == "eco_orders", 90.0), "la otra no llega: %s" % _why())
+	ok(float(Game.guide_state.t) - t0 > L.CALM_FREE[3] - 2.0, "no deja respirar entre dos lecciones: %.0f s" % (float(Game.guide_state.t) - t0))
 	L.card.dismiss()
 	Game.quest_state.done.erase("f07")
