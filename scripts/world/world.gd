@@ -551,7 +551,7 @@ func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = 
 		for k2 in 2:
 			var e: Array = loot[randi() % loot.size()]
 			gained[e[0]] = gained.get(e[0], 0) + int(e[1])
-	var more: float = systems.mult("harvest", {"k": t.k, "by_player": by_player, "phase": phase})
+	var more: float = systems.mult("harvest", {"k": t.k, "id": t.id, "by_player": by_player, "phase": phase})
 	if not is_equal_approx(more, 1.0):
 		for id in gained:
 			gained[id] = part_of(gained[id] * more)

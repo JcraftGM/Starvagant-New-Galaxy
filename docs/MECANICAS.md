@@ -42,16 +42,22 @@ Todo está comentado en `scripts/systems/game_system.gd`. Resumen:
 | `solar` | edificio | energía de los paneles |
 | `light_range` | edificio | alcance de farolas y baliza |
 | `crop` | edificio | crecimiento del invernadero |
-| `harvest` | `{k, by_player, phase}` | cantidad cosechada (los decimales son probabilidad) |
+| `harvest` | `{k, id, by_player, phase}` | cantidad cosechada (los decimales son probabilidad) |
 | `crew` | robot | eficiencia de un compañero |
 | `move_speed` | nada | velocidad de RIKO |
 | `wild` | nada | chispas sueltas que buscan a RIKO de noche; 0 las quita |
 | `drain` (suma) | nada | consumo extra de la red, por segundo |
 | `price_buy`, `price_sell` | objeto | precios en los puestos (CHATARRA los mejora; pregunta `economy`) |
+| `night_waves` (suma) | nada | oleadas de más o de menos esta noche (la lee `sky.gd`) |
+| `mixed_seconds` (suma) | nada | segundos reales que se alarga la Convergencia (la lee `sky.gd`) |
 
+- **Parar un edificio**: `stops(b)`; mientras sea verdad no gasta ni trabaja. `guide_blocked` dice cómo ponerlo en marcha.
 - **Luz**: `lights(pos)` dice si hay una luz propia que aleja a las chispas.
+- **Pulso**: `on_pulse(from)` avisa cuando RIKO lanza uno. Alcanza `robot.PULSE` metros (8,5).
+- **Red eléctrica**: `grid_sources()` devuelve lo que reparte energía sin ser un edificio: `[{pos, range}]`.
 - **Convergencia**: `convergence_events()` ofrece acontecimientos; `sky.gd` elige uno al día.
-- **Sitios del mundo**: `sites(taken)` devuelve lo que da `place(...)`: un claro, allanado o no, que se despeja y donde no se construye. Se recuerda con la partida. Lo que se levante ahí puede cortar el paso con `world.solids` (`Vector3(x, z, radio)`) y hacer de pasarela sobre el agua con `world.decks` (`{a, b, w, arc}`).
+- **Sitios del mundo**: `sites(taken)` devuelve lo que da `place(...)`: un claro, allanado o no, que se despeja y donde no se construye. Se recuerda con la partida.
+- **Que no se atraviese**: `world.solids.append(Vector3(x, z, radio))` pone un estorbo redondo; `world.decks.append({"a": Vector3, "b": Vector3, "w": ancho, "arc": lo que sube en medio})`, una pasarela por la que se camina por encima del agua.
 - **Tecla E**: `interaction(pos, facing)`. Gana lo que esté más cerca entre mecánicas, edificios y cosas. Con `hold`, usa la barra de cosecha.
 - **Interfaz**: `draw_map`, `map_legend`, `draw_radar`, `station_section`, `building_status`. En `setup()`: `world.hud.status_box` admite filas propias bajo la batería y `world.hud.add_action(...)`, botones en la barra.
 - **Robots**: `Game.set_duty(id, "follow" | "pilot" | "song" | "")` saca a un robot de la colonia; mientras lo tenga, lo mueve la mecánica que responda en `companion_tick`.
