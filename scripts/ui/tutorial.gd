@@ -405,7 +405,7 @@ func _rebuild_box(on: bool, hint: bool) -> void:
 		_cheer(box)
 		return
 	if not on:
-		var row := UiTheme.key_hint("G", tr("gd_ask"), 14, UiTheme.GOLD if _look == "offer" else UiTheme.DIM)
+		var row := UiTheme.key_hint("G", "gd_ask", 14, UiTheme.GOLD if _look == "offer" else UiTheme.DIM)
 		box.add_child(row)
 		if _look == "offer":
 			UiTheme.glow(row, UiTheme.GOLD, 9.0)

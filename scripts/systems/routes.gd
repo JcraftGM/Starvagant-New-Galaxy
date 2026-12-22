@@ -26,7 +26,7 @@ func setup() -> void:
 	_rows.add_theme_constant_override("separation", 5)
 	_rows.visible = false
 	world.hud.status_box.add_child(_rows)
-	world.hud.add_action("routes", "ship", "N", tr("ui_routes"), is_open)
+	world.hud.add_action("routes", "ship", "N", "ui_routes", is_open)
 	# Un piloto sin vuelo (una partida cortada a medias) vuelve a la colonia.
 	for c in Game.companions:
 		if c.get("duty", "") == "pilot" and flight_of(c.id).is_empty():
