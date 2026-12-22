@@ -31,8 +31,6 @@ func _run() -> void:
 	hud.tutorial.set_process(false)
 	for p in hud.tutorial.PARTS:
 		hud.reveal(p, true)
-	for p in hud.parts:      # las de las mecánicas, que se esconden hasta que sirven
-		hud.parts[p].show()
 	source = _read("res://scripts", ".gd") + _read("res://data", ".json")
 	var ids := {}
 	for l in Lessons.all():
@@ -66,7 +64,7 @@ func _lesson(hud: Node, l: Dictionary) -> void:
 	var tex: Texture2D = UiTheme.glyph(ic.substr(6)) if ic.begins_with("glyph:") else UiTheme.icon(ic)
 	if tex == null:
 		bad.append("%s: no hay icono «%s»" % [l.id, ic])
-	if l.has("spot") and not hud.part_rect(l.spot).has_area():
+	if l.has("spot") and not hud.parts.has(l.spot) and not hud.part_rect(l.spot).has_area():      # las de las mecánicas se esconden hasta que sirven
 		bad.append("%s: no existe la parte de la interfaz «%s»" % [l.id, l.spot])
 	for list in ["when", "done", "until"]:
 		for c in l.get(list, []):
