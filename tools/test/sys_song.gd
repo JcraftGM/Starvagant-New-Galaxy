@@ -33,6 +33,7 @@ func run() -> void:
 	await hour(17.2)
 	ok(not s.ready_to_sing(), "ni nada más caer la noche")
 	await hour(18.5)
+	quiet()
 	ok(s.ready_to_sing() and s.check("ready"), "pasado el enjambre, sí")
 	await move(s.stone_pos() + Vector3(1.0, 0, 0.6))
 	await seconds(0.4)
@@ -257,10 +258,17 @@ func mix(p: Array, v: Array = [[], [], [], []]) -> Array:
 ## Canta de noche y salta la escena.
 func sing(p: Array) -> void:
 	await hour(19.0)
+	quiet()
 	ok(s.ready_to_sing(), "esta noche se puede cantar")
 	s.sing(mix(p))
 	await seconds(1.6)
 	await skip()
+
+## Si está «El cielo manda», da por pasadas las oleadas de esta noche.
+func quiet() -> void:
+	var sky: Node = w.systems.get_system("sky")
+	if sky != null and sky.has_method("tonight"):
+		sky.call("tonight")["wave"] = 99
 
 func skip() -> void:
 	s.stage._close()
