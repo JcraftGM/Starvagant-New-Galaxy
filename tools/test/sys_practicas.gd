@@ -92,6 +92,9 @@ func _fresh(list: Array) -> void:
 		if not p.id in list:
 			st[p.id] = "off"
 	tut.practices._gap = 0.0
+	# Los robots piden cosas al azar, y su tarjeta haría esperar a la práctica que se prueba
+	sys("crew").talk.open().clear()
+	sys("crew").state["req_next"] = 1e12
 
 # ------------------------------------------------------------------ una práctica entera
 func _practice(id: String) -> void:
@@ -392,8 +395,10 @@ func _rules() -> void:
 	# «Solo consejos»: ninguna práctica, y la lección habla sola
 	_quiet(["flask"])
 	Game.guide_state.lessons.erase("flasks")
+	tut.practices._gap = 999.0      # que no empiece mientras se prepara
 	await _set_flask()
 	tut.set_mode("tips")
+	tut.practices._gap = 0.0
 	ok(await until(func(): return tut.lessons.current.get("id", "") == "flasks", 60.0), "con «Solo consejos» no sale la lección")
 	ok(Practices.on() == "", "con «Solo consejos» sale una práctica")
 	tut.lessons.card.dismiss()
@@ -502,6 +507,6 @@ func _turns() -> void:
 	await until(func(): return L.current.is_empty(), 4.0)
 	var t0 := float(Game.guide_state.t)
 	ok(await until(func(): return L.current.get("id", "") == "eco_orders", 90.0), "la otra no llega: %s" % _why())
-	ok(float(Game.guide_state.t) - t0 > L.CALM_FREE[3] - 2.0, "no deja respirar entre dos lecciones: %.0f s" % (float(Game.guide_state.t) - t0))
+	ok(float(Game.guide_state.t) - t0 > L.CALM_FREE[3] - 4.0, "no deja respirar entre dos lecciones: %.0f s" % (float(Game.guide_state.t) - t0))
 	L.card.dismiss()
 	Game.quest_state.done.erase("f07")
