@@ -48,7 +48,7 @@ En `data/systems/light_rooms.json`. Cada letra es una casilla de 2 m; el norte d
 
 `bridge` se pisa con azul; `root`, para siempre en cuanto llega rosa; `barrier` se apaga de noche y `shade` se levanta de noche. Una puerta pide la mezcla o los dos colores entre sus lámparas; la de `all`, a cada una la suya. Un reloj con `every` da un paso cada tantos segundos y con `crank`, uno por cada luz que recibe su lámpara.
 
-Después de tocar un mapa: `--sistema=rooms --planet=<planeta>` demuestra que tiene solución, que nadie se queda encerrado y lo juega entero.
+Después de tocar un mapa: `--sistema=rooms --planet=<planeta>` demuestra que tiene solución, que nadie se queda encerrado y lo juega entero. Con `--sistema=rooms_guia` se resuelve haciendo solo lo que dicen las pistas, y se comprueba que las teclas sirven con RIKO pegado a cada lámpara.
 
 ## Dónde está cada cosa
 
@@ -58,7 +58,7 @@ Después de tocar un mapa: `--sistema=rooms --planet=<planeta>` demuestra que ti
 - `data/systems/light.json` y `light_rooms.json`: números y mapas.
 - `shaders/light_*.gdshader`: puentes, haces, cortinas, hileras de puntos y niebla.
 - Modelos: `tools/blender/build_light.py`. Sonidos: `tools/audio/sfx_light.py`; música y ambiente, `light_room.py`. Textos: `tools/i18n/m_light.py` y `m_rooms.py`.
-- Pruebas: `--sistema=light` y `--sistema=rooms` (con `--sala=c2`, solo una; con `--pasos`, cuenta cada paso). Capturas: `sys_light_fotos.gd` y `sys_rooms_fotos.gd`.
+- Pruebas: `--sistema=light`, `--sistema=rooms` y `--sistema=rooms_guia` (con `--sala=c2`, solo una; con `--pasos`, cuenta cada paso). Capturas: `sys_light_fotos.gd` y `sys_rooms_fotos.gd`.
 
 ## Lo que ofrece a las demás mecánicas
 

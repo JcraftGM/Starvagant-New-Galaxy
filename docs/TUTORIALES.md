@@ -118,6 +118,7 @@ Ninguna necesita pantalla, salvo las capturas.
 |---|---|---|
 | Lecciones y prácticas: campos, condiciones a las que alguien responde, iconos y que quepan en los 6 idiomas | `--tutocheck` (con `--fixed-fps 60`) | 8 s |
 | Las prácticas, una a una, y el turno de las lecciones (`--solo=door,song` para unas pocas) | `--sistema=practicas` | 1 min |
+| Las salas de luz, siguiendo solo las pistas | `--sistema=rooms_guia --planet=ceniza` | 20 s |
 | Que la guía sepa llegar a cualquier edificio, receta u objetivo | `--jugador=metas` | 3 s |
 | Primeros pasos, al ritmo de alguien que empieza | `--jugador=act1 --ritmo=2.5 --seed=7` | 30 s |
 | Misiones de los ocho robots | `--jugador=robots` | 35 s |

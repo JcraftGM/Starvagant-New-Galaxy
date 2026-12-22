@@ -422,7 +422,7 @@ func bot_step(step: Dictionary, bot: Node) -> bool:
 	elif step.pos != null:
 		var goal: int = inside.cell_of(step.pos)
 		var by: bool = step.sig in ["room_out", "room_" + inside.def.id]      # basta con ponerse al lado
-		var at := range(inside.logic.map.size()).filter(func(i): return i == goal or (by and inside.logic.beside(i, goal)))
+		var at := range(inside.logic.map.size()).filter(func(i): return i == goal or (by and Vector2(inside.logic.xy(i)).distance_to(inside.logic.xy(goal)) < 1.1))
 		var way: Array = inside.logic.route(inside.cell_of(world.player.global_position), at, inside.opened)      # sin camino al pedestal, se queda pensando
 		if way.size() > 1:
 			bot._go(inside.to_global(inside.spot(way[1])), 0.3)

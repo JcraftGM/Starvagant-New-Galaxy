@@ -79,9 +79,11 @@ func _fit() -> void:
 	_dock()
 
 ## A media altura o, si la ficha de estado ha crecido hasta ahí (la noche, la tripulación, las
-## rutas…), justo debajo.
+## rutas…), justo debajo. En un lugar cerrado, siempre debajo: lo de en medio es el puzle.
 func _dock() -> void:
-	var y := maxf((hud.root.size.y - size.y) * 0.5, hud.part_rect("status").end.y + 12.0)
+	var y: float = hud.part_rect("status").end.y + 12.0
+	if not _lesson.get("inside", false):
+		y = maxf((hud.root.size.y - size.y) * 0.5, y)
 	if absf(position.y - y) > 0.5:
 		position.y = y
 

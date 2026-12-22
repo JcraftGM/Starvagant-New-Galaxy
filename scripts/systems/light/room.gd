@@ -112,8 +112,17 @@ func plane(p: Vector3) -> Vector2:
 	var l := to_local(p)
 	return Vector2(l.x, l.z) / CELL + mid
 
+## Casilla en la que está un punto. En la raya entre dos cuenta la que se pisa: a RIKO, pegado a una
+## lámpara, el centro le queda justo ahí.
 func cell_of(p: Vector3) -> int:
-	return logic.cell(Vector2i(plane(p).round()))
+	var q := plane(p)
+	var i: int = logic.cell(Vector2i(q.round()))
+	if not logic.walkable(i, opened):
+		for d in Logic.SIDES:
+			var n: int = logic.cell(Vector2i((q + Vector2(d) * 0.05).round()))
+			if logic.walkable(n, opened):
+				return n
+	return i
 
 func entrance() -> Vector3:
 	return to_global(spot(logic.entry))
@@ -902,21 +911,36 @@ func guide_step(guide: RefCounted) -> Dictionary:
 		return go
 	var sig := "room_%s_%d" % [def.id, moves]
 	var me := cell_of(world.player.global_position)
-	if not me in a.cells:      # desde aquí se quedaría al otro lado
-		var way: Array = logic.route(me, logic.firm(a.cells), opened)
-		return guide._step(sig + "s", "gd_room_stand", {}, {"pos": to_global(spot(way[-1])), "tall": 0.4}) if not way.is_empty() else go
-	match a.do:
-		"wait": return guide._step(sig, "gd_room_wait")
-		"turn": return guide._step(sig, "gd_room_turn", {}, {"keys": "E", "pos": to_global(spot(logic.mirrors[a.what].at)), "tall": 1.8})
-	# Una lámpara: el frasco de esa luz en la mano, RIKO mirando hacia ella y la tecla
+	var here: bool = me in a.cells      # desde otra casilla no llega, o se quedaría al otro lado
+	if a.do == "wait":
+		return guide._step(sig, "gd_room_wait") if here else _stand(guide, sig, a.cells, me, go)
+	if a.do == "turn":
+		var at: int = logic.mirrors[a.what].at
+		return guide._step(sig, "gd_room_turn", {}, {"keys": "E", "pos": to_global(spot(at)), "tall": 1.8}) if here else _stand(guide, sig, a.cells, at, go)
+	# Una lámpara: el frasco de esa luz en la mano, RIKO en su sitio y mirando hacia ella, y la tecla
 	var light: Node = rooms.light
-	var lamp := {"pos": to_global(spot(logic.lamps[a.what].at)), "tall": 1.9, "hint": tr("gd_h_room_aim")}
+	var at: int = logic.lamps[a.what].at
+	var lamp := {"pos": to_global(spot(at)), "tall": 1.9, "hint": tr("gd_h_room_aim")}
 	var i: int = light.flasks().find(a.light)
 	if a.do == "put" and light.color() != a.light and i >= 0:
 		return guide._step("key:flask_%d" % (i + 1), "gd_light_pick", {"n": i + 1}, {"keys": str(i + 1), "pos": lamp.pos, "tall": 1.9})
-	if (light.at_hand if a.do == "take" else light.goal).get("lamp", a.what) != a.what:
-		return guide._step(sig + "f", "gd_room_face", {}, lamp)
-	return guide._step(sig, "gd_room_%s_%s" % [a.do, a.light], {}, lamp.merged({"keys": "Z" if a.do == "take" else "T"}))
+	if here and (light.at_hand if a.do == "take" else light.goal).get("lamp", -1) == a.what:
+		return guide._step(sig, "gd_room_%s_%s" % [a.do, a.light], {}, lamp.merged({"keys": "Z" if a.do == "take" else "T"}))
+	return _stand(guide, sig, a.cells, at, guide._step(sig + "f", "gd_room_face", {}, lamp) if here else go)
+
+## Dónde ponerse para tocar lo que hay en `thing`: de las casillas que valen, la más cercana, porque
+## desde ella ya se tiene delante. Si RIKO está ahí, o no hay por dónde ir, `then`.
+func _stand(guide: RefCounted, sig: String, cells: Array, thing: int, then: Dictionary) -> Dictionary:
+	var me := cell_of(world.player.global_position)
+	var areas: PackedInt32Array = logic.areas(opened)
+	var best := -1
+	var least := INF
+	for i: int in logic.firm(cells):
+		var far := Vector2(logic.xy(i)).distance_to(logic.xy(thing)) + 0.1 * Vector2(logic.xy(i)).distance_to(logic.xy(me))
+		if areas[i] == areas[me] and far < least:
+			least = far
+			best = i
+	return guide._step(sig + "s", "gd_room_stand", {}, {"pos": to_global(spot(best)), "tall": 0.4}) if best >= 0 and best != me else then
 
 ## Primer paso de la solución más corta desde aquí, o {} mientras se piensa. Se calcula en un hilo:
 ## en la sala más grande tarda alrededor de un segundo.
