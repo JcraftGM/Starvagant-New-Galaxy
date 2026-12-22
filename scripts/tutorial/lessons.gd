@@ -71,6 +71,9 @@ static func facts() -> Dictionary:
 		"short_pct": (1.0 - Data.planet("ceniza").day_mult) * 100.0, "long_pct": (Data.planet("nacar").day_mult - 1.0) * 100.0,
 		"day_min": Data.game.day_hours * Data.game.hour_seconds / 60.0,
 	}
+	var li := Data.system("light")
+	if not li.is_empty():
+		f.merge({"flasks": li.flasks, "s": li.burn, "n": li.charge})
 	for i in Data.game.phases.size():
 		f["h%d" % (i + 1)] = Data.game.phases[i].end
 	var names := {"robot": {"alloy": "alloy", "circuit": "circuit"},

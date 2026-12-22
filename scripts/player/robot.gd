@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 		Game.charge(delta * 1.6 * sf * (0.35 if _in_dark() else 1.0))
 	if w.colony.near_charger(global_position):
 		Game.charge(delta * 12.0)
-	if Game.battery < Game.battery_max * 0.15 and not _low_warned:
+	if Game.battery < Game.battery_max * 0.15 and not _low_warned and w.interior == null:
 		_low_warned = true
 		Events.say.emit(Data.game.ai_name, tr("say_low_battery"))
 	elif Game.battery > Game.battery_max * 0.4:
@@ -227,7 +227,11 @@ func _tick_act(delta: float) -> void:
 		done.call()
 
 func _do_act() -> void:
-	var a := target_act
+	start_act(target_act)
+
+## Hace una acción con la forma de GameSystem.interaction (también la llaman las mecánicas que
+## tienen su propia tecla).
+func start_act(a: Dictionary) -> void:
 	if a.get("no", "") != "":
 		Events.toast.emit(a.no, Color(1, 0.8, 0.5))
 		Sfx.play("deny", -6.0)
@@ -235,7 +239,8 @@ func _do_act() -> void:
 	var hacia: Vector3 = a.pos - global_position
 	if Vector2(hacia.x, hacia.z).length() > 0.2:
 		facing = Vector3(hacia.x, 0, hacia.z).normalized()
-	model.actuar(a.get("anim", "interactuar"))
+	if a.get("anim", "interactuar") != "":
+		model.actuar(a.get("anim", "interactuar"))
 	if a.get("hold", 0.0) <= 0.0:
 		a.act.call()
 		return
@@ -296,6 +301,10 @@ func harvest_progress() -> float:
 func pulse() -> void:
 	if _pulse_cd > 0.0:
 		return
+	var inside: Node = Game.world.interior
+	if inside != null and inside.has_method("pulse_blocked") and inside.pulse_blocked():
+		Events.toast.emit(tr("toast_no_pulse"), Color(1, 0.8, 0.5))
+		return
 	if not Game.use_energy(4.0):
 		Events.toast.emit(tr("toast_no_energy"), Color(1, 0.5, 0.4))
 		return
@@ -314,6 +323,9 @@ func pulse() -> void:
 
 func scan() -> void:
 	if _scan_cd > 0.0:
+		return
+	if Game.world.interior != null:
+		Events.toast.emit(tr("toast_not_inside"), Color(1, 0.8, 0.5))
 		return
 	if not Game.use_energy(2.0):
 		return

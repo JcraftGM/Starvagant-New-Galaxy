@@ -11,7 +11,7 @@ const CONTROLS := [
 	["F", "help_k_scan"], ["Q+R", "help_k_rotate"], ["Wheel", "help_k_zoom"], ["B", "help_k_build"],
 	["Tab", "help_k_inventory"], ["M", "help_k_map"], ["J", "help_k_journal"], ["C", "help_k_robots"],
 	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
-	["Esc", "help_k_menu"],
+	["Esc", "help_k_menu"], ["Z", "help_k_store", "lantern"], ["T", "help_k_light", "lantern"], ["1+2+3", "help_k_flask", "lantern"],
 ]
 static var _last_page := 0
 static var _show_all := false
@@ -90,6 +90,8 @@ func _controls() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	page_box.add_child(g)
 	for c in CONTROLS:
+		if c.size() > 2 and not Game.has_upgrade(c[2]):
+			continue      # teclas de algo que todavía no se tiene
 		var h := HBoxContainer.new()
 		h.custom_minimum_size = Vector2(410, 0)
 		var kb := HBoxContainer.new()

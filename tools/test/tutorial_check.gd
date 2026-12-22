@@ -64,7 +64,7 @@ func _lesson(hud: Node, l: Dictionary) -> void:
 	var tex: Texture2D = UiTheme.glyph(ic.substr(6)) if ic.begins_with("glyph:") else UiTheme.icon(ic)
 	if tex == null:
 		bad.append("%s: no hay icono «%s»" % [l.id, ic])
-	if l.has("spot") and not hud.part_rect(l.spot).has_area():
+	if l.has("spot") and not hud.parts.has(l.spot) and not hud.part_rect(l.spot).has_area():      # las de las mecánicas se esconden hasta que sirven
 		bad.append("%s: no existe la parte de la interfaz «%s»" % [l.id, l.spot])
 	for list in ["when", "done", "until"]:
 		for c in l.get(list, []):
@@ -95,7 +95,8 @@ func _exists(c: String) -> bool:
 			match d.get_slice(":", 0):
 				"build": return Data.buildings.has(d.get_slice(":", 1))
 				"window": return FileAccess.file_exists("res://scripts/ui/%s.gd" % d.get_slice(":", 1))
-			return ['did("%s', 'tutorial_event.emit("%s', 'on_event("%s'].any(func(s): return (s % d) in source)
+			return ['did("%s', 'tutorial_event.emit("%s', 'on_event("%s'].any(func(s): return (s % d) in source) \
+				or ('tutorial_event.emit("%s:" + ' % d.get_slice(":", 0)) in source      # «light_fill:» + color
 	return true
 
 # ------------------------------------------------------------------ tamaño
