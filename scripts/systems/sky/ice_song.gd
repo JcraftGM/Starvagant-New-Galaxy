@@ -12,6 +12,7 @@ var step := 0                  # losa que toca
 var left := 0.0                # segundos para pisarla
 var goal := Vector3.ZERO
 var clam: MeshInstance3D
+var _post: MeshInstance3D      # haz de luz sobre la losa que toca, para verla entre los cristales
 var _tries := 0
 var _seek := 0                 # intentos que quedan de encontrar sitio, uno por fotograma
 var _done_day := -1            # día en que ya se siguió
@@ -58,6 +59,11 @@ func _lay() -> bool:
 	clam.global_position = goal
 	clam.rotation.y = _rng.randf() * TAU
 	clam.create_tween().tween_property(clam, "scale", Vector3.ONE * 2.4, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_post = MeshInstance3D.new()
+	_post.mesh = _post_mesh()
+	_post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_post)
+	_post.global_position = slabs[0].pos
 	_note(0, -10.0)
 	if not sky.state.has("ice_seen"):
 		sky.state["ice_seen"] = true
@@ -129,6 +135,27 @@ func _slab(p: Vector3, i: int) -> Dictionary:
 	n.create_tween().tween_property(n, "scale", Vector3.ONE, 0.5).set_delay(i * 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return {"node": n, "pos": p, "mat": m}
 
+func _post_mesh() -> CylinderMesh:
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.5
+	cm.bottom_radius = 0.9
+	cm.height = 9.0
+	cm.radial_segments = 14
+	cm.cap_top = false
+	cm.cap_bottom = false
+	var gt := GradientTexture2D.new()      # se deshace hacia arriba
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.gradient = Gradient.new()
+	gt.gradient.set_color(0, Color(1, 1, 1, 0.0))
+	gt.gradient.set_color(1, Color(1, 1, 1, 0.6))
+	var m: StandardMaterial3D = Fx._mat(Color(ICE, 0.55))
+	m.albedo_texture = gt
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	cm.material = m
+	return cm
+
 func _note(i: int, db: float) -> void:
 	Sfx.play("ice_note", db, pow(2.0, NOTES[i] / 12.0))
 
@@ -157,6 +184,7 @@ func _play(delta: float) -> void:
 		if step == slabs.size():
 			_open()
 			return
+	_post.global_position = _post.global_position.lerp(slabs[mini(step, slabs.size() - 1)].pos + Vector3.UP * 4.5, 1.0 - exp(-delta * 14.0))
 	if left <= 0.0:
 		Sfx.play("deny", -10.0, 0.8)
 		if step > 0:
@@ -183,6 +211,9 @@ func _melt(won: bool) -> void:
 		tw.tween_property(s.node, "scale", Vector3(0.01, 1.0, 0.01), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.tween_callback(s.node.queue_free)
 	slabs.clear()
+	if _post != null:
+		_post.queue_free()
+		_post = null
 	if clam != null:
 		var tw := clam.create_tween()
 		tw.tween_interval(3.0 if won else 0.0)

@@ -136,7 +136,8 @@ func consumption() -> float:
 func output() -> float:
 	var p := maxf(0.0, def.get("power", 0.0))
 	if def.has("solar"):
-		p += def.solar * Clock.solar_factor(mode_value("alfa"), mode_value("omega")) * Game.world.systems.mult("solar", self)
+		var sun := maxf(Clock.solar_factor(mode_value("alfa"), mode_value("omega")), Game.world.systems.add("sun", self))
+		p += def.solar * sun * Game.world.systems.mult("solar", self)
 	return p
 
 ## Ritmo de trabajo: energía que llega, mejora, robots y lo que cambien las mecánicas.

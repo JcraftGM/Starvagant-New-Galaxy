@@ -317,8 +317,11 @@ func _stretch(on: bool) -> void:
 # ------------------------------------------------------------------ luces sueltas y chispas
 ## Una luz soltada en el suelo cambia a las chispas de alrededor durante un rato:
 ## «slow» las frena, «lure» las atrae y «hide» hace que no vean a RIKO si está dentro.
-func zone(what: String, pos: Vector3, r: float, seconds: float) -> void:
-	zones.append({"what": what, "pos": pos, "r": r, "until": _now + seconds})
+## Devuelve la zona, por si quien la pone quiere moverla.
+func zone(what: String, pos: Vector3, r: float, seconds: float) -> Dictionary:
+	var z := {"what": what, "pos": pos, "r": r, "until": _now + seconds}
+	zones.append(z)
+	return z
 
 func zone_at(what: String, p: Vector3) -> Dictionary:
 	for z in zones:

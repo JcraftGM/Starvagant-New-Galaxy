@@ -227,7 +227,11 @@ func _tick_act(delta: float) -> void:
 		done.call()
 
 func _do_act() -> void:
-	var a := target_act
+	start_act(target_act)
+
+## Hace una acción con la forma de GameSystem.interaction (también la llaman las mecánicas que
+## tienen su propia tecla).
+func start_act(a: Dictionary) -> void:
 	if a.get("no", "") != "":
 		Events.toast.emit(a.no, Color(1, 0.8, 0.5))
 		Sfx.play("deny", -6.0)
@@ -235,7 +239,8 @@ func _do_act() -> void:
 	var hacia: Vector3 = a.pos - global_position
 	if Vector2(hacia.x, hacia.z).length() > 0.2:
 		facing = Vector3(hacia.x, 0, hacia.z).normalized()
-	model.actuar(a.get("anim", "interactuar"))
+	if a.get("anim", "interactuar") != "":
+		model.actuar(a.get("anim", "interactuar"))
 	if a.get("hold", 0.0) <= 0.0:
 		a.act.call()
 		return

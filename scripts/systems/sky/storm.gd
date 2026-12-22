@@ -211,13 +211,16 @@ func _discharge() -> void:
 func _bolt(foot: Vector3) -> void:
 	var p := foot
 	var top := foot + Vector3(_rng.randf_range(-9, 9), 46.0, _rng.randf_range(-9, 9))
-	const STEPS := 9
+	const STEPS := 20
 	for i in STEPS:
 		var k := float(i + 1) / STEPS
-		var q := foot.lerp(top, k) + Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * 2.2 * minf(1.0, k * 3.0)
-		_segment(p, q, 3.0)
-		if i > 1 and _rng.randf() < 0.35:
-			_segment(q, q + Vector3(_rng.randf_range(-6, 6), -_rng.randf_range(2, 6), _rng.randf_range(-6, 6)), 1.5)
+		var q := foot.lerp(top, k) + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1, 1)) * 1.3
+		_segment(p, q, 1.5, WHITE_HOT)
+		_segment(p, q, 5.0, Color(VIOLET, 0.3))
+		if i > 1 and _rng.randf() < 0.3:
+			var r := q + Vector3(_rng.randf_range(-3.5, 3.5), -_rng.randf_range(1.0, 3.0), _rng.randf_range(-3.5, 3.5))
+			_segment(q, r, 0.9, WHITE_HOT)
+			_segment(r, r + Vector3(_rng.randf_range(-2, 2), -_rng.randf_range(1.0, 2.5), _rng.randf_range(-2, 2)), 0.6, WHITE_HOT)
 		p = q
 	var l := OmniLight3D.new()
 	l.light_color = WHITE_HOT
@@ -231,8 +234,8 @@ func _bolt(foot: Vector3) -> void:
 	tw.tween_property(l, "light_energy", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
 
-func _segment(a: Vector3, b: Vector3, wide: float) -> void:
-	var s: Node3D = Fx.beam(a, b, WHITE_HOT)
+func _segment(a: Vector3, b: Vector3, wide: float, color: Color) -> void:
+	var s: Node3D = Fx.beam(a, b, color)
 	s.mesh_i.scale = Vector3(wide, 1.02, wide)
 	s.life = 0.34
 	world.add_child(s)

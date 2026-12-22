@@ -253,8 +253,24 @@ def dice():
     save(im, "dice")
 
 
+def flask():
+    """Frasco de luz: botella redonda con tapón y un destello dentro."""
+    im, d = new()
+    d.rounded_rectangle((104, 22, 152, 50), 8, fill=C)
+    line(d, [(112, 58), (112, 92)])
+    line(d, [(144, 58), (144, 92)])
+    d.arc((48, 78, 208, 238), 283, 257, fill=C, width=W)
+    pts = []
+    for i in range(8):
+        a = -math.pi / 2 + i * math.pi / 4
+        r = 46 if i % 2 == 0 else 15
+        pts.append((128 + math.cos(a) * r, 160 + math.sin(a) * r))
+    d.polygon(pts, fill=C)
+    save(im, "flask")
+
+
 for f in [note, play, stop, dice, build, inventory, map_, journal, robots, scan, pulse, vehicle, help_, gear, battery, bolt, sun, moon,
-          target, check, close, lock, star, heart, arrow, ship]:
+          target, check, close, lock, star, heart, arrow, ship, flask]:
     f()
 print("glifos:", len(os.listdir(OUT)))
 

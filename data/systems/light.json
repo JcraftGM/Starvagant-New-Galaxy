@@ -1,0 +1,22 @@
+{
+ "flasks": 3,
+ "flasks_more": 5,
+ "fill": 2.0,
+ "spark_fill": 0.9,
+ "spark_reach": 8.0,
+ "reach": 4.2,
+ "release": 0.55,
+ "burn": 60.0,
+ "crop": 2.0,
+ "machine": 2.0,
+ "charge": 40,
+ "zone": 13.0,
+ "slow": 15.0,
+ "lure": 16.0,
+ "hide": 12.0,
+ "ally": 90.0,
+ "ally_range": 9.0,
+ "sparks_near": 40.0,
+ "lock_range": 9.0,
+ "lock_time": 12.0
+}
