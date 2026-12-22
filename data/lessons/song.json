@@ -1,0 +1,5 @@
+{
+ "lessons": [
+  {"id": "song", "topic": "night", "icon": "glyph:note", "when": ["free", "sys:song:ready"], "done": ["did:song:sung"], "keys": "E", "now": true, "guide": "song"}
+ ]
+}
