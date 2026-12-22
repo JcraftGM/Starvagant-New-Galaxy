@@ -1,7 +1,7 @@
 # Economía con decisiones (docs/mecanicas/economy.md). (es, en, zh, pt, ko, ja)
 
 ARTICLES = {
-    "bld_warehouse": ("un Almacén", "a Warehouse", "仓库", "um Armazém", "창고", "倉庫"),
+    "bld_warehouse": ("un Almacén", "a Warehouse", "um Armazém"),
 }
 
 NEED = ["order_raw_desc", "order_made_desc", "order_gather_desc", "order_chispa_desc", "eco_paint_bld", "eco_paint_ship",

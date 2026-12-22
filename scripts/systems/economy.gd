@@ -184,11 +184,11 @@ func place_hint(id: String, pos: Vector3) -> Dictionary:
 	var from := supplier_for(id, pos, r)
 	if from != null:
 		_link_to = from
-		return {"text": tr("eco_near_from").format({"x": tr("bld_" + from.id), "n": boost_pct()}), "color": UiTheme.GREEN}
+		return {"text": tr("eco_near_from").format({"x": world.hud.tutorial.guide._a("bld_" + from.id), "n": boost_pct()}), "color": UiTheme.GREEN}
 	for b in world.colony.buildings:
 		if not _supplier.has(b) and _touching(b, pos, r) and feeds(id, b.id):
 			_link_to = b
-			return {"text": tr("eco_near_to").format({"x": tr("bld_" + b.id), "n": boost_pct()}), "color": UiTheme.GREEN}
+			return {"text": tr("eco_near_to").format({"x": world.hud.tutorial.guide._a("bld_" + b.id), "n": boost_pct()}), "color": UiTheme.GREEN}
 	if d.get("auto", {}).get("infinite", false) and world.colony.find_resource(pos, d.auto.kinds, d.auto.range).is_empty():
 		return {"text": tr("eco_needs_deep"), "color": UiTheme.GOLD}
 	return {}

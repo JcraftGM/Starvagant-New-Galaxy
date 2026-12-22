@@ -81,7 +81,7 @@ Ocupadas: WASD y flechas, E, Mayús, Q, R, B, Tab e I, M, J, Espacio, F, V, Esc,
 
 ## Textos
 
-`tools/i18n/m_<id>.py` lleva un diccionario `S6` con las seis lenguas en este orden: español, inglés, chino, portugués, coreano y japonés. Puede llevar también `ARTICLES` (nombres con artículo para la guía) y `NEED` (claves que el código compone y `build.py` no ve). Si repite una clave antigua, la sustituye en los seis idiomas.
+`tools/i18n/m_<id>.py` lleva un diccionario `S6` con las seis lenguas en este orden: español, inglés, chino, portugués, coreano y japonés. Puede llevar también `ARTICLES` (nombres con artículo para la guía, solo en español, inglés y portugués) y `NEED` (claves que el código compone y `build.py` no ve). Si repite una clave antigua, la sustituye en los seis idiomas.
 
 `cd tools/i18n && python3 build.py` genera `localization/*.json` y tiene que acabar en `faltan: 0`. **Esos JSON no se fusionan a mano**: si dos ramas chocan ahí, se coge cualquiera de las dos y se vuelve a lanzar `build.py`.
 
