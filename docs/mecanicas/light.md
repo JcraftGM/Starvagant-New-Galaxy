@@ -81,7 +81,7 @@ Después de tocar un mapa: `--sistema=rooms --planet=<planeta>` demuestra que ti
 
 **Primera vez.** Los frascos aparecen al fabricar la Linterna de cristal. La primera puerta la marca SOLA en cuanto se tiene la linterna, y dice a cuántos metros está. La primera sala, f1, solo tiene azul, tres lámparas y dos puentes.
 
-**La guía ya sabe llevar.** A quien quiera los dos frascos de más, G le señala la puerta sin resolver más cercana, qué luz le falta y cuántas salas lleva; dentro, G es la ayuda de la sala.
+**La guía ya sabe llevar.** A quien quiera los dos frascos de más, G le señala la puerta sin resolver más cercana de las que se pueden abrir ya, qué luz le falta y cuántas salas lleva; dentro, G es la ayuda de la sala. La primera vez que hay una puerta a la vista y luz para abrirla, la guía sale sola (práctica `door`) y acompaña hasta dar luz a la primera lámpara.
 
 **Qué tiene que hacer.** Guardar luz con Z bajo el cielo, soltarla con T sobre algo que la pida. En la puerta: traer el color que dice la indicación y soltarlo delante. En la sala: coger el azul de la primera lámpara, dárselo a la segunda, cruzar, volver a cogerlo desde el otro lado y dárselo a la tercera.
 
@@ -105,4 +105,4 @@ Después de tocar un mapa: `--sistema=rooms --planet=<planeta>` demuestra que ti
 | `light_room:take`, `light_room:give`, `light_room:turn` | se coge luz de una lámpara; se da; se gira un espejo |
 | `light_room:won` | se resuelve una sala por primera vez |
 
-**Condiciones** para lecciones: `sys:light:has`, `full`, `used`, `goal`, `source`, `spark`, `door` (hay una puerta a menos de 12 m) y `room` (RIKO está dentro de una sala).
+**Condiciones** para lecciones: `sys:light:has`, `full`, `used`, `goal`, `source`, `spark`, `useful` (hay cerca algo a lo que le sirve una luz de los frascos), `door` (hay una puerta a menos de 12 m), `ready` (hay una a menos de 40 m que se puede abrir ya) y `room` (RIKO está dentro de una sala).

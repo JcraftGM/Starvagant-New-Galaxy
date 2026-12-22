@@ -348,7 +348,8 @@ func won(room: Node3D) -> void:
 	if solved() >= int(cfg.more_flasks):
 		Game.set_flag("light_rooms")
 
-## La guía, cuando hace falta resolver salas: la puerta más cercana sin resolver y la luz que le falta.
+## La guía, cuando hace falta resolver salas: la puerta sin resolver más cercana de las que se pueden
+## abrir ya; si no hay ninguna, la más cercana y la luz que le falta.
 func guide_step(guide: RefCounted) -> Dictionary:
 	if not light.has():
 		return guide._objective({"t": "upgrade", "v": "lantern"}, 1)
@@ -358,7 +359,8 @@ func guide_step(guide: RefCounted) -> Dictionary:
 			if not is_solved(def.id) and Game.has_flag("planet_" + def.planet):
 				return guide._planet(def.planet)
 		return guide._story()
-	return _to_door(_nearest(left), guide, {"note": tr("gd_note_rooms").format({"n": solved(), "m": int(cfg.more_flasks)})})
+	var now := left.filter(_can_open)
+	return _to_door(_nearest(now if not now.is_empty() else left), guide, {"note": tr("gd_note_rooms").format({"n": solved(), "m": int(cfg.more_flasks)})})
 
 func _nearest(list: Array) -> Dictionary:
 	var me: Vector3 = world.player.global_position
@@ -398,9 +400,12 @@ func guide_practice(guide: RefCounted) -> Dictionary:
 ## La puerta sin resolver más cercana, si está a la vista y se puede abrir ya, o {}.
 func _ready_door() -> Dictionary:
 	var me: Vector3 = world.player.global_position
+	return _nearest(known().filter(func(d): return not is_solved(d.id) and _flat(d.pos, me) < float(cfg.guide_near) and _can_open(d)))
+
+## ¿Está abierta, o le sirve alguna luz de los frascos o la que hay ahora mismo en el cielo?
+func _can_open(d: Dictionary) -> bool:
 	var now: String = "" if light.at_hand.has("no") else light.at_hand.get("color", "")
-	return _nearest(known().filter(func(d): return not is_solved(d.id) and _flat(d.pos, me) < float(cfg.guide_near) \
-		and (d.open or _wants(d).any(func(c): return c == now or c in light.flasks()))))
+	return d.open or _wants(d).any(func(c): return c == now or c in light.flasks())
 
 ## Cómo hace el jugador automático de las pruebas lo que dice la guía en una puerta y en su sala.
 func bot_step(step: Dictionary, bot: Node) -> bool:

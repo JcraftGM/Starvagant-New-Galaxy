@@ -113,7 +113,7 @@ func _arrow(at: Vector2, dir: Vector2, text: String) -> void:
 
 func _panels() -> Array:
 	var out := [hud.part_rect("objective").grow_individual(48, 14, 14, 44), hud.part_rect("radar").grow(10), hud.part_rect("clock").grow_individual(20, 60, 40, 90), hud.part_rect("bar").grow(6), hud.part_rect("resources").grow(10)]
-	for c in [hud.tutorial.lessons.card, hud.tutorial.summary, hud.dialog]:
+	for c in [hud.tutorial.lessons.card, hud.tutorial.summary, hud.dialog, hud.prompt, hud._also]:
 		if is_instance_valid(c) and c.is_visible_in_tree():
 			out.append(c.get_global_rect().grow(26))
 	return out

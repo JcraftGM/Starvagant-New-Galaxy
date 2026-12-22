@@ -62,6 +62,7 @@ func _ready() -> void:
 func _clear() -> void:
 	get_tree().paused = false
 	if current:
+		current.process_mode = Node.PROCESS_MODE_DISABLED      # lo que queda de fotograma ya no hay Game.world
 		current.queue_free()
 		current = null
 	if menu_layer:

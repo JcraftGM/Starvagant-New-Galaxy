@@ -96,6 +96,7 @@ func _fresh(list: Array) -> void:
 # ------------------------------------------------------------------ una práctica entera
 func _practice(id: String) -> void:
 	var def := Practices.get_def(id)
+	await move(home + Vector3(0, 0, 5))      # lejos de donde acabó la anterior
 	_fresh([id])
 	tut.practices._gap = 999.0
 	await call("_set_" + id)

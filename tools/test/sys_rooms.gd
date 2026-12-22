@@ -108,13 +108,15 @@ func _open(k: int) -> void:
 	var gate: Array = d.def.gate
 	light.state.flasks = ["", "", ""]
 	if not Game.has_flag("light_rooms"):
-		ok(_guide(d.pos), "%s: la guía lleva a esta puerta" % d.id)
+		ok(w.hud.tutorial.guide._unlock("light_rooms").get("text", "") != "", "%s: sin luz, la guía dice cómo conseguirla" % d.id)
 	for c: String in gate:
 		ok(not d.open, "%s no se abre antes de tiempo" % d.id)
 		light.state.flasks[0] = c
 		light.state.sel = 0
 		light._look = 0.0
 		await frames(3)
+		if not Game.has_flag("light_rooms"):
+			ok(_guide(d.pos), "%s: con luz %s, la guía lleva a esta puerta" % [d.id, c])
 		ok(light.goal.get("what", "") == "gem", "T ofrece encender la gema %s de %s: %s" % [c, d.id, light.goal.get("text", "")])
 		await _key("light_use")
 		ok(d.gems.has(c), "la gema %s de %s se enciende" % [c, d.id])

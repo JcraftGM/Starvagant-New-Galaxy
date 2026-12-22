@@ -14,7 +14,8 @@ const CONTROLS := [
 	["Tab", "help_k_inventory"], ["M", "help_k_map"], ["J", "help_k_journal"], ["C", "help_k_robots"],
 	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["N", "help_k_routes", "sys:routes:open"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
 	["Esc", "help_k_menu"], ["Rmb", "help_k_crew", "robots:1"],
-	["Z", "help_k_store", "sys:light:has"], ["T", "help_k_light", "sys:light:has"], ["1+2+3", "help_k_flask", "sys:light:has"],
+	["Z", "help_k_store", "sys:light:has"], ["T", "help_k_light", "sys:light:has"], ["1+2+3", "help_k_flask", "sys:light:has", "!upgrade:flasks"],
+	["1+2+3+4+5", "help_k_flask", "upgrade:flasks"],
 ]
 static var _last_page := 0
 static var _show_all := false
@@ -93,7 +94,7 @@ func _controls() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	page_box.add_child(g)
 	for c in CONTROLS:
-		if c.size() > 2 and not hud.tutorial.lessons.check(c[2]):
+		if not c.slice(2).all(hud.tutorial.lessons.check):
 			continue
 		var h := HBoxContainer.new()
 		h.custom_minimum_size = Vector2(410, 0)

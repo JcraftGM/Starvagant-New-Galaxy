@@ -67,7 +67,8 @@ Todo está comentado en `scripts/systems/game_system.gd`. Resumen:
 - **Misiones propias**: `quests()` devuelve las que están en marcha (`{id, owner, name, color, def}`, con `def.sys` y textos ya traducidos en `title` y `desc`) y `quest_done(quest)` cobra al cumplirse. Los encargos de `economy` son así.
 - **Al construir**: `place_hint(id, pos)` añade una línea `{text, color}` bajo el fantasma del edificio.
 - **Viajar**: `travel_block()` devuelve `{text, secs}` mientras no se pueda cambiar de planeta. Lo respetan los botones de la baliza y la guía, que espera.
-- **Lecciones**: la condición `sys:<id>:<lo que sea>` llega a `check()`.
+- **Lecciones**: la condición `sys:<id>:<lo que sea>` llega a `check()`. `--tutocheck` avisa si una lección pregunta algo a lo que `check()` no responde.
+- **Prácticas**: `guide_practice(what, guide)` da los pasos de la primera vez que se usa la mecánica; cuándo empieza y cuándo queda aprendida está en `data/practices.json` (ver `TUTORIALES.md`).
 
 Fuera de `GameSystem`:
 
@@ -109,6 +110,7 @@ Si hace falta otro, se le enseña en `bot_step(step, bot)` de la mecánica. Sin 
 godot --headless --fixed-fps 20 --path . -- --sistema=<id>          # la de la mecánica
 godot --headless --fixed-fps 20 --path . -- --sistema=base          # los enganches comunes
 godot --headless --fixed-fps 60 --path . -- --tutocheck             # lecciones y tarjetas
+godot --headless --fixed-fps 20 --path . -- --sistema=practicas     # las prácticas guiadas, una a una
 godot --headless --fixed-fps 20 --path . -- --jugador=metas         # la guía, para todo
 godot --headless --fixed-fps 20 --path . -- --jugador=act1 --ritmo=2.5 --seed=7
 godot --headless --fixed-fps 20 --path . -- --jugador=robots

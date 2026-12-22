@@ -147,6 +147,9 @@ func _process(delta: float) -> void:
 	# Con una ventana abierta o un diálogo en marcha el tiempo de lectura no corre.
 	var hidden: bool = hud.window != null
 	modulate.a = move_toward(modulate.a, 0.0 if hidden else 1.0, delta * 5.0)
+	if _guide.visible and hud.tutorial.practices.covers(_lesson.id):      # ha empezado su práctica: ya guía ella
+		_guide.visible = false
+		_do_row.visible = false
 	if hidden or hud.dialog.visible:
 		return
 	_life -= delta

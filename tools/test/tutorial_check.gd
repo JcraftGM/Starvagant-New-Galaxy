@@ -11,6 +11,7 @@ extends Node
 
 const Lessons := preload("res://scripts/tutorial/lessons.gd")
 const Practices := preload("res://scripts/tutorial/practices.gd")
+const Help := preload("res://scripts/ui/help_panel.gd")
 const LESSON := ["id", "topic", "icon", "when", "done", "until", "keys", "spot", "urgent", "during", "now", "guide", "quiet", "inside", "sys"]
 const PRACTICE := ["id", "sys", "lesson", "more", "when", "hold", "done", "auto", "early", "now", "act1"]
 
@@ -48,6 +49,8 @@ func _run() -> void:
 		_lesson(hud, l)
 	for p in Practices.all():
 		_practice(hud, p, ids)
+	for c in Help.CONTROLS:
+		_conditions(hud, {"id": "control " + c[0], "when": c.slice(2)}, ["when"])
 	await _fits(hud)
 	for t in ear.heard:
 		bad.append("aviso del motor: " + t)
