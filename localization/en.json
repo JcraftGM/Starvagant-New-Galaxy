@@ -178,6 +178,7 @@
  "crew_kind_roots": "Sleeping root",
  "crew_kind_sparks": "Chispa nest",
  "crew_kind_tunnel": "Blocked tunnel",
+ "crew_machine_none": "Machine running: it gives light and charges your battery",
  "crew_machine_on": "Machine running. New places on the map: {n}",
  "crew_map_spots": "Places for your crew",
  "crew_need": "You need:",

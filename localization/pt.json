@@ -1323,5 +1323,6 @@
  "ls_crew_send_more": "Segure o botão direito e aparece a roda: venha comigo, trabalhe aqui, espere e volte para casa. Sobre um robô, a ordem é só para ele.",
  "ls_crew_request_title": "Alguém procura você",
  "ls_crew_request_text": "Às vezes um robô pede um favorzinho. Chegue perto e converse: não expira, melhora muito o ânimo dele e você sempre ganha algo em troca.",
- "ls_crew_request_do": "Fale com quem procura você"
+ "ls_crew_request_do": "Fale com quem procura você",
+ "crew_machine_none": "Máquina ligada: dá luz e recarrega sua bateria"
 }

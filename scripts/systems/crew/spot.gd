@@ -356,12 +356,8 @@ func done_by(rid: String) -> bool:
 		"machine":
 			Sfx.play("unlock", -3.0)
 			crew.world.add_child(Fx.ring(global_position + Vector3.UP, Color("9fe8ff"), def.light))
-			var n := 0
-			for s in crew.spots.list:
-				if not s.seen() and s.at.distance_to(at) < def.marks:
-					s.see()
-					n += 1
-			Events.toast.emit(tr("crew_machine_on").format({"n": n}), Color("9fe8ff"))
+			var n: int = crew.survey(global_position, def.marks).size()
+			Events.toast.emit(tr("crew_machine_on").format({"n": n}) if n > 0 else tr("crew_machine_none"), Color("9fe8ff"))
 		"roots", "garden":
 			Sfx.play("unlock", -5.0)
 			crew.world.add_child(Fx.ring(global_position + Vector3.UP * 0.5, Color("8dff9a"), 5.0))

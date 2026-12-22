@@ -1323,5 +1323,6 @@
  "ls_crew_send_more": "按住右键会出现指令轮：跟我来、在这里干活、等待、回家。对着某个机器人按住，指令只给它。",
  "ls_crew_request_title": "有人找你",
  "ls_crew_request_text": "机器人有时会请你帮个小忙。走近聊聊：没有期限，能大大提升它的心情，而且总有回报。",
- "ls_crew_request_do": "和找你的机器人说话"
+ "ls_crew_request_do": "和找你的机器人说话",
+ "crew_machine_none": "机器已启动：能照明，还能给你充电"
 }

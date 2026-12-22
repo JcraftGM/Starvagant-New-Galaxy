@@ -178,6 +178,7 @@
  "crew_kind_roots": "Raíz dormida",
  "crew_kind_sparks": "Nido de chispas",
  "crew_kind_tunnel": "Túnel tapado",
+ "crew_machine_none": "Máquina encendida: da luz y recarga tu batería",
  "crew_machine_on": "Máquina encendida. Sitios nuevos en el mapa: {n}",
  "crew_map_spots": "Sitios para la tripulación",
  "crew_need": "Falta:",

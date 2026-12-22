@@ -214,6 +214,7 @@ S6 = {
     "crew_no_sparks": ("Usa el pulso cerca (Espacio). Faltan {n}", "Pulse nearby (Space). {n} to go", "在附近使用脉冲（空格）。还需 {n} 次", "Use o pulso por perto (Espaço). Faltam {n}", "가까이에서 펄스(스페이스)를 쓰세요. {n}번 남음", "近くでパルス（スペース）。あと{n}回"),
     "crew_tunnel_open": ("Túnel abierto: sus dos bocas están en el mapa", "Tunnel open: both ends are on the map", "隧道已打通：两端已标在地图上", "Túnel aberto: as duas bocas estão no mapa", "터널이 열렸습니다. 양쪽 입구가 지도에 표시됩니다", "トンネル開通：両方の口が地図に載りました"),
     "crew_machine_on": ("Máquina encendida. Sitios nuevos en el mapa: {n}", "Machine running. New places on the map: {n}", "机器已启动。地图新增地点：{n}", "Máquina ligada. Novos lugares no mapa: {n}", "기계 가동. 지도에 새 장소: {n}", "機械が起動。地図の新しい場所：{n}"),
+    "crew_machine_none": ("Máquina encendida: da luz y recarga tu batería", "Machine running: it gives light and charges your battery", "机器已启动：能照明，还能给你充电", "Máquina ligada: dá luz e recarrega sua bateria", "기계 가동: 빛을 내고 배터리를 충전해 줍니다", "機械が起動：明かりになり、バッテリーも充電できる"),
     "crew_spotted": ("Marcado en el mapa: {x}", "Marked on the map: {x}", "已标在地图上：{x}", "Marcado no mapa: {x}", "지도에 표시됨: {x}", "地図に記録：{x}"),
     "crew_map_spots": ("Sitios para la tripulación", "Places for your crew", "船员地点", "Lugares para a tripulação", "동료가 필요한 장소", "仲間の出番"),
     "crew_do_buried": ("Desenterrar la caja", "Dig up the crate", "挖出箱子", "Desenterrar a caixa", "상자 파내기", "箱を掘り出す"),

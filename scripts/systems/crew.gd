@@ -50,7 +50,7 @@ func setup() -> void:
 	row.crew = self
 	world.hud.status_box.add_child(row)
 	world.player.harvested.connect(_on_harvested)
-	Events.part_found.connect(func(p): Game.note("part", {"part": p}))
+	Events.part_found.connect(_on_part)
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color("ffe2c4")
 	_lamp.omni_range = cfg.talents.vigia.light
@@ -613,17 +613,23 @@ func _free_all() -> void:
 ## PIXEL marca en el mapa y el radar los ecos, núcleos y sitios que tiene a mano.
 func _scout() -> void:
 	var at: Vector3 = robot("pixel").global_position
-	var p := Vector2(at.x, at.z)
+	for t in survey(at, cfg.talents.pixel.range):
+		_spotted(t[0], t[1])
+
+## Deja marcado lo que haya sin descubrir alrededor de un punto. Devuelve [[clave de su nombre, dónde]].
+func survey(at: Vector3, range_m: float) -> Array:
+	var out := []
 	var seen: Dictionary = here.get_or_add("marks", {})
 	for f in world.features:
 		if f.kind in ["echo", "core", "shard"] and not seen.has(f.id) and not Game.planet_state().harvested.has(f.id) \
-				and f.pos.distance_to(p) < cfg.talents.pixel.range:
+				and f.pos.distance_to(Vector2(at.x, at.z)) < range_m:
 			seen[f.id] = true
-			_spotted("thing_" + f.kind, ground(f.pos, 1.0))
+			out.append(["thing_" + f.kind, ground(f.pos, 1.0)])
 	for s in spots.list:
-		if not s.seen() and flat(s.global_position, at) < cfg.talents.pixel.range:
+		if not s.seen() and flat(s.global_position, at) < range_m:
 			s.see()
-			_spotted("crew_kind_" + s.kind, s.global_position + Vector3.UP)
+			out.append(["crew_kind_" + s.kind, s.global_position + Vector3.UP])
+	return out
 
 func _spotted(what: String, at: Vector3) -> void:
 	say("pixel", "rob_pixel_talent")
@@ -650,6 +656,9 @@ func _on_harvested(res: Dictionary) -> void:
 	Events.tutorial_event.emit("crew_talent:" + who)
 	if talk.quiet():
 		say(who, "rob_%s_talent" % who)
+
+func _on_part(part: String) -> void:
+	Game.note("part", {"part": part})
 
 # ------------------------------------------------------------------ frases
 ## Bocadillo encima de un robot (o el cuadro de diálogo, si no se le ve).

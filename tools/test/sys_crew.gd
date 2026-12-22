@@ -537,6 +537,9 @@ func _keep() -> void:
 	ok(crew.spots.list.all(func(s): return s.mem.st == st[s.key][0] and s.at == st[s.key][1]), "los sitios abiertos siguen abiertos y donde estaban")
 	crew.order("vigia", "follow")
 	await frames(2)
+	Game.facts.clear()
+	Events.part_found.emit("wing")
+	ok(Game.facts.filter(func(f): return f.what == "part").size() == 1, "una pieza se apunta una sola vez, por muchas veces que se haya cargado la partida")
 	# Todos los hechos, avisos, mapa y paneles con todo lleno.
 	w.hud.open_window(preload("res://scripts/ui/map_panel.gd").new())
 	await frames(3)

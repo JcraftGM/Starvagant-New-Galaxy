@@ -391,6 +391,8 @@ func _say_soft(key: String) -> void:
 	Sfx.play("robot_voice_%d" % info.get("voice", 1), -10.0, randf_range(0.95, 1.05))
 
 func _animate(delta: float) -> void:
+	# Al lado de RIKO el nombre estorba: ya sale en su bocadillo y bajo la batería.
+	label.visible = duty() != "follow" or _far(Game.world.player.global_position, 8.0)
 	var spd := _vel.length()
 	model.mover(spd if air < 0.4 else 0.0)
 	if pose == "" and air > 0.6:

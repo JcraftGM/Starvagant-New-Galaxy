@@ -47,19 +47,20 @@ Todo está comentado en `scripts/systems/game_system.gd`. Resumen:
 | `move_speed` | nada | velocidad de RIKO |
 | `wild` | nada | chispas sueltas que buscan a RIKO de noche; 0 las quita |
 | `drain` (suma) | nada | consumo extra de la red, por segundo |
+| `price_buy`, `price_sell` | objeto | precios en los puestos (CHATARRA los mejora; pregunta `economy`) |
 
 - **Luz**: `lights(pos)` dice si hay una luz propia que aleja a las chispas.
 - **Convergencia**: `convergence_events()` ofrece acontecimientos; `sky.gd` elige uno al día.
-- **Sitios del mundo**: `sites(taken)` devuelve lo que da `place(...)`: un claro, allanado o no, que se despeja y donde no se construye. Se recuerda con la partida.
+- **Sitios del mundo**: `sites(taken)` devuelve lo que da `place(...)`: un claro, allanado o no, que se despeja y donde no se construye. Se recuerda con la partida. Lo que se levante ahí puede cortar el paso con `world.solids` (`Vector3(x, z, radio)`) y hacer de pasarela sobre el agua con `world.decks` (`{a, b, w, arc}`).
 - **Tecla E**: `interaction(pos, facing)`. Gana lo que esté más cerca entre mecánicas, edificios y cosas. Con `hold`, usa la barra de cosecha.
 - **Interfaz**: `draw_map`, `map_legend`, `draw_radar`, `station_section`, `building_status`. En `setup()`: `world.hud.status_box` admite filas propias bajo la batería y `world.hud.add_action(...)`, botones en la barra.
-- **Robots**: `Game.set_duty(id, "follow" | "pilot" | "")` saca a un robot de la colonia; mientras lo tenga, lo mueve la mecánica que responda en `companion_tick`.
+- **Robots**: `Game.set_duty(id, "follow" | "pilot" | "song" | "")` saca a un robot de la colonia; mientras lo tenga, lo mueve la mecánica que responda en `companion_tick`.
 - **Misiones y guía**: `objective_value`, `objective_label` y `guide_objective` para tipos de objetivo nuevos; `guide_spot` para lo que está escondido; `guide_blocked`, si la mecánica puede parar un edificio.
 - **Lecciones**: la condición `sys:<id>:<lo que sea>` llega a `check()`.
 
 Fuera de `GameSystem`:
 
-- `Game.note(what, data)` apunta algo que ha pasado y avisa con `Events.happened`; `Game.last_fact(what)` lo recuerda. De ahí salen las frases de los robots. Nombres usados: `night` (balance del amanecer), `light` (luz usada), `room` (sala resuelta), `rift`, `route`, `song`, `trip` (paseo con un robot).
+- `Game.note(what, data)` apunta algo que ha pasado y avisa con `Events.happened`; `Game.last_fact(what)` lo recuerda. De ahí salen las frases de los robots. Nombres usados: `night` (balance del amanecer), `light` (luz usada), `room` (sala resuelta), `rift`, `route`, `song`, `trip` (paseo con un robot), `robot` (uno nuevo despierta), `part` (pieza de la nave recuperada), `spot` (sitio de la tripulación abierto).
 - `Game.world.systems.get_system("light")` da otra mecánica o `null` si esa versión no la trae. Preguntar siempre por `null`: así cada rama funciona sola.
 - **Lugares cerrados** (`world.interior`): un nodo montado a partir de `x = 2000` (`INSIDE_X` en `world.gd`) con `height_at`, `is_liquid_at`, `resolve_collision`, `nearest_thing` y `guide_step`. Se entra con `world.enter_interior(nodo, punto)` y se sale con `leave_interior()`. La colonia sigue funcionando; dentro no hay sol, rover ni chispas sueltas, y si se guarda, la partida vuelve a la entrada.
 - **Mejoras A o B**: `"modes"` en `data/buildings.json` (`cost`, `unlock` y lo que cambia: `light`, `use`, `speed` o campos propios que se leen con `building.mode_value`). El panel y el guardado ya están hechos; los textos son `mode_<edificio>_<mejora>` y `..._desc`.
