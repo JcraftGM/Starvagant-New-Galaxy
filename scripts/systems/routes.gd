@@ -14,6 +14,7 @@ const Guide := preload("res://scripts/tutorial/guide.gd")
 const RoutesPanel := preload("res://scripts/ui/routes_panel.gd")
 const RouteShip := preload("res://scripts/entities/route_ship.gd")
 const COLOR := Color("8fd0ff")
+const WALK := "move_to"        # con la mecánica de tripulación es pública; sin ella, _move_to
 
 var _t := 0.0
 var _rows: VBoxContainer
@@ -480,7 +481,7 @@ func companion_tick(robot: Node, delta: float) -> bool:
 	var pad = _pads.get(robot.rid)
 	if not is_instance_valid(pad):
 		robot.visible = false
-	elif robot.visible and robot._move_to(pad.spot, delta, world, 3.2):
+	elif robot.visible and robot.call(WALK if robot.has_method(WALK) else "_" + WALK, pad.spot, delta, world, 3.2):
 		pad.board()
 	return true
 
