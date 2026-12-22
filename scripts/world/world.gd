@@ -784,6 +784,8 @@ func _tick_hazards(delta: float) -> void:
 	cr.global_position = p
 
 func _tick_audio() -> void:
+	if Game.world != self:
+		return               # ya se está cerrando: que no pise la música de la cinemática
 	if interior != null and interior.has_method("audio"):      # [música, ambiente] del lugar cerrado
 		var own: Array = interior.audio()
 		Sfx.music(own[0])

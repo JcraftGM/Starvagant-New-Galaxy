@@ -70,6 +70,19 @@ python3 tools/amb.py amb
 
 Para cambiar una pista, edita su entrada en `TRACKS` dentro de `tools/music.py`. Ahí se fijan la tonalidad, el tempo, la progresión de acordes y las capas.
 
+## La canción de las ocho voces (`song/`)
+
+Son las voces con las que el jugador compone con los ecos, el fondo que las acompaña y la canción entera del final. **No son bucles y no hay que activar `Loop`.** Cada voz es un solo archivo estéreo con 28 casillas de 9 s, una por frase, en el orden de `data/systems/song.json`; `song_player.gd` salta a la casilla que toca. Una mezcla de cuatro voces queda en unos -20 LUFS.
+
+| Archivo | Duración | Qué es |
+|---|---|---|
+| `riko.ogg`, `brisa.ogg`, `kobalt.ogg`, `pixel.ogg`, `orbita.ogg`, `musgo.ogg`, `chatarra.ogg`, `vigia.ogg`, `lira.ogg` | 252 s | Silbido, flauta de caña, bombo, teclado, teremín, bajo de tronco, banjo, trompa y arpa |
+| `echo.ogg` | 252 s | La piedra que guarda cada frase; suena al encontrar un eco |
+| `bed.ogg` | 54 s | El fondo: seis casillas de acordes |
+| `ocho_voces.ogg` | 100,7 s | La canción entera, en re mayor a 76, a -20 LUFS |
+
+Se regeneran con `python3 song.py` desde `tools/audio/` (menos de un minuto). Más en `docs/mecanicas/song.md`.
+
 ## Inventario
 
 ### sfx/

@@ -175,7 +175,7 @@ func _process(delta: float) -> void:
 			spin.rotate(_spin_axis, _spin_v * delta)
 	# Estado
 	_note_t -= delta
-	if _note_t <= 0.0:
+	if _note_t <= 0.0 and Game.world != null:      # el mundo se cierra: ya no hay a quién preguntar
 		_note_t = 0.25
 		_note = Game.world.systems.building_status(self)
 		_check_room()

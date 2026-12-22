@@ -14,7 +14,7 @@ Las ocho mecánicas nuevas (22-dic) se construyen en hilos distintos y a la vez.
 | `crew` | 4 Tripulación | C | `crew.gd`, `companion.gd`, `companions_panel.gd`, `robots.json`, `_create_robot` de `world.gd`, sección de la Fábrica |
 | `economy` | 3 Economía con decisiones | D | `economy.gd`, `building.gd`, el resto de `buildings.json`, `recipes.json`, `items.json`, `add_item` de `game.gd`, `inventory_panel.gd` |
 | `routes` | 7 Rutas entre mundos | D | `routes.gd` |
-| `song` | 8 La canción | E | `song.gd`, `tools/audio`, `assets/audio/song`, la escena final de `cinematic.gd` |
+| `song` | 8 La canción | E | `song.gd`, `song_*.gd`, `song_panel.gd`, `song_score.gd`, `tools/audio`, `assets/audio/song`, la escena final de `cinematic.gd` y `song_ending.gd` |
 | `rifts` | 6 Grietas | F | `rifts.gd` y lo de dentro de las grietas |
 
 Lo que no está en la tabla es común: cambios pequeños, en una función concreta y sin reordenar ni reformatear lo demás. Si una mecánica necesita un enganche que no existe, se añade a `GameSystem` y a `systems.gd` con el mismo estilo (una función vacía en la base y un reparto) y se apunta aquí.
@@ -78,6 +78,7 @@ Fuera de `GameSystem`:
 - `Game.world.systems.get_system("light")` da otra mecánica o `null` si esa versión no la trae. Preguntar siempre por `null`: así cada rama funciona sola.
 - **Lugares cerrados** (`world.interior`): un nodo montado a partir de `x = 2000` (`INSIDE_X` en `world.gd`) con `height_at`, `is_liquid_at`, `resolve_collision`, `nearest_thing` y `guide_step`. Se entra con `world.enter_interior(nodo, punto)` y se sale con `leave_interior()`. La colonia sigue funcionando; dentro no hay sol, rover ni chispas sueltas, y si se guarda, la partida vuelve a la entrada. Dentro no se abren el mapa ni la construcción y el escáner no funciona. Si el nodo tiene `dress(day_cycle)`, pone su propia luz después de la del día; con `audio()`, su música y su ambiente (`[música, ambiente]`); y con `pulse_blocked()`, puede dejar a RIKO sin pulso.
 - **Mejoras A o B**: `"modes"` en `data/buildings.json` (`cost`, `unlock` y lo que cambia: `light`, `use`, `speed` o campos propios que se leen con `building.mode_value`). El panel y el guardado ya están hechos; los textos son `mode_<edificio>_<mejora>` y `..._desc`.
+- **Callar la música de fondo**: `Sfx.hush(true, segundos)` la baja sin pararla y sin tocar el volumen que eligió el jugador; `Sfx.hush(false, segundos)` la devuelve, y `Sfx.still()` la para del todo. Va por un canal propio, «Score», dentro de «Music»; lo que suene en «Music» se sigue oyendo.
 - **Qué da cada cosa según la luz**: `Kinds.opens(tipo, luz)`, y `world.harvest(cosa, mult, jugador, luz)` para cosechar como si fuera otra hora.
 
 ## Teclas
