@@ -1,13 +1,16 @@
 extends Node
 ## Repaso de los tutoriales sin jugar (unos 15 s). Conviene pasarlo al tocar misiones,
 ## edificios o textos, porque avisa de lo que se ha quedado viejo:
-##   · cada lección usa condiciones que existen y nombra misiones, edificios, mejoras… reales
-##   · su icono y la parte de la interfaz que ilumina existen
-##   · su tarjeta cabe en pantalla, sin pisar los paneles, en los seis idiomas
+##   · cada lección y cada práctica usan condiciones que existen y nombran misiones, edificios,
+##     mejoras, avisos… reales
+##   · su icono, la parte de la interfaz que ilumina y lo que hace su botón «Guíame» existen
+##   · su tarjeta cabe en pantalla, sin pisar los paneles, en los seis idiomas, aunque la ficha de
+##     estado tenga todas sus filas
 ## Uso: godot --headless --fixed-fps 60 --path . -- --tutocheck
 ## Termina con «[repaso] BIEN» o con la lista de fallos.
 
 const Lessons := preload("res://scripts/tutorial/lessons.gd")
+const Practices := preload("res://scripts/tutorial/practices.gd")
 
 class Ear extends Logger:
 	var heard: Array[String] = []
@@ -15,7 +18,8 @@ class Ear extends Logger:
 		heard.append("%s (%s:%d)" % [rationale if rationale != "" else code, file, line])
 
 var bad: Array[String] = []
-var source := ""               # todo el código y los datos, para buscar señales y banderas
+var source := ""               # todo el código y los datos, para buscar mejoras y banderas
+var events: Array[PackedStringArray] = []      # avisos que lanza el código, a trozos: ["mode", "*", "*"]
 var ear := Ear.new()
 
 func _ready() -> void:
@@ -32,24 +36,27 @@ func _run() -> void:
 	for p in hud.tutorial.PARTS:
 		hud.reveal(p, true)
 	source = _read("res://scripts", ".gd") + _read("res://data", ".json")
+	_find_events()
 	var ids := {}
 	for l in Lessons.all():
 		if ids.has(l.id):
 			bad.append("%s: repetida" % l.id)
 		ids[l.id] = true
 		_lesson(hud, l)
+	for p in Practices.all():
+		_practice(hud, p, ids)
 	await _fits(hud)
 	for t in ear.heard:
 		bad.append("aviso del motor: " + t)
 	for b in bad:
 		print("[repaso] MAL ", b)
-	print("[repaso] %s: %d lecciones" % ["BIEN" if bad.is_empty() else "%d fallos" % bad.size(), ids.size()])
+	print("[repaso] %s: %d lecciones y %d prácticas" % ["BIEN" if bad.is_empty() else "%d fallos" % bad.size(), ids.size(), Practices.all().size()])
 	get_tree().quit(1 if bad else 0)
 
 func _read(dir: String, ext: String) -> String:
 	var out := ""
 	for f in DirAccess.get_files_at(dir):
-		if f.ends_with(ext) and f != "lessons.json":
+		if f.ends_with(ext) and not f in ["lessons.json", "practices.json"]:
 			out += FileAccess.get_file_as_string(dir + "/" + f)
 	for d in DirAccess.get_directories_at(dir):
 		if d != "lessons":
@@ -66,13 +73,42 @@ func _lesson(hud: Node, l: Dictionary) -> void:
 		bad.append("%s: no hay icono «%s»" % [l.id, ic])
 	if l.has("spot") and not hud.parts.has(l.spot) and not hud.part_rect(l.spot).has_area():      # las de las mecánicas se esconden hasta que sirven
 		bad.append("%s: no existe la parte de la interfaz «%s»" % [l.id, l.spot])
-	for list in ["when", "done", "until"]:
-		for c in l.get(list, []):
+	var g: String = l.get("guide", "")
+	if g != "" and Practices.get_def(g).is_empty() and not (g.begins_with("pin:build:") and Data.buildings.has(g.get_slice(":", 2))):
+		bad.append("%s: «Guíame» no sabe qué es «%s»" % [l.id, g])
+	_conditions(hud, l, ["when", "done", "until"])
+
+func _practice(hud: Node, p: Dictionary, lessons: Dictionary) -> void:
+	for l in [p.lesson] + p.get("more", []):
+		if not lessons.has(l):
+			bad.append("práctica %s: no hay lección «%s»" % [p.id, l])
+	if p.has("sys") and not Game.world.systems.get_system(p.sys).has_method("guide_practice"):
+		bad.append("práctica %s: «%s» no da los pasos" % [p.id, p.sys])
+	if not Lessons.all().any(func(l): return l.id == p.lesson and l.get("guide", "") == p.id):
+		bad.append("práctica %s: su lección no la ofrece con «Guíame»" % p.id)
+	_conditions(hud, p, ["when", "hold", "done"])
+
+func _conditions(hud: Node, of: Dictionary, lists: Array) -> void:
+	for list in lists:
+		for c in of.get(list, []):
 			for one in String(c).split("|"):
 				one = one.trim_prefix("!")
 				hud.tutorial.lessons.check(one)      # si no la conoce, deja un aviso
 				if not _exists(one):
-					bad.append("%s: «%s» no puede cumplirse nunca" % [l.id, one])
+					bad.append("%s: «%s» no puede cumplirse nunca" % [of.id, one])
+
+## Lo que el código puede apuntar como hecho: las señales, con «*» donde va un valor.
+func _find_events() -> void:
+	var r := RegEx.create_from_string("(tutorial_event\\.emit|did|on_event)\\(\"([^\"]+)\"")
+	for m in r.search_all(source):
+		var parts := m.get_string(2).split(":")
+		for i in parts.size():
+			if parts[i] == "" or "%" in parts[i]:
+				parts[i] = "*"
+		if m.get_string(1) == "on_event":
+			parts.append("*")
+		if parts[0] != "*":
+			events.append(parts)
 
 ## ¿Existe eso de lo que habla la condición?
 func _exists(c: String) -> bool:
@@ -95,17 +131,17 @@ func _exists(c: String) -> bool:
 			match d.get_slice(":", 0):
 				"build": return Data.buildings.has(d.get_slice(":", 1))
 				"window": return FileAccess.file_exists("res://scripts/ui/%s.gd" % d.get_slice(":", 1))
-			# Un aviso con hueco («rift:rest:%d») vale para todos los de su familia
-			if d.contains(":") and ('tutorial_event.emit("%s%%' % d.left(d.rfind(":") + 1)) in source:
-				return true
-			return ['did("%s', 'tutorial_event.emit("%s', 'on_event("%s'].any(func(s): return (s % d) in source) \
-				or ('tutorial_event.emit("%s:" + ' % d.get_slice(":", 0)) in source      # «light_fill:» + color
+			var parts := d.split(":")      # «mode:lamp» también se apunta con «mode:lamp:trap»
+			return events.any(func(e): return parts.size() <= e.size() and range(parts.size()).all(func(i): return e[i] in ["*", parts[i]]))
 	return true
 
 # ------------------------------------------------------------------ tamaño
 func _fits(hud: Node) -> void:
 	var card: Control = hud.tutorial.lessons.card
-	var from: float = hud.part_rect("battery").end.y
+	for c in hud.status_box.get_children():
+		c.visible = true
+	await get_tree().process_frame
+	var from: float = hud.part_rect("status").end.y
 	var to: float = hud.part_rect("resources").position.y
 	for lang in ["es", "en", "zh", "pt", "ko", "ja"]:
 		TranslationServer.set_locale(lang)
