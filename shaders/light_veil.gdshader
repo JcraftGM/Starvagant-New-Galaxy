@@ -9,6 +9,7 @@ uniform vec3 color : source_color = vec3(1.0, 0.86, 0.55);
 uniform float on = 1.0;
 uniform float shade = 0.0;
 uniform float soft = 0.0;            // 1 = se apaga hacia los bordes
+uniform float fade = 1.0;            // fuerza de todo a la vez
 
 void fragment() {
 	float up = 1.0 - UV.y;
@@ -23,5 +24,5 @@ void fragment() {
 	vec3 light = mix(color, vec3(1.0), clamp(strands * 0.45 + foot * 0.4, 0.0, 0.7)) * (0.8 + k * 0.7);
 	vec3 dark = mix(color * 0.12, color * 1.25, clamp(strands * 0.55 + foot * 0.55 + pow(m, 4.0), 0.0, 1.0));
 	ALBEDO = mix(light, dark, shade) + color * lip * 1.6;
-	ALPHA = clamp((mix(k, 0.62 + 0.3 * n, shade) * full + lip * 0.8) * mix(1.0, side, 0.35 + 0.65 * soft), 0.0, 0.95);
+	ALPHA = clamp((mix(k, 0.62 + 0.3 * n, shade) * full + lip * 0.8) * mix(1.0, side, 0.35 + 0.65 * soft), 0.0, 0.95) * fade;
 }

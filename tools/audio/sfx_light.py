@@ -162,10 +162,72 @@ def room_won():
     return _verb(y, 2.2, 0.4, 0.8)
 
 
-MINE = {f.__name__: f for f in (light_in, light_full, light_out, lamp_on, lamp_off, bridge, roots, room_won)}
+def _grind(dur, seed, lo=90, hi=1500, rough=17.0):
+    """Piedra que se arrastra sobre piedra: el roce va a tirones."""
+    n = n_(dur)
+    t = tt(n)
+    r = rng_(seed)
+    k = max(4, int(dur * rough))
+    jerk = np.interp(np.linspace(0, k, n), np.arange(k + 1), r.uniform(0.35, 1.0, k + 1))
+    y = bp(S.brown(n, seed), lo, hi)
+    y = y / (np.abs(y).max() + 1e-9) * jerk
+    y += bp(noise(n, seed + 1), 1800, 5200) * jerk ** 2 * 0.10
+    return y + 0.35 * np.sin(2 * np.pi * np.cumsum(46 + 9 * jerk) / SR) * jerk
+
+
+def gate():
+    """Una losa de piedra enorme se hunde en su ranura y toca fondo."""
+    n = n_(2.5)
+    y = np.zeros(n)
+    m = n_(1.55)
+    _place(y, _grind(1.55, 331) * env_ar(m, 0.08, 0.12) * np.linspace(0.6, 1.0, m), 0.05)
+    k = n_(0.8)
+    thud = np.sin(2 * np.pi * np.cumsum(_sweep(92, 38, k)) / SR) * env_perc(k, 0.002, 0.17) * 1.5
+    thud += lp(noise(k, 333), 700) * env_perc(k, 0.001, 0.05) * 1.1
+    _place(y, thud, 1.58)
+    r = rng_(334)
+    for i in range(9):      # piedrecitas que caen después
+        q = n_(0.05)
+        _place(y, bp(noise(q, 335 + i), 1200, 5200) * env_perc(q, 0.0005, 0.007) * r.uniform(0.1, 0.35), 1.68 + r.uniform(0, 0.6))
+    return _verb(y, 1.9, 0.3, 0.4)
+
+
+def slab():
+    """Una losa sale de la niebla y encaja."""
+    n = n_(0.75)
+    y = np.zeros(n)
+    m = n_(0.3)
+    _place(y, _grind(0.3, 351, 140, 1900, 30) * env_ar(m, 0.06, 0.05) * 0.55, 0.0)
+    k = n_(0.3)
+    knock = np.sin(2 * np.pi * np.cumsum(_sweep(210, 118, k)) / SR) * env_perc(k, 0.001, 0.05)
+    knock += bp(noise(k, 353), 500, 2600) * env_perc(k, 0.0005, 0.012) * 0.7
+    _place(y, knock, 0.29)
+    _place(y, _ping(midi_hz(74), 0.18, 354, 0.4) * 0.22, 0.3)
+    return _verb(y, 1.2, 0.3, 0.5)
+
+
+def mirror():
+    """El aro de un espejo gira en su pie: tres dientes y el cristal que canta al pararse."""
+    n = n_(1.1)
+    y = np.zeros(n)
+    for i, at in enumerate((0.0, 0.075, 0.16)):
+        m = n_(0.08)
+        t = tt(m)
+        tick = (np.sin(2 * np.pi * (820 + 130 * i) * t) + 0.6 * np.sin(2 * np.pi * (2310 + 190 * i) * t)) * env_perc(m, 0.0006, 0.012)
+        tick += bp(noise(m, 361 + i), 1500, 6500) * env_perc(m, 0.0004, 0.006) * 0.8
+        _place(y, tick * (0.5 + 0.14 * i), at)
+    w = n_(0.24)
+    _place(y, _whoosh(w, 1200, 3400, 365) * env_ar(w, 0.05, 0.12) * 0.18, 0.0)
+    for i, k in enumerate((81, 88)):
+        _place(y, _ping(midi_hz(k), 0.26, 366 + i, 0.9) * (0.55 - 0.15 * i), 0.18 + 0.03 * i)
+    return _verb(y, 1.4, 0.3, 0.8)
+
+
+MINE = {f.__name__: f for f in (light_in, light_full, light_out, lamp_on, lamp_off, bridge, roots, room_won, gate, slab, mirror)}
 sfx.SFX.update(MINE)
 sfx.MAXLEN.update({"light_in": (2.6, 0.5), "light_full": (1.5, 0.5), "light_out": (1.5, 0.5), "lamp_on": (2.4, 0.8),
-                   "lamp_off": (1.5, 0.5), "bridge": (2.0, 0.6), "roots": (2.3, 0.5), "room_won": (4.2, 1.2)})
+                   "lamp_off": (1.5, 0.5), "bridge": (2.0, 0.6), "roots": (2.3, 0.5), "room_won": (4.2, 1.2),
+                   "gate": (2.9, 0.8), "slab": (1.0, 0.35), "mirror": (1.3, 0.5)})
 
 if __name__ == "__main__":
     for nm in (sys.argv[2:] or list(MINE)):

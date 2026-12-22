@@ -105,7 +105,7 @@ func filling_color() -> String:
 
 ## Aclaración junto a los frascos: qué se puede guardar aquí.
 func tip() -> String:
-	if at_hand.is_empty() or at_hand.has("no") or not _filling.is_empty() or slot_for(at_hand.color, false) < 0:
+	if at_hand.is_empty() or at_hand.has("no") or world.interior != null or not _filling.is_empty() or slot_for(at_hand.color, false) < 0:
 		return ""
 	return "Z · " + tr("li_take_" + at_hand.color)
 
@@ -137,7 +137,8 @@ func tick(delta: float) -> void:
 		if goal.has("text"):
 			world.hud.also("T", goal.text, COLORS[color()])
 		if world.interior != null and at_hand.has("color") and slot_for(at_hand.color, false) >= 0:
-			world.hud.also("Z", tr("li_take_" + at_hand.color), COLORS[at_hand.color])
+			var t := tr("li_take_" + at_hand.color)
+			world.hud.also("Z", t.left(1).to_upper() + t.substr(1), COLORS[at_hand.color])
 	for i in flasks().size():
 		if Input.is_action_just_pressed("flask_%d" % (i + 1)):
 			select(i)

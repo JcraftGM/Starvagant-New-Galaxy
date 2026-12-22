@@ -27,6 +27,8 @@ var now := 0                   # cómo está la sala (ver logic.gd)
 var opened := 0                # qué grupos se pisan
 var solved := false            # el premio ya está cogido
 var eye := Node3D.new()        # lo que mira la cámara
+var eye_z := 0.0               # y cuánto se adelanta para que la barra de abajo no tape la sala
+var radar_range := 30.0        # metros que caben en el radar
 var moves := 0                 # cambios que ha hecho RIKO
 var falls := 0
 var mid := Vector2.ZERO        # centro del mapa, en casillas
@@ -41,6 +43,7 @@ var _hand: Node3D
 var _prize: Node3D
 var _shaft: Node3D
 var _mark: MeshInstance3D
+var _veiled: MeshInstance3D             # el velo del arco, que se aparta si RIKO está al lado
 var _safe := Vector3.ZERO               # último suelo firme que pisó RIKO
 var _fall := 0.0
 var _tick := 0.0
@@ -64,6 +67,7 @@ func build(p_rooms: Node3D, p_def: Dictionary) -> void:
 	rotation_degrees.y = world.camera_rig.yaw_target
 	area = _used()
 	mid = area.get_center() - Vector2(0.5, 0.5)
+	radar_range = maxf(area.size.x, area.size.y) * CELL * 0.72
 	add_child(eye)
 	_ground()
 	for g in logic.groups.size():
@@ -220,7 +224,7 @@ func _part(g: int) -> Dictionary:
 ## Color de la luz que necesita cada cosa.
 func need(kind: String) -> Color:
 	var c: Dictionary = rooms.light.COLORS
-	return {"bridge": c.blue, "root": c.pink, "door": c.mixed}.get(kind, c.night)
+	return {"bridge": c.blue, "root": c.pink, "door": c.mixed, "clock": Color("e8dcff")}.get(kind, c.night)
 
 ## De dónde le llega la luz a un bloque: su lámpara más cercana, en metros desde su centro.
 func _source(q: Dictionary, c: Vector3) -> Vector2:
@@ -465,6 +469,7 @@ func _exit() -> void:
 	m.material_override.set_shader_parameter("soft", 1.0)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
+	_veiled = m
 
 # ------------------------------------------------------------------ cambios
 ## Lleva la sala a otro estado y enseña lo que cambia.
@@ -526,10 +531,12 @@ func _show_lamp(l: int, on: int, first: bool) -> void:
 			q.ball.fade(0.25)
 			q.ball = null
 		if c > 0:
-			q.ball = Glow.orb(color_of(c), 0.33 if own > 0 else 0.2, 7.0)
+			q.ball = Glow.orb(color_of(c), 0.4 if own > 0 else 0.38, 7.0)
+			q.ball.solid()
 			q.root.add_child(q.ball)
 			q.ball.position.y = q.y
-			if not first:
+			q.ball.level = 1.0 if own > 0 else 0.45
+			if not first and own > 0:
 				q.ball.rise(0.3)
 			if logic.lamps[l].cage and own > 0:      # la chispa que duerme en la jaula
 				var m := MeshInstance3D.new()
@@ -610,11 +617,12 @@ func tick(delta: float) -> void:
 	_t += delta
 	_idle += delta
 	var pl: Node3D = world.player
-	eye.global_position = to_global(Vector3(0, 0, 0)).lerp(Vector3(pl.global_position.x, ORIGIN.y, pl.global_position.z), 0.3)
+	eye.global_position = to_global(Vector3(0, 0, eye_z)).lerp(Vector3(pl.global_position.x, ORIGIN.y, pl.global_position.z), 0.08)
 	for p in _parts:
 		if p.on != p.want:
 			p.on = move_toward(p.on, p.want, delta * {"bridge": 1.7, "root": 1.1, "door": 1.3, "clock": 2.6}.get(p.kind, 2.2))
 			_pose(p)
+	_veiled.material_override.set_shader_parameter("fade", smoothstep(2.2, 5.0, _flat(_veiled.global_position, pl.global_position)))
 	_prize.rotation.y += delta * 0.9
 	_prize.position.y = 1.5 + 0.07 * sin(_t * 1.8)
 	_tick_clock(delta)
@@ -757,7 +765,7 @@ func _reached(pos: Vector3, c: int = 0) -> Array:
 		if me in logic.spots(opened, l):
 			var to := to_global(spot(logic.lamps[l].at)) - pos
 			to.y = 0.0
-			var idle := 1.0 if c > 0 and _does(l, c) == "keep" else 0.0
+			var idle := 2.0 if c > 0 and _does(l, c) == "keep" else 0.0
 			out.append([l, to.length() * 0.2 + 4.0 * (1.0 - to.normalized().dot(world.player.facing)) + idle])
 	out.sort_custom(func(a, b): return a[1] < b[1])
 	return out.map(func(e): return e[0])
@@ -929,13 +937,20 @@ func audio() -> Array:
 
 # ------------------------------------------------------------------ radar y luz
 func draw_radar(hud: Node, to: Callable) -> void:
+	var side: float = CELL / radar_range * (hud.radar.size.x * 0.5 - 2.0)
 	for i in logic.map.size():
 		if _paved(i) or logic.walkable(i, opened):
-			hud.radar.draw_circle(to.call(to_global(spot(i))), 2.6, Color(0.7, 0.68, 0.95, 0.45))
+			var g: int = logic.group_at(i)
+			var c := Color(0.7, 0.68, 0.95, 0.4)
+			if g >= 0:
+				c = Color(_parts[g].color, 0.75) if logic.walkable(i, opened) else Color(_parts[g].color, 0.28)
+			hud.radar.draw_rect(Rect2(to.call(to_global(spot(i))) - Vector2.ONE * side * 0.46, Vector2.ONE * side * 0.92), c)
 	for l in _lamps.size():
-		var c := logic.held(now, l) as int
-		hud.radar.draw_circle(to.call(to_global(spot(logic.lamps[l].at))), 3.4, color_of(c) if c > 0 else Color(0.6, 0.65, 0.75))
-	hud.radar.draw_circle(to.call(to_global(spot(logic.goal))), 4.5, UiTheme.GOLD)
+		var c: int = logic.held(now, l)
+		var p: Vector2 = to.call(to_global(spot(logic.lamps[l].at)))
+		hud.radar.draw_circle(p, side * 0.42, color_of(c) if c > 0 else Color(0.35, 0.38, 0.5))
+		hud.radar.draw_arc(p, side * 0.42, 0, TAU, 16, Color(1, 1, 1, 0.6), 1.0, true)
+	hud.radar.draw_circle(to.call(to_global(spot(logic.goal))), side * 0.5, UiTheme.GOLD)
 
 ## Lo llama day_cycle.gd después de poner la luz del día.
 func dress(day: Node) -> void:

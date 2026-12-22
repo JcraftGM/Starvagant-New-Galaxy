@@ -26,6 +26,7 @@ GOLD = hexcol("d9a856")
 GOLD_D = hexcol("9a6a34")
 PALE = hexcol("cfe4f2")
 SEAM = hexcol("8fd8e8")
+DARK = hexcol("2b3350")           # cristal de una lámpara apagada: la luz la pone el juego
 DEEP = 9.0                       # lo que baja una losa hasta perderse en la niebla
 
 
@@ -119,14 +120,14 @@ def lamp(b):
     for k in range(4):
         a = k * TAU / 4 + PI / 4
         b.tube([ring(0.46, a, 1.12), ring(0.56, a, 1.34), ring(0.5, a, 1.62), ring(0.3, a, 1.84)], [0.055, 0.05, 0.038, 0.012], 6, [GOLD_D, GOLD, GOLD, GOLD], mat="Metal")
-    b.sphere(0.36, 16, 10, loc=(0, 0, 1.5), color=PALE, mat="Ice")
+    b.sphere(0.36, 16, 10, loc=(0, 0, 1.5), color=DARK, mat="Metal")
 
 
 def lens(b):
     """Lente de una lámpara que dispara: se pone a la altura de la esfera y mira a +X."""
     b.torus(0.33, 0.05, 24, 6, loc=(0.62, 0, 0), rot=(0, PI / 2, 0), color=GOLD, mat="Metal")
     b.torus(0.42, 0.035, 24, 5, loc=(0.86, 0, 0), rot=(0, PI / 2, 0), color=GOLD, mat="Metal")
-    b.cyl(0.31, 0.31, 0.05, 20, loc=(0.62, 0, 0), rot=(0, PI / 2, 0), color=PALE, mat="Ice")
+    b.cyl(0.31, 0.31, 0.05, 20, loc=(0.62, 0, 0), rot=(0, PI / 2, 0), color=DARK, mat="Metal")
     for k in range(4):
         a = k * TAU / 4 + PI / 4
         y, z = math.cos(a), math.sin(a)
@@ -186,8 +187,9 @@ def clock(b):
 
 def hand(b):
     """La aguja: apunta a +X."""
-    b.tube([(0.2, 0, 0.0), (0.6, 0, 0.03), (1.02, 0, 0.0)], [0.05, 0.075, 0.01], 6, [GOLD_D, GOLD, GOLD], mat="Metal")
-    b.shard((0.72, 0, 0.05), (1, 0, 0.12), 0.42, 0.08, SEAM, "Crystal", 4)
+    b.tube([(0.0, 0, 0.02), (0.5, 0, 0.05), (0.8, 0, 0.05)], [0.13, 0.1, 0.07], 6, [GOLD_D, GOLD, GOLD], mat="Metal")
+    b.box((0.62, 0.07, 0.05), loc=(0.42, 0, 0.14), color=SEAM, mat="Glow")
+    b.shard((0.66, 0, 0.09), (1, 0, 0.02), 0.72, 0.2, hexcol("fff0c0"), "Glow", 4, tip=0.75)
 
 
 def root(kind):

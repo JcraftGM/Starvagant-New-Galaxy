@@ -57,6 +57,17 @@ static func orb(c: Color, r: float = 0.3, far: float = 7.0) -> Node3D:
 	halo.material_override.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	return g
 
+## Una bola que tapa lo que tiene detrás: su color se distingue también sobre la nieve.
+func solid() -> void:
+	var c := color
+	var m := _mats[0]
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	m.albedo_color = Color(pow(c.r, 1.5), pow(c.g, 1.5), pow(c.b, 1.5), 1.0)
+	m.emission_enabled = true
+	m.emission = m.albedo_color
+	m.emission_energy_multiplier = 0.5
+	_alphas[0] = 1.0
+
 static func _new(what: String, c: Color, far: float, energy: float) -> Node3D:
 	var g = load("res://scripts/systems/light/glow.gd").new()
 	g.kind = what

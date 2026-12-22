@@ -248,7 +248,7 @@ func enter(d: Dictionary) -> void:
 	var cam: Node = world.camera_rig
 	_dist = cam.distance_target
 	cam.focus = inside.eye
-	cam.distance_target = _frame(inside.area.size)
+	_frame(cam)
 	cam.distance = cam.distance_target
 	inside.tick(0.0)
 	cam.snap()
@@ -257,11 +257,28 @@ func enter(d: Dictionary) -> void:
 		Events.toast.emit(tr("lr_ally"), Color(0.7, 1.0, 0.85))
 	Events.tutorial_event.emit("light_room:enter")
 
-## Distancia a la que la sala cabe entera en pantalla.
-func _frame(cells: Vector2) -> float:
+## Aleja la cámara hasta que la sala cabe entera por encima de la barra de abajo. Lo de cerca se ve
+## más grande que lo de lejos, así que se prueba con la perspectiva de verdad.
+func _frame(cam: Node) -> void:
 	var view := get_viewport().get_visible_rect().size
-	var size := cells * Room.CELL + Vector2(5, 5)
-	return clampf(maxf(size.x / (0.536 * view.x / view.y), size.y * 0.67 / 0.536) * 1.06 + 5.0, 40.0, 78.0)
+	var p := deg_to_rad(-cam.pitch)
+	var wide: float = view.x / view.y
+	var lens := tan(deg_to_rad(cam.camera.fov) * 0.5)
+	var half: Vector2 = inside.area.size * Room.CELL * 0.5
+	var far := 34.0
+	var ahead := 0.0
+	while far < 82.0:
+		far += 1.0
+		# lo que hay que adelantar la vista para que el borde de abajo quede justo encima de la barra
+		var t := lens * 0.6
+		ahead = (half.y + 1.2) - far * t / (sin(p) + t * cos(p))
+		var top := -half.y - ahead - 0.8
+		var high := (-top * sin(p) + 2.4 * cos(p)) / ((far - top * cos(p) - 2.4 * sin(p)) * lens)
+		var side := (half.x + 1.5) / ((far - (half.y - ahead) * cos(p)) * lens * wide)
+		if high < 0.9 and side < 0.92:
+			break
+	inside.eye_z = ahead
+	cam.distance_target = far
 
 func leave() -> void:
 	if inside == null:

@@ -526,7 +526,9 @@ func _radar_pt(w: Node, world: Vector3, c: Vector2, r: float) -> Vector2:
 	var rel: Vector3 = world - w.player.global_position
 	var fwd: Vector3 = w.camera_rig.forward_flat()
 	var right: Vector3 = w.camera_rig.right_flat()
-	var v := Vector2(rel.dot(right), -rel.dot(fwd)) / RADAR_RANGE * r
+	var own: Variant = w.interior.get("radar_range") if w.interior != null else null      # un lugar cerrado puede tener su escala
+	var far: float = own if own != null else RADAR_RANGE
+	var v := Vector2(rel.dot(right), -rel.dot(fwd)) / far * r
 	if v.length() > r - 4:
 		v = v.normalized() * (r - 4)
 	return c + v
