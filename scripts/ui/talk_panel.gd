@@ -38,6 +38,7 @@ func _fill() -> void:
 		if i.t == "bring":
 			var cr := UiTheme.cost_row(i.items, 16)
 			cr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(cr)
 			var b := button(tr("crew_give"), func():
 				if crew.talk.deliver(rid):
