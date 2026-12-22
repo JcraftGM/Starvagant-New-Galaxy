@@ -54,7 +54,7 @@ Todo está comentado en `scripts/systems/game_system.gd`. Resumen:
 - **Tecla E**: `interaction(pos, facing)`. Gana lo que esté más cerca entre mecánicas, edificios y cosas. Con `hold`, usa la barra de cosecha.
 - **Interfaz**: `draw_map`, `map_legend`, `draw_radar`, `station_section`, `building_status`. En `setup()`: `world.hud.status_box` admite filas propias bajo la batería y `world.hud.add_action(...)`, botones en la barra.
 - **Robots**: `Game.set_duty(id, "follow" | "pilot" | "")` saca a un robot de la colonia; mientras lo tenga, lo mueve la mecánica que responda en `companion_tick`.
-- **Misiones y guía**: `objective_value`, `objective_label` y `guide_objective` para tipos de objetivo nuevos; `guide_spot` para lo que está escondido.
+- **Misiones y guía**: `objective_value`, `objective_label` y `guide_objective` para tipos de objetivo nuevos; `guide_spot` para lo que está escondido; `guide_blocked`, si la mecánica puede parar un edificio.
 - **Lecciones**: la condición `sys:<id>:<lo que sea>` llega a `check()`.
 
 Fuera de `GameSystem`:

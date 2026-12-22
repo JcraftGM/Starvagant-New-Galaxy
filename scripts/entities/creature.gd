@@ -12,6 +12,7 @@ var think := 0.0
 var fleeing := 0.0
 var hp := 1
 var light: OmniLight3D
+var stuck: Node = null         # edificio al que se ha pegado (ver scripts/systems/sky.gd)
 
 func _ready() -> void:
 	model = MeshInstance3D.new()

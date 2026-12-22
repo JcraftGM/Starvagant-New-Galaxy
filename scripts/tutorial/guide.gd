@@ -351,6 +351,9 @@ func _machine(bid: String, id: String, need: int) -> Dictionary:
 		return _building(bid)
 	if not b.connected and b._t > 1.5:
 		return _connect(b)
+	var stop: Dictionary = Game.world.systems.guide_blocked(b, self)
+	if not stop.is_empty():
+		return stop
 	return _step("machine:" + id, "gd_machine", {"s": tr("bld_" + bid), "x": low(tr("item_" + id))},
 		{"wait": true, "cost": {id: need}, "for": tr("item_" + id), "hint": tr("gd_h_wait")})
 
@@ -597,7 +600,7 @@ func _busy(rid: String) -> Dictionary:
 		if at < 0:
 			continue
 		if not b.powered and b._t > 1.5:
-			return _connect(b) if not b.connected else _power()
+			return _stopped(b)
 		var t := -float(b.progress)
 		for i in at + 1:
 			t += b.recipe(b.queue[i]).get("time", 5.0)
@@ -708,6 +711,13 @@ func _connect(b: Node) -> Dictionary:
 		s["pos"] = best.global_position + dir * minf(best.def.grid_range - 1.0, bd * 0.6)
 		s["name"] = tr("bld_pylon")
 	return s
+
+## Qué hacer con un edificio que no tiene energía.
+func _stopped(b: Node) -> Dictionary:
+	if not b.connected:
+		return _connect(b)
+	var s: Dictionary = Game.world.systems.guide_blocked(b, self)
+	return s if not s.is_empty() else _power()
 
 func _power() -> Dictionary:
 	var s := _building("solar")
@@ -921,7 +931,7 @@ func _transmit() -> Dictionary:
 	if not Game.has_flag("node_online"):
 		return _node()
 	if not t.powered and t._t > 1.5:
-		return _connect(t) if not t.connected else _power()
+		return _stopped(t)
 	if _inside(t):
 		return _step("transmit", "gd_transmit_now", {}, {"focus": {"button": "transmit"}})
 	return _step("transmit", "gd_transmit", {}, {"keys": "E", "pos": t.global_position, "name": tr("bld_transmitter"), "size": t.radius})
@@ -934,7 +944,7 @@ func _node() -> Dictionary:
 		if not Game.has_upgrade(s):
 			return _recipe(_find_recipe("upgrade", s), 1)
 	if not n.powered and n._t > 1.5:
-		return _connect(n) if not n.connected else _power()
+		return _stopped(n)
 	if _inside(n):
 		return _step("node", "gd_node_now", {}, {"focus": {"button": "node"}})
 	return _step("node", "gd_node", {}, {"keys": "E", "pos": n.global_position, "name": tr("bld_node_station"), "size": n.radius})

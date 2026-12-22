@@ -127,6 +127,11 @@ func objective_label(_o: Dictionary) -> String:
 func guide_objective(_o: Dictionary, _left: int, _guide: RefCounted) -> Dictionary:
 	return {}
 
+## Un edificio con red está parado por culpa de esta mecánica (una chispa pegada, hielo…): qué
+## tiene que hacer el jugador para que vuelva a funcionar.
+func guide_blocked(_b: Node, _guide: RefCounted) -> Dictionary:
+	return {}
+
 ## Cómo se llega a algo escondido (pieza, eco, núcleo…), si no basta con seguir la señal.
 func guide_spot(_f: Dictionary, _guide: RefCounted) -> Dictionary:
 	return {}

@@ -244,7 +244,13 @@ func _patrol(delta: float, w: Node) -> void:
 		var r := 22.0 if "vigia_watch" in state.get("perks", []) else 15.0
 		var a := randf() * TAU
 		target_pos = _home() + Vector3(cos(a), 0, sin(a)) * randf_range(4.0, r)
-	_move_to(target_pos, delta, w)
+	# Una chispa pegada a una máquina va antes que la ronda.
+	var near := INF
+	for c in w.creatures.get_children():
+		if c.get("stuck") != null and c.global_position.distance_to(global_position) < near:
+			near = c.global_position.distance_to(global_position)
+			target_pos = c.stuck.global_position
+	_move_to(target_pos, delta, w, 1.0 if near == INF else 4.0)
 	for c in w.creatures.get_children():
 		if c.kind == "chispa" and c.global_position.distance_to(global_position) < 10.0 * efficiency():
 			c.on_pulse(global_position)

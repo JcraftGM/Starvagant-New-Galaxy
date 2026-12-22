@@ -151,6 +151,13 @@ func guide_spot(f: Dictionary, guide: RefCounted) -> Dictionary:
 			return st
 	return {}
 
+func guide_blocked(b: Node, guide: RefCounted) -> Dictionary:
+	for s in list:
+		var st := s.guide_blocked(b, guide)
+		if not st.is_empty():
+			return st
+	return {}
+
 func bot_step(step: Dictionary, bot: Node) -> bool:
 	return list.any(func(s): return s.bot_step(step, bot))
 
