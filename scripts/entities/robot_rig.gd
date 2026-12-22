@@ -62,6 +62,7 @@ func _montar() -> void:
 		var propio := _material(m.resource_name if m else "liso")
 		if propio:
 			malla.set_surface_override_material(s, propio)
+	pintar()
 	for n in anim.get_animation_list():
 		anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR if n in BUCLES else Animation.LOOP_NONE
 	_montar_arbol()
@@ -246,6 +247,10 @@ func destello(color: Color, fuerza: float = 0.8, dura: float = 0.35) -> void:
 	malla.set_instance_shader_parameter("destello", fuerza)
 	var tw := create_tween()
 	tw.tween_method(func(v: float) -> void: malla.set_instance_shader_parameter("destello", v), fuerza, 0.0, dura)
+
+## Le pone la pintura elegida en los puestos de trueque (solo RIKO la lleva).
+func pintar() -> void:
+	malla.set_instance_shader_parameter("pintura", Models.paint_of(id))
 
 ## Posición en el mundo de un hueso (la mano, la cabeza…).
 func hueso_global(nombre: String) -> Vector3:

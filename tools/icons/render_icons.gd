@@ -19,6 +19,7 @@ func _jobs() -> Array:
 		jobs.append(["part_" + p, "part_" + p, 1.0])
 	for s in ["ship_errante", "ship_vagabundo", "ship_semilla", "ship_grulla", "ship_faro"]:
 		jobs.append([s, s, 1.0])
+	jobs.append(["eco_post", "post_open", 1.0])
 	jobs.append(["robot", "original/robots/riko", 1.0])
 	for r in ["riko", "brisa", "kobalt", "pixel", "orbita", "musgo", "chatarra", "vigia", "lira"]:
 		jobs.append(["robot_" + r, "original/robots/" + r, 1.0])

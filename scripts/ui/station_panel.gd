@@ -49,15 +49,12 @@ func _rebuild() -> void:
 		"node_station": _node()
 		"transmitter": _transmitter()
 	Game.world.systems.station_section(self, building)
-	if building.def.has("modes"):
+	if building.modes_open():
 		_modes()
 	if Data.recipes.has(st):
 		_recipes(st)
 	elif building.def.has("auto") or building.def.has("produce"):
-		var h := HBoxContainer.new()
-		h.add_child(UiTheme.tex_rect(UiTheme.glyph("check"), 20, UiTheme.GREEN))
-		h.add_child(UiTheme.label(tr("ui_auto_working"), 16, UiTheme.GREEN))
-		body.add_child(h)
+		_auto_state()
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(spacer)
@@ -70,6 +67,20 @@ func _rebuild() -> void:
 			hud.close_window())
 		dem.add_theme_color_override("font_color", UiTheme.RED)
 		row.add_child(dem)
+
+## Lo que hace ahora una máquina que trabaja sola, y qué le falta si está parada.
+func _auto_state() -> void:
+	var h := HBoxContainer.new()
+	body.add_child(h)
+	var stop := ""
+	if building.full:
+		stop = "eco_stop_full"
+	elif building.drains_vein() and building.vein_kinds().is_empty():
+		stop = "eco_stop_vein"
+	elif building.crop_factor() <= 0.0:
+		stop = "eco_stop_night"
+	h.add_child(UiTheme.tex_rect(UiTheme.glyph("check" if stop == "" else "moon" if stop == "eco_stop_night" else "close"), 20, UiTheme.GREEN if stop == "" else UiTheme.GOLD))
+	h.add_child(UiTheme.wrap(tr(stop if stop != "" else "ui_auto_working"), 16, UiTheme.GREEN if stop == "" else UiTheme.GOLD, 780))
 
 func _recipes(st: String) -> void:
 	_queue_box = VBoxContainer.new()
@@ -245,7 +256,8 @@ func _beacon() -> void:
 		hud.toast(tr("toast_saved"), UiTheme.GREEN)))
 	if Game.has_flag("ship_repaired"):
 		section(tr("ui_travel"), body)
-		body.add_child(UiTheme.label(tr("ui_travel_cost"), 14, UiTheme.DIM))
+		var stop: String = Game.world.systems.travel_block().get("text", "")
+		body.add_child(UiTheme.label(stop if stop != "" else tr("ui_travel_cost"), 14, UiTheme.GOLD if stop != "" else UiTheme.DIM))
 		var row := HBoxContainer.new()
 		body.add_child(row)
 		for pid in Data.planet_order:
@@ -254,7 +266,7 @@ func _beacon() -> void:
 			var ok: bool = Game.has_flag("unlock_" + pid) or Game.has_flag("planet_" + pid)
 			if not ok:
 				continue
-			var b := button(tr("planet_" + pid), func(): _travel(pid), Game.count("fuel_cell") < TRAVEL_FUEL)
+			var b := button(tr("planet_" + pid), func(): _travel(pid), stop != "" or Game.count("fuel_cell") < TRAVEL_FUEL)
 			b.theme_type_variation = "PrimaryButton"
 			row.add_child(b)
 			_mark(b, "travel:" + pid)
@@ -264,7 +276,7 @@ func _beacon() -> void:
 			body.add_child(er)
 			var eb := button(tr("ui_emergency"), func():
 				hud.close_window()
-				Events.request_travel.emit("fronda"))
+				Events.request_travel.emit("fronda"), stop != "")
 			er.add_child(eb)
 			er.add_child(UiTheme.wrap(tr("ui_emergency_text"), 14, UiTheme.DIM, 480))
 			_mark(eb, "travel:fronda")
@@ -274,11 +286,6 @@ func _travel(pid: String) -> void:
 		return
 	hud.close_window()
 	Events.request_travel.emit(pid)
-
-## Resalta un botón si es justo lo que pide la guía.
-func _mark(c: Control, id: String) -> void:
-	if hud.tutorial.focus("button") == id:
-		UiTheme.glow(c)
 
 # ------------------------------------------------------------------ dique: reparar la nave
 func _drydock() -> void:

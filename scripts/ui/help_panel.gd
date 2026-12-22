@@ -10,7 +10,7 @@ const CONTROLS := [
 	["W+A+S+D", "help_k_move"], ["Shift", "help_k_sprint"], ["E", "help_k_use"], ["Space", "help_k_pulse"],
 	["F", "help_k_scan"], ["Q+R", "help_k_rotate"], ["Wheel", "help_k_zoom"], ["B", "help_k_build"],
 	["Tab", "help_k_inventory"], ["M", "help_k_map"], ["J", "help_k_journal"], ["C", "help_k_robots"],
-	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
+	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["N", "help_k_routes", "sys:routes:open"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
 	["Esc", "help_k_menu"],
 ]
 static var _last_page := 0
@@ -90,6 +90,8 @@ func _controls() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	page_box.add_child(g)
 	for c in CONTROLS:
+		if c.size() > 2 and not Game.world.systems.check(c[2]):      # todavía no sirve
+			continue
 		var h := HBoxContainer.new()
 		h.custom_minimum_size = Vector2(410, 0)
 		var kb := HBoxContainer.new()

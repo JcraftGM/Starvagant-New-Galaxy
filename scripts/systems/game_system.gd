@@ -115,7 +115,24 @@ func station_section(_panel: Control, _b: Node) -> void:
 func building_status(_b: Node) -> String:
 	return ""
 
+## Consejo al colocar un edificio en un sitio que vale: {text, color}, o {}.
+func place_hint(_building: String, _pos: Vector3) -> Dictionary:
+	return {}
+
 # ------------------------------------------------------------------ misiones, guía y pruebas
+## Misiones que pone esta mecánica y se siguen como las demás (panel del objetivo, diario y
+## guía): [{id, def, owner, name, color}]. `def` lleva obj, title y desc ya traducidos y
+## "sys": el nombre de la mecánica. Cuando sus objetivos se cumplen se llama a quest_done().
+func quests() -> Array:
+	return []
+
+func quest_done(_quest: Dictionary) -> void:
+	pass
+
+## Por qué no se puede viajar a otro planeta ahora: {text, secs: segundos que faltan}, o {}.
+func travel_block() -> Dictionary:
+	return {}
+
 ## Cuánto se lleva de un objetivo de un tipo que solo conoce esta mecánica; -1 si no es suyo.
 func objective_value(_o: Dictionary) -> int:
 	return -1

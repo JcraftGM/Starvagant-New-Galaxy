@@ -460,6 +460,8 @@ func resolve_collision(pos: Vector3, radius: float) -> Vector3:
 				p = _push(p, col, radius)
 	for col in colony.colliders:
 		p = _push(p, col, radius)
+	for col in systems.solids:
+		p = _push(p, col, radius)
 	# Límites del mundo
 	var lim := gen.half - 12.0
 	p.x = clampf(p.x, -lim, lim)

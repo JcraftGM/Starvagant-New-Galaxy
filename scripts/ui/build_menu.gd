@@ -6,7 +6,7 @@ const CATS := {
 	"all": [],
 	"power": ["solar", "battery", "pylon", "geothermal"],
 	"production": ["workshop", "refinery", "foundry", "exotic_lab", "garage", "drydock", "robot_factory", "shipyard"],
-	"gather": ["harvester", "extractor", "greenhouse", "cryo_drill", "plasma_condenser"],
+	"gather": ["warehouse", "harvester", "extractor", "greenhouse", "cryo_drill", "plasma_condenser"],
 	"utility": ["lamp", "charger", "radar", "dorm", "node_station", "transmitter"],
 }
 static var _last_cat := 0

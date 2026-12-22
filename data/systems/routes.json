@@ -1,0 +1,36 @@
+{
+  "max": 3,
+  "hours": [6, 12, 23],
+  "unit": 6.5,
+  "repair": {"iron_plate": 3, "copper_wire": 2, "circuit": 1},
+  "faro": 0.6,
+  "zones": [
+    {"id": "orbit", "speed": 0.6, "safe": 0.995, "stock": 0.85,
+      "finds": ["scrap", "iron_ore", "copper_ore", "stone", "titanium", "obsidian"]},
+    {"id": "belt", "speed": 1.0, "safe": 0.98, "stock": 0.6,
+      "finds": ["iron_ore", "copper_ore", "titanium", "sulfur", "crystal", "ice"]},
+    {"id": "storm", "speed": 1.5, "safe": 0.96, "stock": 0.35, "unlock": "planet_nacar",
+      "finds": ["crystal", "pollen", "sap", "sulfur", "pearl", "cold_plasma"]},
+    {"id": "unknown", "speed": 2.2, "safe": 0.92, "stock": 0.0, "ship": "vagabundo",
+      "finds": ["exotic_matter", "cold_plasma", "pearl", "crystal", "titanium", "titanium_coin"]}
+  ],
+  "ships": {
+    "errante": {"name": "Errante", "load": 1.0, "risk": 1.0},
+    "semilla": {"name": "Semilla", "load": 1.0, "risk": 1.0, "crops": ["fiber", "sap", "pollen"], "crop_load": 1.5},
+    "grulla": {"name": "Grulla", "load": 0.5, "risk": 1.0, "echo_h": 6},
+    "faro": {"name": "Faro", "load": 0.8, "risk": 1.0},
+    "vagabundo": {"name": "Vagabundo", "load": 1.1, "risk": 1.0}
+  },
+  "pilots": {
+    "brisa": {"load": 1.0, "risk": 0.9},
+    "kobalt": {"load": 1.15, "risk": 1.1},
+    "pixel": {"load": 1.25, "risk": 1.3},
+    "orbita": {"load": 1.0, "risk": 0.85},
+    "musgo": {"load": 0.9, "risk": 0.8},
+    "chatarra": {"load": 1.1, "risk": 1.1, "coins": 0.15},
+    "vigia": {"load": 0.85, "risk": 0.65},
+    "lira": {"load": 0.95, "risk": 0.9}
+  },
+  "mood": {"back": 6, "likes": 6, "broken": -8},
+  "shown": 140
+}

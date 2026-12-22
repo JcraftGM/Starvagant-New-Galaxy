@@ -188,7 +188,7 @@ func _controls() -> void:
 	g.add_theme_constant_override("h_separation", 26)
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
-	for c in preload("res://scripts/ui/help_panel.gd").CONTROLS:
+	for c in preload("res://scripts/ui/help_panel.gd").CONTROLS.filter(func(e): return e.size() == 2):
 		var h := HBoxContainer.new()
 		var kb := HBoxContainer.new()
 		kb.custom_minimum_size = Vector2(120, 0)

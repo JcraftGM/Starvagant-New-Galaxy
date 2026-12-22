@@ -18,7 +18,7 @@ func _fill() -> void:
 		c.queue_free()
 	var last := ""
 	for a in Quests.active():
-		var head: String = {"main": "ui_main_story", "pin": "gd_pinned"}.get(a.owner, "ui_robot_story")
+		var head: String = {"main": "ui_main_story", "pin": "gd_pinned", "colony": "ui_orders"}.get(a.owner, "ui_robot_story")
 		if head != last:
 			last = head
 			section(tr(head), _list)
@@ -46,7 +46,8 @@ func _quest(a: Dictionary) -> void:
 		v.add_child(UiTheme.label(Data.robots[a.owner].get("name", ""), 13, col))
 	v.add_child(UiTheme.title(Quests.title_of(q), 20, UiTheme.TEXT if robot else col))
 	if not q.get("pin", false):
-		v.add_child(UiTheme.wrap(tr("q_%s_desc" % q.id) if not q.get("virtual", false) else tr("q_travel_desc"), 15, Color("c8dcd8"), 590))
+		var about: String = q.desc if q.has("sys") else (tr("q_%s_desc" % q.id) if not q.get("virtual", false) else tr("q_travel_desc"))
+		v.add_child(UiTheme.wrap(about, 15, Color("c8dcd8"), 590))
 	for line in Quests.text_for(q):
 		var done: bool = line[1] >= line[2]
 		var row := HBoxContainer.new()

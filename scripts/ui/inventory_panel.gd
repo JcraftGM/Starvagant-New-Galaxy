@@ -38,7 +38,7 @@ func _items() -> void:
 	for id in ids:
 		var slot := PanelContainer.new()
 		slot.theme_type_variation = "Slot"
-		slot.custom_minimum_size = Vector2(116, 116)
+		slot.custom_minimum_size = Vector2(116, 122)
 		slot.tooltip_text = tr("item_%s_desc" % id)
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP
 		slot.mouse_entered.connect(func(): detail.text = tr("item_" + id) + " — " + tr("item_%s_desc" % id))
@@ -49,9 +49,16 @@ func _items() -> void:
 		var ic := UiTheme.item_icon(id, 64)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(ic)
-		var n := UiTheme.title("×%d" % Game.count(id), 16)
+		var capped: bool = Game.has_flag("depot") and not Data.items.get(id, {}).get("free", false)
+		var over: bool = capped and Game.room(id) <= 0
+		var n := UiTheme.title("%d/%d" % [Game.count(id), Game.storage] if capped else "×%d" % Game.count(id), 16, UiTheme.RED if over else UiTheme.CYAN)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(n)
+		if capped:
+			var bar := UiTheme.bar(UiTheme.RED if over else UiTheme.CYAN, 4)
+			bar.max_value = Game.storage
+			bar.value = Game.count(id)
+			v.add_child(bar)
 		var nm := UiTheme.label(tr("item_" + id), 12, UiTheme.DIM)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true

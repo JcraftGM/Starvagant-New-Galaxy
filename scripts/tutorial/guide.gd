@@ -691,6 +691,7 @@ func _unlock(flag: String) -> Dictionary:
 	match flag:
 		"node_ready": return _item("node_core", 1)
 		"robot_factory": return _building("robot_factory")
+		"depot": return _quest(Quests.current_main())      # se abre al acabar los primeros pasos
 	return {}
 
 ## Un edificio sin red: hace falta un poste entre él y el nodo más cercano.
@@ -867,6 +868,9 @@ func _fly(pid: String) -> Dictionary:
 	var beacon: Node = _colony().find_one("beacon")
 	if beacon == null:
 		return {}
+	var stop: Dictionary = Game.world.systems.travel_block()
+	if not stop.is_empty():
+		return _step("wait:travel", "", {}, {"text": stop.text, "wait": true, "secs": stop.secs, "hint": tr("gd_h_wait")})
 	var have := Game.count("fuel_cell")
 	var makes := _local("fuel_cell", Game.planet_id)
 	var free: bool = have < StationPanel.TRAVEL_FUEL and (pid == "fronda" or not makes)

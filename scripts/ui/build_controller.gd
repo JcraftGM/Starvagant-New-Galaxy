@@ -139,12 +139,13 @@ func _process(_delta: float) -> void:
 	ring.global_position = pos + Vector3.UP * 0.15
 	var d := Data.building(id)
 	off_grid = reason == "" and BuildingScript.uses_grid(d) and not w.colony.in_grid(pos, d.get("radius", 2.0))
+	var tip: Dictionary = w.systems.place_hint(id, pos) if reason == "" and not off_grid else {}
 	var m := mat_bad if reason != "" else (mat_far if off_grid else mat_ok)
 	for g in [ghost] + ghost.get_children():
 		g.material_override = m
 	ring.material_override = m
-	hint.text = tr(reason) if reason != "" else (tr("hint_off_grid") if off_grid else "")
-	hint.add_theme_color_override("font_color", UiTheme.RED if reason != "" else UiTheme.GOLD)
+	hint.text = tr(reason) if reason != "" else (tr("hint_off_grid") if off_grid else tip.get("text", ""))
+	hint.add_theme_color_override("font_color", UiTheme.RED if reason != "" else tip.get("color", UiTheme.GOLD))
 	hint.visible = hint.text != ""
 
 func _unhandled_input(event: InputEvent) -> void:

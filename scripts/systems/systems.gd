@@ -7,6 +7,8 @@ const ORDER := ["sky", "light", "search", "crew", "economy", "routes", "song", "
 
 var world: Node
 var list: Array[GameSystem] = []
+## Bultos de las mecánicas con los que se choca (un puesto, una puerta…): Vector3(x, z, radio).
+var solids: Array[Vector3] = []
 var _by_id := {}
 var _by_key := {}              # multiplicador o suma -> mecánicas que lo cambian
 var _started := false
@@ -122,7 +124,30 @@ func building_status(b: Node) -> String:
 			return t
 	return ""
 
+func place_hint(building: String, pos: Vector3) -> Dictionary:
+	for s in list:
+		var h := s.place_hint(building, pos)
+		if not h.is_empty():
+			return h
+	return {}
+
 # ------------------------------------------------------------------ misiones, guía y pruebas
+func quests() -> Array:
+	var out := []
+	for s in list:
+		out.append_array(s.quests())
+	return out
+
+func quest_done(q: Dictionary) -> void:
+	get_system(q.sys).quest_done(q)
+
+func travel_block() -> Dictionary:
+	for s in list:
+		var b := s.travel_block()
+		if not b.is_empty():
+			return b
+	return {}
+
 func objective_value(o: Dictionary) -> int:
 	for s in list:
 		var v := s.objective_value(o)
