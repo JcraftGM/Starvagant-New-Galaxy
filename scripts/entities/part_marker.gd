@@ -201,6 +201,8 @@ func _process(delta: float) -> void:
 	if _live == null:
 		set_process(false)
 		return
+	if Game.world == null:   # el mundo se está cerrando
+		return
 	_t += delta
 	var want: float = Game.world.systems.get_system("search").glow(fid) if fid != "" else 1.0
 	_glow = lerpf(_glow, want, 1.0 - exp(-delta * 4.0))

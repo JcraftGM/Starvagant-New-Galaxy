@@ -113,9 +113,9 @@ func run() -> void:
 	Game.companion("pixel").task = "explore"
 	var pixel: Node = w.companion_node("pixel")
 	pixel.away_t = 50.0
-	Game.set_duty("vigia", "pilot")
-	await seconds(0.5)
+	Game.set_duty("vigia", "pilot")      # sin esperar: las rutas devuelven a la colonia a un piloto sin vuelo
 	ok(not "vigia" in s.band() and s.band().size() == 7, "quien pilota una nave no canta")
+	await seconds(0.5)
 	Game.set_duty("vigia", "follow")
 	await hour(19.0)
 	var pair: Array = s.pairs()[0]
