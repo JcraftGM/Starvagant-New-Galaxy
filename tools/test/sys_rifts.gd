@@ -8,6 +8,8 @@ var c: Dictionary
 var heard: Array[String] = []
 
 func run() -> void:
+	if Game.planet_id == "umbra":      # las cuentas de abajo son al precio normal; UMBRA va al final
+		await travel("fronda")
 	r = w.systems.get_system("rifts")
 	c = r.cfg
 	Events.tutorial_event.connect(func(k): heard.append(k))
