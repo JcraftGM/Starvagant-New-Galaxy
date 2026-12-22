@@ -95,6 +95,9 @@ func _exists(c: String) -> bool:
 			match d.get_slice(":", 0):
 				"build": return Data.buildings.has(d.get_slice(":", 1))
 				"window": return FileAccess.file_exists("res://scripts/ui/%s.gd" % d.get_slice(":", 1))
+			# Un aviso con hueco («rift:rest:%d») vale para todos los de su familia
+			if d.contains(":") and ('tutorial_event.emit("%s%%' % d.left(d.rfind(":") + 1)) in source:
+				return true
 			return ['did("%s', 'tutorial_event.emit("%s', 'on_event("%s'].any(func(s): return (s % d) in source) \
 				or ('tutorial_event.emit("%s:" + ' % d.get_slice(":", 0)) in source      # «light_fill:» + color
 	return true

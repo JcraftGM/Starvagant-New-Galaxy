@@ -78,9 +78,9 @@ func _draw_overlay() -> void:
 	var font := UiTheme.font()
 	for b in w.colony.buildings:
 		overlay.draw_circle(_to_map(Vector2(b.global_position.x, b.global_position.z)), 3.0, UiTheme.CYAN)
-	if Game.has_flag("radar") and w.planet_id == "fronda":
+	if w.planet_id == "fronda":
 		for f in w.features:
-			if f.kind == "part" and not Game.planet_state().harvested.has(f.id):
+			if f.kind == "part" and w.systems.get_system("search").pinned(f):
 				var mp := _to_map(f.pos)
 				overlay.draw_circle(mp, 6.0, UiTheme.GOLD)
 				overlay.draw_string(font, mp + Vector2(8, 4), tr("part_" + f.part), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.GOLD)

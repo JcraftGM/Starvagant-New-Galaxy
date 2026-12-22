@@ -10,7 +10,7 @@ const CONTROLS := [
 	["W+A+S+D", "help_k_move"], ["Shift", "help_k_sprint"], ["E", "help_k_use"], ["Space", "help_k_pulse"],
 	["F", "help_k_scan"], ["Q+R", "help_k_rotate"], ["Wheel", "help_k_zoom"], ["B", "help_k_build"],
 	["Tab", "help_k_inventory"], ["M", "help_k_map"], ["J", "help_k_journal"], ["C", "help_k_robots"],
-	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
+	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["N", "help_k_routes", "sys:routes:open"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
 	["Esc", "help_k_menu"], ["Z", "help_k_store", "lantern"], ["T", "help_k_light", "lantern"], ["1+2+3", "help_k_flask", "lantern"],
 ]
 static var _last_page := 0
@@ -90,15 +90,16 @@ func _controls() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	page_box.add_child(g)
 	for c in CONTROLS:
-		if c.size() > 2 and not Game.has_upgrade(c[2]):
-			continue      # teclas de algo que todavía no se tiene
+		# Teclas de algo que todavía no sirve: una condición de una mecánica o una mejora que falta
+		if c.size() > 2 and not (Game.world.systems.check(c[2]) if c[2].begins_with("sys:") else Game.has_upgrade(c[2])):
+			continue
 		var h := HBoxContainer.new()
 		h.custom_minimum_size = Vector2(410, 0)
 		var kb := HBoxContainer.new()
 		kb.custom_minimum_size = Vector2(140, 0)
 		kb.add_theme_constant_override("separation", 4)
 		for k in String(c[0]).split("+"):
-			kb.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 15))
+			kb.add_child(UiTheme.keycap(UiTheme.key_text(k), 15))
 		h.add_child(kb)
 		h.add_child(UiTheme.wrap(tr(c[1]), 16, UiTheme.TEXT, 250))
 		g.add_child(h)
@@ -133,7 +134,7 @@ func _lesson(l: Dictionary) -> void:
 		dr.add_theme_constant_override("separation", 5)
 		v.add_child(dr)
 		for k in String(l.get("keys", "")).split("+", false):
-			dr.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 13))
+			dr.add_child(UiTheme.keycap(UiTheme.key_text(k), 13))
 		dr.add_child(UiTheme.label(act, 14, UiTheme.GOLD))
 	var more := Lessons.text(l.id, "more")
 	if more != "":

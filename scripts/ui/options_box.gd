@@ -1,6 +1,6 @@
 extends VBoxContainer
 ## Opciones: idioma, volúmenes, calidad gráfica, densidad de vegetación, oclusión ambiental, pantalla
-## completa y cuánta ayuda da el juego.
+## completa, cuánta ayuda da el juego y cómo busca el escáner.
 
 const Tutorial := preload("res://scripts/ui/tutorial.gd")
 
@@ -69,6 +69,14 @@ func _ready() -> void:
 		else:
 			Loc.set_setting("general", "guide", Tutorial.MODES[i]))
 	_row(tr("opt_guide"), tut)
+	var search := OptionButton.new()
+	var ways := ["cones", "guided"]
+	for i in ways.size():
+		search.add_item(tr("opt_search_" + ways[i]), i)
+		search.set_item_tooltip(i, tr("opt_search_%s_desc" % ways[i]))
+	search.select(maxi(0, ways.find(Loc.get_setting("general", "search", "cones"))))
+	search.item_selected.connect(func(i): Loc.set_setting("general", "search", ways[i]))
+	_row(tr("opt_search"), search)
 
 func _row(text: String, ctrl: Control) -> void:
 	var h := HBoxContainer.new()

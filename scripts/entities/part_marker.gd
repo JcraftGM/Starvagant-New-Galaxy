@@ -2,11 +2,16 @@ extends Node3D
 ## Lo que rodea a una pieza de la nave en el mundo: el cráter y, mientras no se recoja,
 ## una columna de luz dorada, un anillo que late en el suelo, luz propia, humo y chispas.
 ## El dorado es el color de las piezas también en el radar, el mapa y los marcadores.
+## La columna, el anillo y la luz solo se encienden al llegar cerca (search.gd, glow): de lejos,
+## las piezas se buscan.
 
 const GOLD := Color("ffc25c")
 const BEAM_H := 26.0
+const BEAM := 0.6              # fuerza de la columna de luz
 const FX_RANGE := 110.0        # más lejos no hace falta (la cámara llega a 95 m)
 
+var fid := ""                  # pieza que marca
+var _glow := 0.0
 var _live: Node3D              # todo lo que desaparece al recoger la pieza
 var _light: OmniLight3D
 var _ring: MeshInstance3D
@@ -14,7 +19,9 @@ var _ring_mat: StandardMaterial3D
 var _smoke_mat: StandardMaterial3D
 var _t := randf() * TAU
 
-static var _beam_mat: ShaderMaterial
+var _beam_mat: ShaderMaterial
+var _smoke_fx: CPUParticles3D
+var _spark_fx: CPUParticles3D
 
 ## `ground` es la orientación de la pieza sobre la ladera y `heights`, la rejilla de alturas
 ## del suelo (ver ChunkBuilder._settle). La columna de luz siempre va vertical.
@@ -62,10 +69,10 @@ func _build_live(ground: Basis) -> void:
 	_live = Node3D.new()
 	add_child(_live)
 
-	if _beam_mat == null:
-		_beam_mat = ShaderMaterial.new()
-		_beam_mat.shader = preload("res://shaders/part_beam.gdshader")
-		_beam_mat.set_shader_parameter("color", GOLD)
+	_beam_mat = ShaderMaterial.new()
+	_beam_mat.shader = preload("res://shaders/part_beam.gdshader")
+	_beam_mat.set_shader_parameter("color", GOLD)
+	_beam_mat.set_shader_parameter("strength", 0.0)
 	var cm := CylinderMesh.new()
 	cm.top_radius = 1.5
 	cm.bottom_radius = 3.4
@@ -110,8 +117,10 @@ func _build_live(ground: Basis) -> void:
 	_light.distance_fade_length = 20.0
 	_live.add_child(_light)
 
-	_live.add_child(_smoke())
-	_live.add_child(_sparks())
+	_smoke_fx = _smoke()
+	_spark_fx = _sparks()
+	_live.add_child(_smoke_fx)
+	_live.add_child(_spark_fx)
 
 func _soft_mat(additive: bool) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -192,15 +201,25 @@ func _process(delta: float) -> void:
 	if _live == null:
 		set_process(false)
 		return
+	if Game.world == null:   # el mundo se está cerrando
+		return
 	_t += delta
+	var want: float = Game.world.systems.get_system("search").glow(fid) if fid != "" else 1.0
+	_glow = lerpf(_glow, want, 1.0 - exp(-delta * 4.0))
+	_live.visible = _glow > 0.01
+	if not _live.visible:
+		return
+	_beam_mat.set_shader_parameter("strength", BEAM * _glow)
+	_smoke_fx.emitting = _glow > 0.3
+	_spark_fx.emitting = _glow > 0.3
 	var k := fmod(_t * 0.45, 1.0)
 	var r := lerpf(3.2, 7.5, ease(k, 0.6))
 	_ring.scale = Vector3(r, 1.0, r)
 	_ring.position.y = 0.5
-	_ring_mat.albedo_color = Color(GOLD, (1.0 - k) * minf(1.0, k * 8.0) * 0.8)
+	_ring_mat.albedo_color = Color(GOLD, (1.0 - k) * minf(1.0, k * 8.0) * 0.8 * _glow)
 	# De noche la luz sube para que la pieza se siga viendo entera, y el humo se oscurece
 	var night := 1.0 - clampf((maxf(Clock.alfa_elevation(), 0.0) + maxf(Clock.omega_elevation(), 0.0)) * 4.0, 0.0, 1.0)
-	_light.light_energy = lerpf(0.75, 4.0, night) + 0.25 * sin(_t * 2.8)
+	_light.light_energy = (lerpf(0.75, 4.0, night) + 0.25 * sin(_t * 2.8)) * _glow
 	_smoke_mat.albedo_color = Color.WHITE.lerp(Color(0.3, 0.32, 0.36), night)
 
 ## La pieza se ha recogido: destello y queda solo el cráter.

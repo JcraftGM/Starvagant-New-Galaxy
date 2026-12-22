@@ -27,7 +27,7 @@ func _ready() -> void:
 	shade.texture = gt
 	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	shade.custom_minimum_size = Vector2(760, 0)
-	shade.size = Vector2(760, 900)
+	shade.offset_right = 760
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
@@ -188,13 +188,13 @@ func _controls() -> void:
 	g.add_theme_constant_override("h_separation", 26)
 	g.add_theme_constant_override("v_separation", 8)
 	v.add_child(g)
-	for c in preload("res://scripts/ui/help_panel.gd").CONTROLS:
+	for c in preload("res://scripts/ui/help_panel.gd").CONTROLS.filter(func(e): return e.size() == 2):
 		var h := HBoxContainer.new()
 		var kb := HBoxContainer.new()
 		kb.custom_minimum_size = Vector2(120, 0)
 		kb.add_theme_constant_override("separation", 3)
 		for k in String(c[0]).split("+"):
-			kb.add_child(UiTheme.keycap(tr("key_wheel") if k == "Wheel" else k, 14))
+			kb.add_child(UiTheme.keycap(UiTheme.key_text(k), 14))
 		h.add_child(kb)
 		h.add_child(UiTheme.label(tr(c[1]), 15))
 		g.add_child(h)

@@ -195,7 +195,7 @@ func _open() -> void:
 	_done_day = Clock.day
 	sky.here["ice_day"] = Clock.day
 	for k in cfg.prize:
-		Game.add_item(k, int(cfg.prize[k]), goal + Vector3.UP * 2.4)
+		Game.add_item(k, int(cfg.prize[k]), goal + Vector3.UP * 2.4, true)
 	for i in 3:
 		world.add_child(Fx.burst(goal + Vector3.UP * (0.8 + i * 0.7), ICE if i % 2 == 0 else Color.WHITE, 30))
 	Sfx.play("part_found", -4.0, 1.2)

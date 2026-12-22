@@ -691,6 +691,7 @@ func _unlock(flag: String) -> Dictionary:
 	match flag:
 		"node_ready": return _item("node_core", 1)
 		"robot_factory": return _building("robot_factory")
+		"depot": return _quest(Quests.current_main())      # se abre al acabar los primeros pasos
 	return {}
 
 ## Un edificio sin red: hace falta un poste entre él y el nodo más cercano.
@@ -784,7 +785,8 @@ func _chispa() -> Dictionary:
 	if Clock.phase != "night":
 		return _step("wait:chispa", "gd_wait_chispa", {"t": clock(Clock.to_seconds(Clock.hours_until(["night"])))}, {"wait": true, "hint": tr("gd_h_wait")})
 	if _colony().lit(_me()):
-		return _step("chispa:dark", "gd_chispa_dark")
+		var own: Dictionary = Game.world.systems.guide_objective({"t": "dark"}, 1, self)
+		return own if not own.is_empty() else _step("chispa:dark", "gd_chispa_dark")
 	return _step("chispa", "gd_chispa", {}, {"keys": "Space", "action": "pulse"})
 
 # ------------------------------------------------------------------ robots, nave y viajes
@@ -867,6 +869,9 @@ func _fly(pid: String) -> Dictionary:
 	var beacon: Node = _colony().find_one("beacon")
 	if beacon == null:
 		return {}
+	var stop: Dictionary = Game.world.systems.travel_block()
+	if not stop.is_empty():
+		return _step("wait:travel", "", {}, {"text": stop.text, "wait": true, "secs": stop.secs, "hint": tr("gd_h_wait")})
 	var have := Game.count("fuel_cell")
 	var makes := _local("fuel_cell", Game.planet_id)
 	var free: bool = have < StationPanel.TRAVEL_FUEL and (pid == "fronda" or not makes)

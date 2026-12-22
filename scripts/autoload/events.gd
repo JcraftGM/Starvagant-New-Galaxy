@@ -3,6 +3,8 @@ extends Node
 
 signal inventory_changed
 signal item_gained(id: String, amount: int, world_pos: Vector3)
+## Unidades que no cabían en los almacenes y se han perdido.
+signal item_lost(id: String, amount: int)
 signal toast(text: String, color: Color)
 signal say(speaker: String, text: String)
 signal phase_changed(phase: String)

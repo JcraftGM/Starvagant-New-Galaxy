@@ -1,0 +1,98 @@
+{
+ "slots": [["", 1], ["planet_nacar", 2]],
+ "pairs": [["brisa", "musgo"], ["kobalt", "orbita"], ["chatarra", "lira"], ["pixel", "vigia"]],
+ "clashes": [["kobalt", "pixel"], ["chatarra", "vigia"]],
+ "pair_bonus": 1.15,
+ "clash_bonus": 0.9,
+ "pair_talk": 45.0,
+ "offer": 3,
+ "follow": {
+  "side": 1.5, "back": 0.7, "near": 0.9, "far": 3.4, "catch_up": 2.2, "max_speed": 15.0,
+  "teleport": 42.0, "lost": 14.0, "ahead": 6.5, "mood": 1.0, "trip_secs": 120.0, "trip_far": 60.0
+ },
+ "orders": {"tap": 0.22, "wait_leash": 50.0, "work_radius": 18.0, "work_idle": 10.0, "reach": 160.0},
+ "talents": {
+  "pixel": {"range": 60.0},
+  "vigia": {"light": 14.0, "scare": 18.0},
+  "lira": {"range": 16.0, "max": 5, "lamp": 7.0},
+  "chatarra": {"extra": {"scrap": {"scrap": 1}, "probe": {"scrap": 1}, "hollow": {"scrap": 1}}, "price_buy": 0.85, "price_sell": 1.15},
+  "orbita": {"probe": {"circuit": 1}}
+ },
+ "kinds": {
+  "buried": {"robots": ["*"], "r": 4.0, "rule": {"min": 24, "max": 46}, "time": 3.0, "cache": true,
+   "solo": {"hold": 7.0, "energy": 12, "share": 0.6}},
+  "rockfall": {"robots": ["kobalt"], "r": 6.0, "rule": {"min": 85, "max": 230}, "time": 4.5, "cache": true,
+   "solo": {"hold": 9.0, "energy": 25, "share": 0.6}},
+  "islet": {"robots": ["brisa"], "r": 4.0, "rule": {"min": 70, "max": 260}, "time": 1.6, "cache": true,
+   "solo": {"hold": 8.0, "energy": 5, "share": 0.5}},
+  "nest": {"robots": ["brisa"], "r": 6.0, "rule": {"min": 85, "max": 230}, "time": 1.6, "cache": true,
+   "solo": {"hold": 8.0, "energy": 15, "share": 0.5}},
+  "roots": {"robots": ["musgo"], "r": 6.0, "rule": {"min": 70, "max": 260}, "time": 6.0, "every": 23.0,
+   "solo": {"hold": 12.0, "energy": 5, "cost": {"bioresin": 4}}},
+  "garden": {"robots": ["musgo"], "r": 6.0, "rule": {"min": 80, "max": 220}, "time": 6.0, "every": 23.0,
+   "solo": {"hold": 12.0, "energy": 5, "cost": {"bioresin": 4}}},
+  "machine": {"robots": ["orbita"], "r": 7.0, "rule": {"min": 95, "max": 230}, "time": 3.5, "light": 14.0, "charge": 8.0, "marks": 130.0,
+   "solo": {"hold": 5.0, "energy": 5, "cost": {"circuit": 2, "copper_wire": 4}}},
+  "tunnel": {"robots": ["kobalt"], "r": 6.0, "rule": {"min": 75, "max": 130}, "exit": {"min": 190, "max": 300}, "time": 6.0, "cross": 1.6,
+   "solo": {"hold": 12.0, "energy": 35}},
+  "sparks": {"robots": ["vigia", "lira"], "r": 7.0, "rule": {"min": 90, "max": 230}, "time": 2.5, "cache": true, "swarm": 3,
+   "sting": 5.0, "sting_range": 6.0, "sting_every": 2.0, "solo": {"pulses": 3, "share": 0.6}}
+ },
+ "spots": {
+  "fronda": ["rockfall:1", "islet:1", "roots:1", "machine:1", "tunnel:1", "sparks:1", "rockfall:2"],
+  "ceniza": ["buried:1", "rockfall:1", "islet:1", "garden:1", "machine:1", "sparks:1", "tunnel:1"],
+  "nacar": ["rockfall:1", "nest:1", "garden:1", "machine:1", "sparks:1"],
+  "umbra": ["rockfall:1", "islet:1", "roots:1", "machine:1", "tunnel:1", "sparks:1"]
+ },
+ "loot": {
+  "fronda": {"titanium_coin": 10, "iron_plate": 4, "crystal": 3, "circuit": 1},
+  "ceniza": {"titanium_coin": 14, "titanium": 4, "sulfur": 4, "circuit": 2},
+  "nacar": {"titanium_coin": 16, "alloy": 2, "pearl": 2, "cold_plasma": 1},
+  "umbra": {"titanium_coin": 20, "alloy": 3, "exotic_matter": 4}
+ },
+ "harvest": {
+  "fronda": {"fiber": 5, "pollen": 4, "sap": 4},
+  "ceniza": {"fiber": 5, "sap": 3, "pollen": 3},
+  "nacar": {"fiber": 5, "sap": 3, "pollen": 3},
+  "umbra": {"fiber": 5, "sap": 4, "exotic_matter": 1}
+ },
+ "requests": {
+  "first": 8.0, "every": [9.0, 16.0], "open": 2, "mood": 25.0,
+  "list": {
+   "brisa": [
+    {"id": "brisa_1", "after": "", "t": "trip", "phase": "pink", "secs": 45, "far": 70, "gift": {"pollen": 6}},
+    {"id": "brisa_2", "after": "night", "t": "bring", "items": {"fiber": 8}, "gift": {"titanium_coin": 6}}
+   ],
+   "kobalt": [
+    {"id": "kobalt_1", "after": "", "t": "bring", "items": {"stone": 10}, "gift": {"iron_plate": 5}},
+    {"id": "kobalt_2", "after": "part", "t": "trip", "secs": 60, "far": 90, "gift": {"titanium": 3}}
+   ],
+   "pixel": [
+    {"id": "pixel_1", "after": "", "t": "trip", "secs": 45, "far": 130, "gift": {"crystal": 4}},
+    {"id": "pixel_2", "after": "robot", "t": "meet", "gift": {"titanium_coin": 8}}
+   ],
+   "orbita": [
+    {"id": "orbita_1", "after": "", "t": "bring", "items": {"crystal": 4}, "gift": {"circuit": 2}},
+    {"id": "orbita_2", "after": "part", "t": "meet", "gift": {"copper_wire": 6}}
+   ],
+   "musgo": [
+    {"id": "musgo_1", "after": "", "t": "bring", "items": {"sap": 3}, "gift": {"bioresin": 2}},
+    {"id": "musgo_2", "after": "night", "t": "trip", "phase": "pink", "secs": 45, "far": 60, "gift": {"fiber": 10}}
+   ],
+   "chatarra": [
+    {"id": "chatarra_1", "after": "", "t": "bring", "items": {"titanium_coin": 6}, "gift": {"scrap": 14}},
+    {"id": "chatarra_2", "after": "trip", "t": "meet", "gift": {"circuit": 1, "scrap": 4}}
+   ],
+   "vigia": [
+    {"id": "vigia_1", "after": "night", "t": "build", "v": "lamp", "gift": {"sap": 4}},
+    {"id": "vigia_2", "after": "", "t": "trip", "phase": "night", "secs": 45, "far": 60, "gift": {"sap": 5}}
+   ],
+   "lira": [
+    {"id": "lira_1", "after": "", "t": "bring", "items": {"pollen": 5}, "gift": {"titanium_coin": 6}},
+    {"id": "lira_2", "after": "sad", "t": "meet", "gift": {"pollen": 5}}
+   ]
+  }
+ },
+ "talk": {"near": 16.0, "every": [55.0, 110.0], "gap": 6.0, "fresh": 14.0, "low_mood": 35.0},
+ "guide": {"far": 25.0}
+}

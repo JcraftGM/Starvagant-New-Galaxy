@@ -14,6 +14,7 @@ var amb: AudioStreamPlayer
 var _music_name := ""
 var _amb_name := ""
 var _active_a := true
+var _hush: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -23,16 +24,22 @@ func _ready() -> void:
 			var i := AudioServer.bus_count - 1
 			AudioServer.set_bus_name(i, bus)
 			AudioServer.set_bus_send(i, "Master")
+	# La música de fondo pasa por su propio canal dentro de «Music»: así se puede callar
+	# (hush) mientras suena la canción de la colonia, sin tocar el volumen que eligió el jugador.
+	if AudioServer.get_bus_index("Score") == -1:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, "Score")
+		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Music")
 	for i in 12:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
 		add_child(p)
 		_players.append(p)
 	music_a = AudioStreamPlayer.new()
-	music_a.bus = "Music"
+	music_a.bus = "Score"
 	add_child(music_a)
 	music_b = AudioStreamPlayer.new()
-	music_b.bus = "Music"
+	music_b.bus = "Score"
 	add_child(music_b)
 	amb = AudioStreamPlayer.new()
 	amb.bus = "Amb"
@@ -91,6 +98,21 @@ func music(name: String) -> void:
 	tw.tween_property(to, "volume_db", 0.0, 3.0)
 	tw.tween_property(from, "volume_db", -40.0, 3.0)
 	tw.chain().tween_callback(from.stop)
+
+## Para del todo la música de fondo: la próxima empezará de cero.
+func still() -> void:
+	_music_name = ""
+	music_a.stop()
+	music_b.stop()
+
+## Calla la música de fondo (o la devuelve) sin pararla.
+func hush(on: bool, secs: float = 1.2) -> void:
+	var i := AudioServer.get_bus_index("Score")
+	if _hush != null:
+		_hush.kill()
+	_hush = create_tween()
+	var from := db_to_linear(AudioServer.get_bus_volume_db(i))
+	_hush.tween_method(func(v): AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001))), from, 0.0 if on else 1.0, secs)
 
 func ambience(name: String) -> void:
 	if name == _amb_name:

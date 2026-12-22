@@ -219,7 +219,7 @@ func _dawn() -> void:
 		if gift[k] <= 0:
 			gift.erase(k)
 		else:
-			Game.add_item(k, gift[k], world.player.global_position + Vector3.UP * 2.0)
+			Game.add_item(k, gift[k], world.player.global_position + Vector3.UP * 2.0, true)
 	var how := "slept" if t.has("slept") else ("all" if kept.size() == list.size() else ("none" if kept.is_empty() else "some"))
 	Events.say.emit(Data.game.ai_name, tr("sky_dawn_" + how).format({"k": kept.size(), "n": list.size()}))
 	Game.note("night", {"kind": t.kind, "kept": kept.size(), "of": list.size(), "lost": list.size() - kept.size(), "freed": t.freed, "caught": t.caught, "slept": t.has("slept")})

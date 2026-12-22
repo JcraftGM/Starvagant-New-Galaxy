@@ -31,6 +31,9 @@ static var _mat_cache := {}
 static var _cover := 0.0                       # musgo, nieve o ceniza sobre las rocas
 static var _cover_color := Color("#4f7a2c")
 static var _planet := ""
+## Pinturas: grupo («bld» la colonia, «ship» las naves y el deslizador, «riko») -> color que
+## sustituye al naranja de fábrica. Las elige el jugador en los puestos de trueque.
+static var _paints := {}
 
 ## Ajusta los materiales al planeta (qué se posa encima de las rocas y troncos).
 static func use_planet(cfg: Dictionary) -> void:
@@ -43,8 +46,23 @@ static func use_planet(cfg: Dictionary) -> void:
 	_cover = cfg.get("cover", 0.0)
 	_cover_color = Color(cfg.get("cover_color", "#4f7a2c"))
 
-static func material(kind: String, wind: float = 0.0, fade: float = 0.0, tint: Color = Color.WHITE, soft: bool = false, cover_mul: float = 1.0) -> ShaderMaterial:
-	var key := "%s|%.2f|%.1f|%s|%s|%.2f" % [kind, wind, fade, tint.to_html(), soft, cover_mul]
+## Cambia (o, con transparencia 0, quita) la pintura de un grupo; lo ya dibujado cambia al momento.
+static func paint(group: String, color: Color) -> void:
+	_paints[group] = color
+	for key: String in _mat_cache:
+		if key.ends_with("|" + group):
+			_mat_cache[key].set_shader_parameter("paint", color)
+
+static func paint_of(group: String) -> Color:
+	return _paints.get(group, Color.TRANSPARENT)
+
+static func _paint_group(name: String) -> String:
+	if name.begins_with("bld_") or name.begins_with("mode_") or name.begins_with("post_"):
+		return "bld"
+	return "ship" if name.begins_with("ship_") or name == "rover" else ""
+
+static func material(kind: String, wind: float = 0.0, fade: float = 0.0, tint: Color = Color.WHITE, soft: bool = false, cover_mul: float = 1.0, group: String = "") -> ShaderMaterial:
+	var key := "%s|%.2f|%.1f|%s|%s|%.2f|%s" % [kind, wind, fade, tint.to_html(), soft, cover_mul, group]
 	if _mat_cache.has(key):
 		return _mat_cache[key]
 	var m := ShaderMaterial.new()
@@ -63,6 +81,8 @@ static func material(kind: String, wind: float = 0.0, fade: float = 0.0, tint: C
 		m.set_shader_parameter("emissive", 0.55 if kind == "Crystal" else 0.14)
 	else:
 		m.shader = VEG_SHADER
+		if group != "":
+			m.set_shader_parameter("paint", paint_of(group))
 	m.set_shader_parameter("wind", wind)
 	m.set_shader_parameter("fade_canopy", fade)
 	m.set_shader_parameter("tint", tint)
@@ -82,6 +102,9 @@ static func material(kind: String, wind: float = 0.0, fade: float = 0.0, tint: C
 	_mat_cache[key] = m
 	return m
 
+static func exists(name: String) -> bool:
+	return ResourceLoader.exists(DIR % name)
+
 ## Malla combinada de un modelo con los materiales del juego.
 static func mesh(name: String, tint: Color = Color.WHITE) -> Mesh:
 	var key := name + "|" + tint.to_html()
@@ -97,7 +120,8 @@ static func mesh(name: String, tint: Color = Color.WHITE) -> Mesh:
 	var inst := scene.instantiate()
 	var out := ImporterMesh.new()
 	var wind: float = WIND.get(name, 0.0)
-	var fade := 1.0 if name in CANOPY else (0.5 if name.begins_with("bld_") else 0.0)
+	var group := _paint_group(name)
+	var fade := 1.0 if name in CANOPY else (0.5 if group == "bld" else 0.0)
 	var soft: bool = name in SOFT
 	# Las vetas no se tapan con musgo o nieve: hay que reconocerlas de lejos
 	var cover_mul := 0.45 if name.begins_with("ore_") else 1.0
@@ -116,7 +140,7 @@ static func mesh(name: String, tint: Color = Color.WHITE) -> Mesh:
 				arrays[Mesh.ARRAY_VERTEX] = vs
 				arrays[Mesh.ARRAY_NORMAL] = ns
 			var mat_name := _mat_name(src.surface_get_material(s))
-			out.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, material(mat_name, wind, fade, tint, soft, cover_mul), mat_name)
+			out.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, material(mat_name, wind, fade, tint, soft, cover_mul, group), mat_name)
 	inst.free()
 	# Versiones simplificadas para cuando el modelo se ve pequeño (las elige Godot)
 	out.generate_lods(25.0, 60.0, [])
@@ -156,7 +180,7 @@ static func scene(name: String, tint: Color = Color.WHITE) -> Node3D:
 	for mi in _mesh_instances(inst):
 		var src: Mesh = mi.mesh
 		for s in src.get_surface_count():
-			mi.set_surface_override_material(s, material(_mat_name(src.surface_get_material(s)), 0.0, 0.0, tint))
+			mi.set_surface_override_material(s, material(_mat_name(src.surface_get_material(s)), 0.0, 0.0, tint, false, 1.0, _paint_group(name)))
 	return inst
 
 static func _mat_name(m: Material) -> String:

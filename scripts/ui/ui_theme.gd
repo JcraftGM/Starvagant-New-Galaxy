@@ -304,6 +304,11 @@ static func swatch(color: Color, size: int = 14) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
+## Nombre de una tecla de las lecciones: las del ratón se traducen.
+static func key_text(k: String) -> String:
+	var mouse := {"Wheel": "key_wheel", "Lmb": "key_lmb", "Rmb": "key_rmb"}
+	return TranslationServer.translate(mouse[k]) if mouse.has(k) else k
+
 ## Tecla dibujada como tecla física (para tutoriales y avisos).
 static func keycap(key: String, size: int = 15) -> Control:
 	var p := PanelContainer.new()

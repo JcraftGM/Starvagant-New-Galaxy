@@ -156,7 +156,7 @@ func _smoke() -> CPUParticles3D:
 func _open_probe() -> void:
 	var at := probe.global_position
 	for k in mine.probe:
-		Game.add_item(k, int(mine.probe[k]), at + Vector3.UP * 2.0)
+		Game.add_item(k, int(mine.probe[k]), at + Vector3.UP * 2.0, true)
 	world.add_child(Fx.burst(at + Vector3.UP, Color("ffd98a"), 40))
 	Sfx.play("unlock", -2.0)
 	_drop()

@@ -211,6 +211,48 @@ def arrow():
     save(im, "arrow")
 
 
+def ship():
+    im, d = new()
+    d.polygon([(128, 28), (168, 96), (168, 176), (88, 176), (88, 96)], outline=C, width=W)
+    d.polygon([(82, 118), (82, 182), (36, 206)], fill=C)
+    d.polygon([(174, 118), (174, 182), (220, 206)], fill=C)
+    d.ellipse((108, 84, 148, 124), fill=C)
+    line(d, [(108, 198), (108, 226)], 14)
+    line(d, [(148, 198), (148, 226)], 14)
+    save(im, "ship")
+
+
+def note():
+    im, d = new()
+    d.ellipse((44, 168, 108, 218), fill=C)
+    d.ellipse((150, 146, 214, 196), fill=C)
+    line(d, [(99, 190), (99, 62)], 17)
+    line(d, [(205, 168), (205, 40)], 17)
+    d.polygon([(91, 58), (213, 34), (213, 74), (91, 98)], fill=C)
+    save(im, "note")
+
+
+def play():
+    im, d = new()
+    d.polygon([(80, 48), (212, 128), (80, 208)], fill=C)
+    line(d, [(80, 52), (208, 128), (80, 204), (80, 52)], 14)
+    save(im, "play")
+
+
+def stop():
+    im, d = new()
+    d.rounded_rectangle((62, 62, 194, 194), 18, fill=C)
+    save(im, "stop")
+
+
+def dice():
+    im, d = new()
+    d.rounded_rectangle((46, 46, 210, 210), 32, outline=C, width=W)
+    for x, y in ((88, 88), (168, 168), (128, 128), (168, 88), (88, 168)):
+        d.ellipse((x - 14, y - 14, x + 14, y + 14), fill=C)
+    save(im, "dice")
+
+
 def flask():
     """Frasco de luz: botella redonda con tapón y un destello dentro."""
     im, d = new()
@@ -227,8 +269,8 @@ def flask():
     save(im, "flask")
 
 
-for f in [build, inventory, map_, journal, robots, scan, pulse, vehicle, help_, gear, battery, bolt, sun, moon,
-          target, check, close, lock, star, heart, arrow, flask]:
+for f in [note, play, stop, dice, build, inventory, map_, journal, robots, scan, pulse, vehicle, help_, gear, battery, bolt, sun, moon,
+          target, check, close, lock, star, heart, arrow, ship, flask]:
     f()
 print("glifos:", len(os.listdir(OUT)))
 

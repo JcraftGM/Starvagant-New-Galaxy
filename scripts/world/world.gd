@@ -670,7 +670,9 @@ func companion_bonus(b: Node) -> float:
 
 func on_upgrade(u: String, from_building: Node) -> void:
 	if u == "robot":
-		_create_robot()
+		# En la Fábrica se elige a quién despertar (crew.gd); sin ella, van en su orden.
+		var crew: Node = systems.get_system("crew")
+		_create_robot(crew.take_offer() if crew != null and from_building != null else "")
 		return
 	Game.apply_upgrade(u)
 	Events.toast.emit(tr("toast_upgrade") + " " + tr("up_" + u), Color(0.6, 1.0, 0.8))
@@ -686,19 +688,19 @@ func on_upgrade(u: String, from_building: Node) -> void:
 		if ships >= 4:
 			Game.set_flag("fleet_ready")
 
-func _create_robot() -> void:
-	var taken := []
-	for c in Game.companions:
-		taken.append(c.id)
+func _create_robot(chosen: String = "") -> void:
 	var order := ["brisa", "kobalt", "pixel", "orbita", "musgo", "chatarra", "vigia", "lira"]
+	if chosen != "":
+		order.push_front(chosen)
 	for rid in order:
-		if not rid in taken:
+		if Game.companion(rid).is_empty():
 			Game.companions.append({"id": rid, "task": "rest", "mood": 70.0, "missions": 0, "perks": []})
 			Events.companions_changed.emit()
 			var info: Dictionary = Data.robots[rid]
 			Events.toast.emit(tr("toast_robot_born") % info.name, Color(info.color))
 			Sfx.play("robot_voice_%d" % info.voice, 0.0)
 			Events.say.emit(info.name, tr("rob_%s_hello" % rid))
+			Game.note("robot", {"robot": rid})
 			Quests.on_event("robot", rid, 1)
 			return
 	Game.add_item("robot_core", 1)
@@ -782,6 +784,8 @@ func _tick_hazards(delta: float) -> void:
 	cr.global_position = p
 
 func _tick_audio() -> void:
+	if Game.world != self:
+		return               # ya se está cerrando: que no pise la música de la cinemática
 	if interior != null and interior.has_method("audio"):      # [música, ambiente] del lugar cerrado
 		var own: Array = interior.audio()
 		Sfx.music(own[0])

@@ -35,6 +35,8 @@ func active() -> Array:
 			var q: Dictionary = list[done]
 			if Game.has_flag(q.get("requires", "")):
 				out.append({"id": q.id, "def": q, "owner": c.id})
+	if Game.world:
+		out.append_array(Game.world.systems.quests())
 	var pin: Dictionary = Game.guide_state.get("pin", {})
 	if not pin.is_empty():
 		out.insert(1 if not main.is_empty() else 0, {"id": pin.id, "def": pin, "owner": "pin"})
@@ -58,6 +60,8 @@ func unpin() -> void:
 	Events.quest_updated.emit()
 
 func title_of(q: Dictionary) -> String:
+	if q.has("sys"):
+		return q.title
 	if q.get("pin", false):
 		var o: Dictionary = q.obj[0]
 		return tr({"build": "bld_", "upgrade": "up_", "craft": "rec_"}[o.t] + o.v)
@@ -163,6 +167,12 @@ func _refresh() -> void:
 				changed = true
 				break
 			continue
+		if q.has("sys"):      # la lleva y la cierra una mecánica
+			if is_complete(q):
+				Game.world.systems.quest_done(q)
+				changed = true
+				break
+			continue
 		if not _qs().get("started", []).has(q.id):
 			if not _qs().has("started"):
 				_qs()["started"] = []
@@ -194,7 +204,7 @@ func _assist(q: Dictionary) -> void:
 		return
 	Game.flags["assist_" + q.id] = true
 	_say_lines(a.get("say", []), "main")
-	Game.add_item(a.item, missing, Game.world.player.global_position + Vector3.UP * 2.0)
+	Game.add_item(a.item, missing, Game.world.player.global_position + Vector3.UP * 2.0, true)
 
 func _complete(q: Dictionary, owner: String) -> void:
 	if q.get("virtual", false):
@@ -202,7 +212,7 @@ func _complete(q: Dictionary, owner: String) -> void:
 	_qs().done.append(q.id)
 	var rw: Dictionary = q.get("reward", {})
 	for k in rw:
-		Game.add_item(k, int(rw[k]))
+		Game.add_item(k, int(rw[k]), null, true)
 	for f in q.get("flags", []):
 		Game.set_flag(f)
 	if q.has("take"):

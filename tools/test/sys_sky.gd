@@ -183,7 +183,8 @@ func _sleep() -> void:
 
 # ------------------------------------------------------------------ la Convergencia
 func _convergence() -> void:
-	sky.state.erase("event")
+	var own: String = ["probe", "bloom"].pick_random()      # las demás mecánicas también ofrecen: aquí, lo suyo
+	sky.state["event"] = {"day": Clock.day, "id": own, "planet": w.planet_id}
 	await hour(7.0)
 	ok(await until(func(): return sky.check("event"), 20.0), "en la Convergencia pasa algo")
 	ok(sky._rows[1].visible and sky._rows[1].get_child(1).text != "", "la fila dice qué y dónde")
@@ -235,7 +236,7 @@ func _convergence() -> void:
 	await hour(10.2)
 	await seconds(0.5)
 	near(Clock.speed, 1.0, "y después el reloj vuelve a su paso")
-	ok(first in ["probe", "bloom"], "el acontecimiento es uno de los conocidos")
+	ok(first == own, "al cargar a mitad de la Convergencia sigue el mismo acontecimiento")
 	# luces sueltas
 	sky.zone("slow", beacon, 6.0, 2.0)
 	ok(not sky.zone_at("slow", beacon + Vector3(3, 0, 0)).is_empty() and sky.zone_at("slow", beacon + Vector3(9, 0, 0)).is_empty(), "una luz en el suelo alcanza 6 m")

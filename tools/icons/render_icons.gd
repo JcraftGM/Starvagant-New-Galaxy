@@ -19,14 +19,15 @@ func _jobs() -> Array:
 		jobs.append(["part_" + p, "part_" + p, 1.0])
 	for s in ["ship_errante", "ship_vagabundo", "ship_semilla", "ship_grulla", "ship_faro"]:
 		jobs.append([s, s, 1.0])
+	jobs.append(["eco_post", "post_open", 1.0])
 	jobs.append(["robot", "original/robots/riko", 1.0])
 	for r in ["riko", "brisa", "kobalt", "pixel", "orbita", "musgo", "chatarra", "vigia", "lira"]:
 		jobs.append(["robot_" + r, "original/robots/" + r, 1.0])
+	jobs.append(["rover", "rover", 1.0])
 	# Solo algunos:  -- robot rover
 	var solo := OS.get_cmdline_user_args()
 	if not solo.is_empty():
-		jobs = jobs.filter(func(j: Array) -> bool: return j[0].split("_")[0] in solo)
-	jobs.append(["rover", "rover", 1.0])
+		jobs = jobs.filter(func(j: Array) -> bool: return j[0] in solo or j[0].split("_")[0] in solo)
 	return jobs
 
 func _run() -> void:
