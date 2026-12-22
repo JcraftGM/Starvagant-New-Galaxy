@@ -8,6 +8,8 @@ extends Node
 ##   act1    los primeros pasos, andando y recolectando de verdad
 ##   todo    la historia entera hasta el final, con atajos: se teletransporta, adelanta el reloj
 ##           y tras recoger algo una vez recibe un montón
+##   piezas  de la misión del Reactor a la del Motor de salto: busca cada pieza y resuelve su reto
+##           andando de verdad (el resto, con atajos) y dice cuánto se tarda en cada una
 ##   robots  las misiones personales de los ocho robots, con los mismos atajos
 ##   metas   no juega: pide la guía para cada edificio, receta y mejora en varios momentos
 ## Con --planet=ceniza (o nacar, umbra) «todo» empieza ahí, con lo anterior dado por hecho, y
@@ -19,7 +21,7 @@ extends Node
 const Guide := preload("res://scripts/tutorial/guide.gd")
 const BuildingScript := preload("res://scripts/entities/building.gd")
 const FILLER := ["tree", "bush", "rock", "log", "ore_copper", "ore_iron", "crystal", "flower", "scrap", "shroom", "glowtree"]
-const LIMIT := {"act1": 150.0, "todo": 90.0, "robots": 90.0}    # segundos sin avanzar que se dan por atasco
+const LIMIT := {"act1": 150.0, "todo": 90.0, "robots": 90.0, "piezas": 200.0}    # segundos sin avanzar que se dan por atasco
 
 var mode := "act1"
 var w: Node
@@ -116,6 +118,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if mode == "robots":
 		_robot_quests()
+	if mode == "piezas" and _hunt():
+		return
 	if mode == "todo":
 		if _leg == "":
 			_leg = Game.planet_id
@@ -425,7 +429,7 @@ func _go(to: Vector3, stop: float) -> bool:
 	if d.length() <= stop:
 		_blocked = 0
 		return true
-	if mode != "act1" and d.length() > stop + 6.0 and hud.window == null and w.interior == null:
+	if mode != "act1" and not _on_foot() and d.length() > stop + 6.0 and hud.window == null and w.interior == null:
 		_jump(to + Vector3(-d.x, 0, -d.y).normalized() * (stop + 1.0))
 		return false
 	_check_t += _dt
@@ -434,7 +438,9 @@ func _go(to: Vector3, stop: float) -> bool:
 			_detour = 1.3
 			_detour_a = atan2(d.y, d.x) + (1.4 if randf() < 0.5 else -1.4)
 			_blocked += 1
-			if mode != "act1" and _blocked > 4:
+			if mode != "act1" and _blocked > (12 if _on_foot() else 4):
+				if _on_foot():
+					_say("    sin paso hacia %s desde %s: salta" % [to, me])
 				_blocked = 0
 				var ja := randf() * TAU
 				_jump(to + Vector3(cos(ja), 0, sin(ja)) * maxf(stop, 1.5))
@@ -525,6 +531,8 @@ func _find(n: Node, ok: Callable) -> Node:
 # ------------------------------------------------------------------ atajos del recorrido largo
 func _shortcuts() -> void:
 	Game.battery = Game.battery_max
+	if _on_foot():
+		return
 	for b in w.colony.buildings:
 		b.progress += _dt * 9.0       # las estaciones van diez veces más deprisa
 	var kind: String = step.get("sig", "").get_slice(":", 0)
@@ -583,6 +591,48 @@ func _skip_to(pid: String) -> void:
 			Game.add_item(id, pack[id])
 		_say("equipaje: %s" % pack)
 	Events.quest_updated.emit()
+
+# ------------------------------------------------------------------ buscar las piezas
+var _hunted := {}               # pieza -> segundos buscando y resolviendo
+var _walked := 0.0
+var _last_p := Vector3.INF
+
+## Un paso para buscar una pieza: se hace andando, sin saltos ni reloj adelantado.
+func _on_foot() -> bool:
+	return mode == "piezas" and step.get("scan", "") == "part"
+
+## Empieza con lo anterior al Reactor hecho y acaba con las ocho piezas. true si ha terminado.
+func _hunt() -> bool:
+	if not "hull_panel" in Game.parts_found:
+		for q in Data.quests.main.fronda:
+			if q.id == "f07":
+				break
+			Game.quest_state.done.append(q.id)
+			for f in q.get("flags", []):
+				Game.set_flag(f)
+		for p in ["ai_core", "hull_panel"]:
+			Game.parts_found.append(p)
+			Game.set_flag("part_" + p)
+			Game.planet_state().harvested["part_" + p] = -1.0
+		for b in ["workshop", "refinery"]:
+			for i in 400:
+				var q: Vector3 = w.colony.find_one("beacon").global_position + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (6.0 + sqrt(i))
+				if w.colony.check_place(b, q) == "":
+					w.colony.place(b, q, 0.0, true)
+					break
+		Game.guide_state.act1 = true
+		Events.quest_updated.emit()
+	var me: Vector3 = w.player.global_position
+	if _on_foot():
+		var p: String = Quests.next_part()
+		_hunted[p] = _hunted.get(p, 0.0) + _dt
+		_walked += me.distance_to(_last_p) if _last_p != Vector3.INF else 0.0
+	_last_p = me
+	if Game.parts_found.size() < 8:
+		return false
+	_say("piezas: %s; %d m andados" % [", ".join(_hunted.keys().map(func(p): return "%s %s" % [p, _clock(_hunted[p])])), _walked])
+	_finish("piezas recuperadas")
+	return true
 
 # ------------------------------------------------------------------ misiones de los robots
 func _robot_quests() -> void:

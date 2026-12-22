@@ -96,7 +96,7 @@ siguientes (§10).
 | Extractor | 4 placas, 2 cables | Extrae mineral solo, en una veta | Pieza: Reactor |
 | Cosechadora | 6 madera, 2 placas | Cosecha madera y fibra en un radio | Pieza: Panel del casco |
 | Invernadero | 6 madera, 4 fibra, 2 cristal | Cultiva fibra y polen | Pieza: Escudo térmico |
-| Radar | 4 placas, 3 cables, 2 cristal | Marca en el mapa la zona de la siguiente pieza | Pieza: Antena |
+| Radar | 4 placas, 3 cables, 2 cristal | Da un rumbo fino de cada pieza que falta | Pieza: Antena |
 | Garaje | 8 placas, 4 cables | Fabrica el rover | Pieza: Tren de aterrizaje |
 | Dique de reparación | 12 placas, 6 circuitos | Monta las piezas de la nave | Pieza: Motor de salto |
 
@@ -119,6 +119,8 @@ Cada pieza cae en un tipo de lugar distinto, colocado de forma procedural según
 | 8 | Motor de salto | Lo más lejos, en la zona más densa | Dique de reparación |
 
 Con las 8 piezas montadas y un coste final de recursos, la nave despega: **fin de la primera mitad**.
+
+De la 3 a la 8 se buscan cruzando rumbos del escáner, y junto a cada una espera un reto corto que enseña lo que va a desbloquear: `docs/mecanicas/search.md`.
 
 ## 8. Generación procedural
 

@@ -54,13 +54,18 @@ func convergence_events() -> Array:
 func companion_tick(_robot: Node, _delta: float) -> bool:
 	return false
 
-## RIKO acaba de lanzar un pulso desde `from`.
+## RIKO ha lanzado un pulso desde aquí.
 func on_pulse(_from: Vector3) -> void:
 	pass
 
-## Cosas que reparten energía sin ser edificios: [{pos, range}].
+## Otras redes a las que se puede enganchar un poste, además de la de la baliza:
+## [{pos, range}]. Al colocar un poste se ven con el mismo círculo azul.
 func grid_sources() -> Array:
 	return []
+
+## Este poste ya está enganchado a una de esas redes: no se le pide llegar a la de la baliza.
+func own_grid(_b: Node) -> bool:
+	return false
 
 # ------------------------------------------------------------------ sitios del mundo
 ## Sitios propios de este planeta, antes de generar el terreno: [{id, pos: Vector2, r, flat}].

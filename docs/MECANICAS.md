@@ -54,7 +54,7 @@ Todo está comentado en `scripts/systems/game_system.gd`. Resumen:
 - **Parar un edificio**: `stops(b)`; mientras sea verdad no gasta ni trabaja. `guide_blocked` dice cómo ponerlo en marcha.
 - **Luz**: `lights(pos)` dice si hay una luz propia que aleja a las chispas.
 - **Pulso**: `on_pulse(from)` avisa cuando RIKO lanza uno. Alcanza `robot.PULSE` metros (8,5).
-- **Red eléctrica**: `grid_sources()` devuelve lo que reparte energía sin ser un edificio: `[{pos, range}]`.
+- **Red eléctrica**: `grid_sources()` devuelve lo que reparte energía sin ser un edificio: `[{pos, range}]`. Un poste se puede enganchar ahí, y al construirlo se ve con el mismo círculo azul. `own_grid(b)` dice qué postes ya están en una de esas redes y no tienen que llegar a la baliza.
 - **Convergencia**: `convergence_events()` ofrece acontecimientos; `sky.gd` elige uno al día.
 - **Sitios del mundo**: `sites(taken)` devuelve lo que da `place(...)`: un claro, allanado o no, que se despeja y donde no se construye. Se recuerda con la partida.
 - **Que no se atraviese**: `world.solids.append(Vector3(x, z, radio))` pone un estorbo redondo; `world.decks.append({"a": Vector3, "b": Vector3, "w": ancho, "arc": lo que sube en medio})`, una pasarela por la que se camina por encima del agua.
@@ -102,6 +102,7 @@ godot --headless --fixed-fps 60 --path . -- --tutocheck             # lecciones 
 godot --headless --fixed-fps 20 --path . -- --jugador=metas         # la guía, para todo
 godot --headless --fixed-fps 20 --path . -- --jugador=act1 --ritmo=2.5 --seed=7
 godot --headless --fixed-fps 20 --path . -- --jugador=robots
+godot --headless --fixed-fps 20 --path . -- --jugador=piezas --seed=7   # busca las seis piezas andando
 godot --headless --fixed-fps 20 --path . -- --smoke
 godot --headless --fixed-fps 20 --path . -- --jugador=todo --seed=1234   # 8 min, la historia entera
 ```

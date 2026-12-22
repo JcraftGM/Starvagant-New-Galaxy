@@ -90,6 +90,9 @@ func grid_sources() -> Array:
 		out.append_array(s.grid_sources())
 	return out
 
+func own_grid(b: Node) -> bool:
+	return list.any(func(s): return s.own_grid(b))
+
 func sites(taken: Array) -> Array:
 	var out := []
 	for s in list:

@@ -86,6 +86,7 @@ func setup(data: Dictionary, p_world: Node, terrain_mat: Material, liquid_mat: M
 		if t.k == "part":
 			var marker := preload("res://scripts/entities/part_marker.gd").new()
 			marker.position = t.p - position
+			marker.fid = t.id
 			marker.setup(t.r, _ground_basis(t), t.ground, alive)
 			add_child(marker)
 			_markers[i] = marker
@@ -173,6 +174,13 @@ func set_alive(i: int, alive: bool) -> void:
 	mm.set_instance_transform(t.mi, _xf(t) if alive else _hidden())
 	if not alive and _markers.has(i):
 		_markers[i].collect()
+	_rebuild_colliders()
+
+## Quita una cosa de la vista sin darla por recogida, o la devuelve (una pieza que va y viene).
+func veil(i: int, on: bool) -> void:
+	var t: Dictionary = things[i]
+	t.alive = not on
+	t.mm.set_instance_transform(t.mi, _hidden() if on else _xf(t))
 	_rebuild_colliders()
 
 ## Despeja vegetación decorativa en un círculo (al construir).

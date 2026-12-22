@@ -327,25 +327,7 @@ func scan() -> void:
 	_scan_cd = 3.0
 	model.gesto("gesto_reloj", 1.4)
 	Sfx.play("scan", -6.0)
-	var w: Node = Game.world
-	var best := {}
-	var best_d := INF
-	var want := Quests.scan_target_kind()
-	for f in w.features:
-		if Game.planet_state().harvested.has(f.id):
-			continue
-		if want != "" and f.kind != want:
-			continue
-		if f.kind == "part" and not Game.has_upgrade("scanner") and not Quests.is_next_part(f.part):
-			continue
-		var d: float = f.pos.distance_to(Vector2(global_position.x, global_position.z))
-		if d < best_d:
-			best_d = d
-			best = f
-	if best.is_empty():
-		Events.toast.emit(tr("toast_scan_nothing"), Color(0.7, 0.9, 1))
-		return
-	w.hud.show_scan(best, best_d)
+	Game.world.systems.get_system("search").scan()
 
 ## Gira hacia una dirección por el camino corto (también si está justo a la espalda).
 func _girar(hacia: Vector3, delta: float) -> void:
