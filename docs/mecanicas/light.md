@@ -30,7 +30,7 @@ Tres puertas urianas por planeta, a unos 100, 170 y 250 m de la colonia. Una pue
 
 **Atascarse.** No se puede: la prueba recorre todos los estados de las doce y desde todos se llega al final. Salir por el arco empieza la sala de nuevo. Con G, la guía dice adónde hay que llegar y repite la inscripción; tras 25 s sin tocar nada señala el paso siguiente, calculado con la sala tal como está.
 
-**Un robot ayuda.** Si entra alguno con RIKO, la luz llega una losa más lejos, y varias salas se acortan (c3 pasa de once pasos a siete). A solas también salen todas.
+**Un robot ayuda.** Si entra alguno con RIKO, la luz llega una losa más lejos, y varias salas se acortan (c3 pasa de once pasos a siete). A solas también salen todas. Si el robot se queda al otro lado de un hueco, al segundo y medio salta junto a RIKO.
 
 **Premios.** Monedas y material raro del planeta, de 12 monedas en la primera a 60 en la última. La puerta de una sala resuelta aleja a las chispas y recarga a RIKO. Con tres salas, el Taller aprende a hacer dos frascos más. Con las tres de un planeta, SOLA cuenta para qué las usaban los urianos.
 
@@ -80,6 +80,8 @@ Después de tocar un mapa: `--sistema=rooms --planet=<planeta>` demuestra que ti
 ## Para el tutorial
 
 **Primera vez.** Los frascos aparecen al fabricar la Linterna de cristal. La primera puerta la marca SOLA en cuanto se tiene la linterna, y dice a cuántos metros está. La primera sala, f1, solo tiene azul, tres lámparas y dos puentes.
+
+**La guía ya sabe llevar.** A quien quiera los dos frascos de más, G le señala la puerta sin resolver más cercana, qué luz le falta y cuántas salas lleva; dentro, G es la ayuda de la sala.
 
 **Qué tiene que hacer.** Guardar luz con Z bajo el cielo, soltarla con T sobre algo que la pida. En la puerta: traer el color que dice la indicación y soltarlo delante. En la sala: coger el azul de la primera lámpara, dárselo a la segunda, cruzar, volver a cogerlo desde el otro lado y dárselo a la tercera.
 
