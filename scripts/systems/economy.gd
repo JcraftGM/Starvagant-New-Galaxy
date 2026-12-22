@@ -13,7 +13,7 @@ const TradePanel := preload("res://scripts/ui/trade_panel.gd")
 const OrdersBoard := preload("res://scripts/ui/orders_board.gd")
 const Fx := preload("res://scripts/entities/fx.gd")
 const POST_SOLID := 1.7
-const POST_COLOR := Color("ffd36a")
+const POST_COLOR := Color("ff8a3d")
 const ECHO_COLOR := Color("c79cff")
 
 static var _in := {}           # edificio -> lo que gastan sus recetas
@@ -573,7 +573,7 @@ func _pay() -> void:
 	_close()
 	Game.add_item("titanium_coin", coins)
 	Sfx.play("quest_done", -4.0)
-	Events.toast.emit(tr("order_paid").format({"n": coins, "s": roundi(streak() * cfg.orders.streak * 100.0)}), POST_COLOR)
+	Events.toast.emit(tr("order_paid").format({"n": coins, "s": roundi(streak() * cfg.orders.streak * 100.0)}), UiTheme.GOLD)
 	Game.note("order", {"kind": o.kind, "by": o.by})
 	Events.tutorial_event.emit("eco:order_done")
 

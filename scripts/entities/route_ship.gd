@@ -2,6 +2,8 @@ extends Node3D
 ## Una nave que baja junto a la baliza a recoger a su piloto, o a dejarlo, y se vuelve a ir.
 ## Solo es lo que se ve: el viaje lo lleva scripts/systems/routes.gd.
 
+const Fx := preload("res://scripts/entities/fx.gd")
+
 signal aboard                  # el piloto ha subido, o ha bajado
 
 const DOWN := 3.6              # segundos que tarda en posarse
@@ -33,25 +35,31 @@ func _ready() -> void:
 	_light.omni_range = 13.0
 	_light.position.y = 0.6
 	add_child(_light)
+	# Trazos finos que se apagan al bajar
 	_jet = CPUParticles3D.new()
-	_jet.amount = 60
-	_jet.lifetime = 0.8
+	_jet.amount = 110
+	_jet.lifetime = 0.45
 	_jet.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_jet.emission_box_extents = Vector3(2.2, 0.1, 0.9)
+	_jet.emission_box_extents = Vector3(1.8, 0.1, 0.5)
 	_jet.direction = Vector3.DOWN
-	_jet.spread = 16.0
+	_jet.spread = 7.0
 	_jet.gravity = Vector3.ZERO
-	_jet.initial_velocity_min = 5.0
-	_jet.initial_velocity_max = 9.0
-	_jet.scale_amount_min = 0.12
-	_jet.scale_amount_max = 0.3
-	var ball := SphereMesh.new()
-	ball.radius = 0.5
-	ball.height = 1.0
-	ball.radial_segments = 6
-	ball.rings = 3
-	ball.material = preload("res://scripts/entities/fx.gd")._mat(Color(0.55, 0.85, 1.0, 0.55))
-	_jet.mesh = ball
+	_jet.initial_velocity_min = 8.0
+	_jet.initial_velocity_max = 14.0
+	_jet.particle_flag_align_y = true
+	_jet.scale_amount_min = 0.5
+	_jet.scale_amount_max = 1.0
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1))
+	shrink.add_point(Vector2(1, 0.05))
+	_jet.scale_amount_curve = shrink
+	var streak := CapsuleMesh.new()
+	streak.radius = 0.055
+	streak.height = 1.3
+	streak.radial_segments = 6
+	streak.rings = 1
+	streak.material = Fx._mat(Color(0.6, 0.88, 1.0, 0.6))
+	_jet.mesh = streak
 	add_child(_jet)
 	_place(1.0)
 	Sfx.play("ship_launch", -12.0, 1.15)
@@ -76,6 +84,7 @@ func _process(delta: float) -> void:
 			_place(pow(1.0 - minf(_t / DOWN, 1.0), 2.2))
 			if _t >= DOWN:
 				_go("wait")
+				get_parent().add_child(Fx.ring(spot + Vector3.UP * 0.3, Color("cfe6ee"), 7.0))
 				if not leaving:
 					_in = true
 					aboard.emit()

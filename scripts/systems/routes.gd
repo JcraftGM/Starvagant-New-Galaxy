@@ -433,7 +433,7 @@ func _pad(ship: String, pilot: String, leaving: bool) -> Variant:
 		_board(robot, not leaving)
 		return null
 	var s := RouteShip.new()
-	s.setup("ship_" + ship, _landing(b, 6.0), leaving)
+	s.setup("ship_" + ship, _landing(b, 6.5), leaving)
 	world.add_child(s)
 	s.aboard.connect(_board.bind(robot, not leaving))
 	s.tree_exited.connect(func():
@@ -455,7 +455,7 @@ func _landing(b: Node, r: float) -> Vector3:
 		var h: float = world.height_at(p.x, p.z)
 		if [0, 1, 2, 3].any(func(k): return absf(world.height_at(p.x + cos(k * PI / 2) * 3.0, p.z + sin(k * PI / 2) * 3.0) - h) > 0.9):
 			continue
-		if not world.nearest_thing(p, Vector3.FORWARD, r - 1.5).is_empty():
+		if not world.nearest_thing(p, Vector3.FORWARD, r - 1.0).is_empty():
 			continue
 		return Vector3(p.x, h, p.z)
 	return Vector3(home.x + 6.0, world.height_at(home.x, home.z) + 7.5, home.z + 4.0)

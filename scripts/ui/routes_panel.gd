@@ -161,7 +161,7 @@ func _draw_map() -> void:
 			_map.draw_arc(p, w[2] + 6.0, 0, TAU, 40, Color(UiTheme.CYAN, 0.9), 2.0, true)
 		var name := tr("planet_" + pid) if known else "?"
 		var wide := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		_map.draw_string(font, p + Vector2(-wide * 0.5, -w[2] - 10.0), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.TEXT if known else UiTheme.DIM)
+		_map.draw_string(font, p + Vector2(-wide * 0.5, -w[2] - (24.0 if pid == Game.planet_id else 10.0)), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiTheme.TEXT if known else UiTheme.DIM)
 	# El camino elegido y las naves en vuelo
 	if ship != "" and zone != "":
 		_path(zone, Color(ZONE_COLOR[zone], 0.75), t)
@@ -175,7 +175,7 @@ func _draw_map() -> void:
 
 func _curve(z: String, k: float) -> Vector2:
 	var a := _world_at(Game.planet_id)
-	var b := _zone_at(z) + Vector2(0, -20)
+	var b := _zone_at(z) + Vector2(0, -36)      # por encima de su nombre, para que la nave se vea
 	if z == "orbit":
 		return a + Vector2.from_angle(-PI / 2 + k * TAU) * 30.0
 	var mid := (a + b) * 0.5 + (b - a).orthogonal().normalized() * 34.0
