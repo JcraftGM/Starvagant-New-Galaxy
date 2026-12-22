@@ -293,7 +293,7 @@ def door(b):
             b.block((w, w, h * 0.985), (s * 2.35 + rng.uniform(-0.02, 0.02), 0.2, z + h / 2), color=shade(ST, rng.uniform(0.88, 1.1)), chips=1)
             z += h
         b.block((1.6, 1.6, 0.3), (s * 2.35, 0.2, z + 0.12), color=ST_L, chips=1)
-        glyph(b, (s * 2.35, -0.53, 2.6), 0.5, 1.5, 0, SEAM)
+        glyph(b, (s * 2.35, -0.5, 2.75), 0.4, 1.1, 0, hexcol("5f97d8") if s < 0 else hexcol("d878b8"))      # un sol en cada pilono
         b.box((0.06, 0.05, 1.0), loc=(s * 2.35, -0.5, 1.35), color=GOLD_D, mat="Metal")
         b.block((0.8, 0.8, 0.9), (s * 3.45, -1.1, 0.75), color=shade(ST_D, 1.1), chips=2)      # pebeteros
         oct_(b, [(0.2, 1.15), (0.44, 1.35), (0.46, 1.48), (0.36, 1.5)], [GOLD_D, GOLD, GOLD, GOLD_D], 10, 0, "Metal", (s * 3.45, -1.1))

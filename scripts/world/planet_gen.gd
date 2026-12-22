@@ -19,6 +19,7 @@ var biome_cfg: Dictionary
 var landing := Vector2.ZERO
 var flats: Array[Vector4] = []   # zonas allanadas: x, z, radio y altura (sin escalar)
 var landing_biome: String
+var _land := {}                  # lo que ya calculó walkable()
 
 var n_base := FastNoiseLite.new()
 var n_detail := FastNoiseLite.new()
@@ -180,13 +181,12 @@ func ground_at(x: float, z: float, h: float) -> Dictionary:
 	var w: Array = bc.get("layers", [1, 0, 0, 0])
 	return {"color": col, "weights": Color(w[0], w[1], w[2], w[3]), "grass": GrassField.density_of(bc)}
 
-## Busca una posición que cumpla una regla (para piezas de la nave y especiales).
 ## Tierra a la que se llega andando desde el aterrizaje sin cruzar líquido, en casillas de WALK
 ## metros: Vector2i -> true. Vacío si el líquido es hielo, que se pisa.
 func walkable() -> Dictionary:
+	if liquid == "ice" or not _land.is_empty():
+		return _land
 	var out := {}
-	if liquid == "ice":
-		return out
 	var n := int(size / WALK)
 	var start := Vector2i(((landing + Vector2(half, half)) / WALK).floor())
 	var seen := {start: true}
@@ -204,11 +204,17 @@ func walkable() -> Dictionary:
 			var p := walk_pos(q)
 			if height(p.x, p.y) >= water - 0.2:
 				queue.append(q)
+	_land = out
 	return out
 
 func walk_pos(c: Vector2i) -> Vector2:
 	return (Vector2(c) + Vector2(0.5, 0.5)) * WALK - Vector2(half, half)
 
+## ¿Se llega andando a este punto?
+func on_foot(p: Vector2) -> bool:
+	return liquid == "ice" or walkable().has(Vector2i(((p + Vector2(half, half)) / WALK).floor()))
+
+## Busca una posición que cumpla una regla (para piezas de la nave y especiales).
 func find_spot(rng: RandomNumberGenerator, min_d: float, max_d: float, want_biome: String = "", near_water: bool = false, tries: int = 400) -> Vector2:
 	var best := Vector2.ZERO
 	var best_score := -INF
