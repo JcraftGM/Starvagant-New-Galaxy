@@ -1092,5 +1092,13 @@
  "gd_note_story": "跟随主线剧情即可解锁。",
  "gd_trip": "前往 {p}",
  "opt_quality": "画面质量",
- "opt_ultra": "极高"
+ "opt_ultra": "极高",
+ "ui_modes": "改装：二选一",
+ "ui_mode_on": "已安装",
+ "ui_mode_pick": "安装",
+ "mode_lamp_focus": "聚光灯",
+ "mode_lamp_focus_desc": "照亮 19 米（原为 14 米），但耗电多一半。",
+ "mode_lamp_trap": "光之陷阱",
+ "mode_lamp_trap_desc": "吸引奇斯帕，每只转化为 40 点电网能量。只能照亮 9 米。",
+ "toast_echo_trail": "{n} 发现了一处回声，已为你标出"
 }

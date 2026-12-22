@@ -15,6 +15,7 @@ var biome_rules: Array
 var biome_names: Array
 var biome_cfg: Dictionary
 var landing := Vector2.ZERO
+var flats: Array[Vector4] = []   # zonas allanadas: x, z, radio y altura (sin escalar)
 var landing_biome: String
 
 var n_base := FastNoiseLite.new()
@@ -96,10 +97,24 @@ func height(x: float, z: float) -> float:
 	# Zona de aterrizaje llana
 	var dl := Vector2(x, z).distance_to(landing)
 	h = lerpf(0.12, h, smoothstep(26.0, 60.0, dl))
+	for f in flats:
+		var d2 := (x - f.x) * (x - f.x) + (z - f.y) * (z - f.y)
+		if d2 < (f.z + FLAT_EDGE) * (f.z + FLAT_EDGE):
+			h = lerpf(f.w, h, smoothstep(f.z, f.z + FLAT_EDGE, sqrt(d2)))
 	# Bordes del mundo: montañas
 	var e := maxf(absf(x), absf(z))
 	h += smoothstep(half - 70.0, half - 5.0, e) * 1.6
 	return h * hs
+
+const FLAT_EDGE := 14.0      # metros en los que un llano se funde con el relieve
+
+## Allana un círculo a su altura media (sin bajar del agua). Antes de generar el terreno.
+func flatten(p: Vector2, r: float) -> void:
+	var sum := height(p.x, p.y)
+	for i in 12:
+		var q := p + Vector2.from_angle(i * TAU / 12.0) * r * (0.45 if i % 2 == 0 else 0.9)
+		sum += height(q.x, q.y)
+	flats.append(Vector4(p.x, p.y, r, maxf(sum / 13.0, water + 1.2) / hs))
 
 func is_liquid(x: float, z: float) -> bool:
 	return height(x, z) < water

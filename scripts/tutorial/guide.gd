@@ -17,6 +17,7 @@ extends RefCounted
 ##   errand  {id: n} que se va a buscar a otro planeta     ring   false si no lleva aro en el suelo
 ##   tall    altura de lo que se señala, si es más alto que un matorral
 ##   walk    nombre con artículo de lo que hay en pos, para «Camina hacia…»
+##   window  ventana en la que se hace, si no es una de las de siempre
 
 const StationPanel := preload("res://scripts/ui/station_panel.gd")
 const MAX_BATCH := 6              # unidades que se piden de una vez
@@ -87,7 +88,7 @@ func _objective(o: Dictionary, left: int) -> Dictionary:
 				"assigned_task": return _assign()
 				"ship_repaired": return _ship()
 				"transmitted": return _transmit()
-	return {}
+	return Game.world.systems.guide_objective(o, left, self)
 
 func _step(sig: String, key: String, args: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
 	var s := {"sig": sig, "text": tr(key).format(args) if key != "" else "", "keys": "", "pos": null, "name": "", "wait": false, "note": "", "hint": "", "scan": "", "action": "", "focus": {}}
@@ -600,7 +601,7 @@ func _busy(rid: String) -> Dictionary:
 		var t := -float(b.progress)
 		for i in at + 1:
 			t += b.recipe(b.queue[i]).get("time", 5.0)
-		t /= maxf(0.1, b.efficiency * Game.world.companion_bonus(b))
+		t /= maxf(0.1, b.pace())
 		return _step("busy:" + rid, "gd_busy", {"s": tr("bld_" + b.id), "x": tr("rec_" + rid), "t": clock(t)}, {"wait": true, "secs": t, "at": b, "hint": tr("gd_h_wait")})
 	return {}
 
@@ -751,6 +752,9 @@ func _feature(kind: String) -> Dictionary:
 func _spot(f: Dictionary, kind: String, key: String) -> Dictionary:
 	if f.is_empty():
 		return {}
+	var own: Dictionary = Game.world.systems.guide_spot(f, self)
+	if not own.is_empty():
+		return own
 	var p: Vector3 = Vector3(f.pos.x, Game.world.height_at(f.pos.x, f.pos.y), f.pos.y)
 	var d := _flat(p, _me())
 	var known: bool = kind == "part" and Game.has_flag("radar")

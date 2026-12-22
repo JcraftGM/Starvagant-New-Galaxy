@@ -43,6 +43,11 @@ const T := {
 static func get_kind(k: String) -> Dictionary:
 	return T.get(k, {})
 
+## ¿Da lo suyo con esta luz? (los cristales, con la azul o la mezcla; la savia, de noche…)
+static func opens(k: String, phase: String) -> bool:
+	var need: Array = T.get(k, {}).get("need", [])
+	return need.is_empty() or phase in need
+
 static func interactive(k: String) -> bool:
 	var d: Dictionary = T.get(k, {})
 	return d.has("time")

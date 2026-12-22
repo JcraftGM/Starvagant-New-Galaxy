@@ -24,6 +24,10 @@ var intro_seen: bool = false
 ## Guía y lecciones: modo elegido, primeros pasos hechos, lecciones vistas y acciones hechas.
 ## La escribe scripts/ui/tutorial.gd (ver docs/TUTORIALES.md).
 var guide_state: Dictionary = {}
+## Lo que guarda cada mecánica de scripts/systems, por su nombre (docs/MECANICAS.md).
+var systems: Dictionary = {}
+## Lo último que ha pasado, de más viejo a más nuevo: [{what, at, planet, ...}].
+var facts: Array = []
 ## Segundos desde que se guardó la partida cargada (-1 si no se sabe o es nueva).
 var away_seconds: float = -1.0
 
@@ -48,7 +52,10 @@ func _setup_input() -> void:
 		"build": [KEY_B], "inventory": [KEY_TAB, KEY_I], "map": [KEY_M], "quests": [KEY_J],
 		"pulse": [KEY_SPACE], "scan": [KEY_F], "vehicle": [KEY_V], "pause": [KEY_ESCAPE],
 		"companions": [KEY_C], "cancel": [KEY_X], "help": [KEY_F1, KEY_H], "guide": [KEY_G],
+		"light_use": [KEY_T], "light_store": [KEY_Z],
 	}
+	for i in 5:
+		keys["flask_%d" % (i + 1)] = [KEY_1 + i]
 	for action in keys:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -85,6 +92,8 @@ func new_game(p_seed: int = -1) -> void:
 	player_message = ""
 	intro_seen = false
 	guide_state = {}
+	systems = {}
+	facts = []
 	away_seconds = -1.0
 	Clock.day = 1
 	Clock.hour = Data.game.get("start_hour", 1.0)
@@ -97,6 +106,41 @@ func planet_state(pid: String = planet_id) -> Dictionary:
 
 func abs_hours() -> float:
 	return Clock.day * Clock.day_hours + Clock.hour
+
+const MAX_FACTS := 24
+
+## Apunta algo que ha pasado, para que después se pueda hablar de ello.
+func note(what: String, data: Dictionary = {}) -> void:
+	facts.append(data.merged({"what": what, "at": abs_hours(), "planet": planet_id}, true))
+	if facts.size() > MAX_FACTS:
+		facts.pop_front()
+	Events.happened.emit(what, data)
+
+## Lo último que pasó de ese tipo, o {}.
+func last_fact(what: String) -> Dictionary:
+	for i in range(facts.size() - 1, -1, -1):
+		if facts[i].what == what:
+			return facts[i]
+	return {}
+
+# ------------------------------------------------------------------ robots compañeros
+func companion(cid: String) -> Dictionary:
+	for c in companions:
+		if c.id == cid:
+			return c
+	return {}
+
+## Encargo que saca a un robot de la colonia: «follow» (va con RIKO), «pilot» (lleva una nave)
+## o "" (trabaja en su tarea). Mientras tiene uno, no trabaja ni opera máquinas.
+func duty(cid: String) -> String:
+	return companion(cid).get("duty", "")
+
+func set_duty(cid: String, d: String) -> void:
+	var c := companion(cid)
+	if c.is_empty() or c.get("duty", "") == d:
+		return
+	c["duty"] = d
+	Events.companions_changed.emit()
 
 # ------------------------------------------------------------------ inventario
 func count(id: String) -> int:
@@ -181,6 +225,7 @@ func save_game() -> void:
 	if world and world.has_method("collect_save"):
 		world.collect_save()
 	var d := {
+		"systems": systems, "facts": facts,
 		"version": 1, "seed": seed_value, "planet": planet_id, "inventory": inventory, "flags": flags,
 		"upgrades": upgrades, "parts": parts_found, "battery": battery, "battery_max": battery_max,
 		"planets": planets_state, "quests": quest_state, "companions": companions, "echoes": echoes,
@@ -217,6 +262,8 @@ func load_game(s: int = 0) -> bool:
 	stats = d.get("stats", stats)
 	intro_seen = d.get("intro_seen", true)
 	guide_state = d.get("guide", {})
+	systems = d.get("systems", {})
+	facts = d.get("facts", [])
 	var at: float = d.get("saved_at", 0.0)
 	away_seconds = maxf(0.0, Time.get_unix_time_from_system() - at) if at > 0.0 else -1.0
 	Clock.day = int(d.get("day", 1))

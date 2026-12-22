@@ -45,6 +45,9 @@ func _ready() -> void:
 		if a.begins_with("--jugador=") and ResourceLoader.exists("res://tools/test/tutorial_bot.gd"):
 			add_child(load("res://tools/test/tutorial_bot.gd").new())
 			auto = true
+		if a.begins_with("--sistema="):      # prueba de una mecánica: tools/test/sys_<id>.gd
+			add_child(load("res://tools/test/sys_%s.gd" % a.trim_prefix("--sistema=")).new())
+			auto = true
 		if a.begins_with("--seed="):
 			semilla = int(a.trim_prefix("--seed="))
 	if auto:

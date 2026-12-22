@@ -16,6 +16,9 @@ var lantern: OmniLight3D
 var aura: OmniLight3D
 var target := {}             # cosa a la vista
 var target_building: Node = null
+var target_act := {}         # acción de una mecánica a mano (GameSystem.interaction)
+var acting := {}             # la que se está haciendo, si hay que esperar
+var act_t := 0.0
 var harvesting := {}         # objetivo en curso
 var harvest_t := 0.0
 var harvest_time := 1.0
@@ -61,10 +64,11 @@ func _physics_process(delta: float) -> void:
 	var dir: Vector3 = (cam.right_flat() * input.x - cam.forward_flat() * input.y)
 	if dir.length() > 1.0:
 		dir = dir.normalized()
-	var spd := speed * (1.15 if Game.has_upgrade("speed") else 1.0)
+	var boost: float = (1.15 if Game.has_upgrade("speed") else 1.0) * w.systems.mult("move_speed")
+	var spd := speed * boost
 	var sprinting: bool = Input.is_action_pressed("sprint") and dir.length() > 0.1 and Game.battery > 0.0
 	if sprinting:
-		spd = sprint_speed * (1.15 if Game.has_upgrade("speed") else 1.0)
+		spd = sprint_speed * boost
 		Game.use_energy(1.2 * delta)
 	if Game.battery <= 0.0:
 		spd = 3.0
@@ -78,7 +82,7 @@ func _physics_process(delta: float) -> void:
 		velocity *= 0.2
 	np = w.resolve_collision(np, RADIUS)
 	np.y = w.height_at(np.x, np.z)
-	if w.cfg.get("liquid", "water") == "ice":
+	if w.cfg.get("liquid", "water") == "ice" and w.interior == null:
 		np.y = maxf(np.y, w.gen.water)
 	global_position = np
 	var moved := Vector2(np.x - old.x, np.z - old.z).length()
@@ -100,7 +104,7 @@ func _process(delta: float) -> void:
 	_scan_cd = maxf(0.0, _scan_cd - delta)
 	_pulse_cd = maxf(0.0, _pulse_cd - delta)
 	# Carga solar
-	var sf := Clock.solar_factor()
+	var sf := Clock.solar_factor() if w.interior == null else 0.0
 	if sf > 0.0:
 		Game.charge(delta * 1.6 * sf * (0.35 if _in_dark() else 1.0))
 	if w.colony.near_charger(global_position):
@@ -132,6 +136,8 @@ func _process(delta: float) -> void:
 				target = {}
 			else:
 				target_building = null
+		_offer(w)
+	_tick_act(delta)
 	# Cosecha en curso
 	if not harvesting.is_empty():
 		var t: Dictionary = harvesting.thing
@@ -182,8 +188,63 @@ func _lore_speaker(kind: String) -> String:
 		"echo", "altar": return tr("speaker_echo")
 	return Data.game.ai_name
 
+## Lo que ofrecen las mecánicas aquí. Gana lo que esté más cerca.
+func _offer(w: Node) -> void:
+	target_act = w.systems.interaction(global_position, facing)
+	if target_act.is_empty():
+		return
+	var d := INF
+	if target_building != null:
+		d = _flat(target_building.global_position) - target_building.radius
+	elif not target.is_empty():
+		d = _flat(target.thing.p) - Kinds.collide_radius(target.thing.k) * target.thing.s
+	if target_act.dist <= d:
+		target = {}
+		target_building = null
+	else:
+		target_act = {}
+
+func _flat(p: Vector3) -> float:
+	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
+
+## Acción que pide mantenerse un rato en el sitio. Alejarse la corta.
+func _tick_act(delta: float) -> void:
+	if acting.is_empty():
+		return
+	if _flat(acting.from) > 1.6 or input_locked:
+		acting = {}
+		return
+	if velocity.length() < 0.6 and _flat(acting.pos) > 0.3:
+		_girar(acting.pos - global_position, delta)
+	act_t += delta
+	var k := clampf(act_t / acting.hold, 0.0, 1.0)
+	if acting.has("during"):
+		acting.during.call(delta, k)
+	if k >= 1.0 and not acting.is_empty():
+		var done: Callable = acting.act
+		acting = {}
+		done.call()
+
+func _do_act() -> void:
+	var a := target_act
+	if a.get("no", "") != "":
+		Events.toast.emit(a.no, Color(1, 0.8, 0.5))
+		Sfx.play("deny", -6.0)
+		return
+	var hacia: Vector3 = a.pos - global_position
+	if Vector2(hacia.x, hacia.z).length() > 0.2:
+		facing = Vector3(hacia.x, 0, hacia.z).normalized()
+	model.actuar(a.get("anim", "interactuar"))
+	if a.get("hold", 0.0) <= 0.0:
+		a.act.call()
+		return
+	acting = a.merged({"from": global_position})
+	act_t = 0.0
+
 func _in_dark() -> bool:
 	var w: Node = Game.world
+	if w.interior != null:
+		return true
 	var b: String = w.gen.biome(global_position.x, global_position.z, global_position.y)
 	return w.cfg.biomes.get(b, {}).get("dark", 0.0) > 0.3
 
@@ -195,11 +256,15 @@ func interact() -> void:
 		Events.open_station.emit(target_building)
 		Sfx.play("click", -8.0)
 		return
+	if not target_act.is_empty():
+		if acting.is_empty():
+			_do_act()
+		return
 	if target.is_empty():
 		return
 	var t: Dictionary = target.thing
 	var kd := Kinds.get_kind(t.k)
-	if kd.has("need") and not Clock.phase in kd.need and kd.get("alt", {}).is_empty():
+	if not Kinds.opens(t.k, Clock.phase) and kd.get("alt", {}).is_empty():
 		Events.toast.emit(tr("toast_need_phase_" + kd.need[0]), Color(1, 0.8, 0.5))
 		return
 	var cost: float = kd.get("energy", 1.0)
@@ -221,6 +286,8 @@ func _verb_sound(k: String) -> String:
 	return "soft"
 
 func harvest_progress() -> float:
+	if not acting.is_empty():
+		return clampf(act_t / acting.hold, 0.0, 1.0)
 	if harvesting.is_empty():
 		return -1.0
 	return clampf(harvest_t / harvest_time, 0.0, 1.0)
@@ -290,6 +357,7 @@ func _animate(spd: float) -> void:
 func set_driving(v: bool) -> void:
 	driving = v
 	harvesting = {}
+	acting = {}
 	velocity = Vector3.ZERO
 	faena.parar()
 	model.mover(0.0)

@@ -11,6 +11,7 @@ var planet_order: Array = []
 var quests: Dictionary = {}
 var robots: Dictionary = {}
 var dialogue: Dictionary = {}
+var _systems: Dictionary = {}
 
 func _ready() -> void:
 	game = _load("res://data/game.json")
@@ -34,6 +35,12 @@ func _load(path: String) -> Dictionary:
 		push_error("JSON inválido: " + path)
 		return {}
 	return v
+
+## Números de una mecánica (data/systems/<id>.json).
+func system(id: String) -> Dictionary:
+	if not _systems.has(id):
+		_systems[id] = _load("res://data/systems/%s.json" % id)
+	return _systems[id]
 
 func planet(id: String) -> Dictionary:
 	return planets.get(id, {})

@@ -1092,5 +1092,13 @@
  "gd_note_story": "物語を進めると解放されます。",
  "gd_trip": "{p}への旅",
  "opt_quality": "グラフィック品質",
- "opt_ultra": "ウルトラ"
+ "opt_ultra": "ウルトラ",
+ "ui_modes": "改造：どちらか一つ",
+ "ui_mode_on": "取り付け済み",
+ "ui_mode_pick": "取り付ける",
+ "mode_lamp_focus": "投光器",
+ "mode_lamp_focus_desc": "照らす範囲が14mから19mに広がるが、消費電力は5割増し。",
+ "mode_lamp_trap": "光の罠",
+ "mode_lamp_trap_desc": "チスパを引き寄せ、1匹につき40の電力に変える。照らせるのは9mだけ。",
+ "toast_echo_trail": "{n}がエコーを見つけ、印をつけてくれた"
 }

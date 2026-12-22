@@ -236,7 +236,7 @@ func _do(s: Dictionary) -> void:
 	var win: String = hud.window_kind()
 	# Cerrar lo que ya no hace falta
 	var stay := {"build_menu": ["pick"], "station_panel": ["make", "install", "repair", "launch", "travel", "node", "transmit"], "companions_panel": ["assign"]}
-	if win != "" and not kind in stay.get(win, []):
+	if win != "" and not kind in stay.get(win, []) and s.get("window", "") != win:
 		_key("pause")
 		return
 	if hud.build_ctrl.active and kind != "place":
@@ -292,6 +292,17 @@ func _do(s: Dictionary) -> void:
 		"wait", "busy", "machine":
 			if mode == "act1":
 				_fill_time()
+		"act":      # lo que ofrece una mecánica con la tecla E
+			if s.pos != null and _go(s.pos, s.get("size", 0.6) + 1.2) and not w.player.target_act.is_empty() and w.player.acting.is_empty():
+				_key("interact", 0.6)
+		"press":    # un botón de la ventana abierta
+			_press(_button(hud.window, [s.focus.button]))
+		"key":
+			_key(s.action, 1.0)
+		_:
+			if not w.systems.bot_step(s, self):
+				_problem("el jugador automático no sabe hacer «%s»" % s.sig)
+				_finish("paso desconocido")
 
 func _walk_and_use(s: Dictionary, kind: String) -> void:
 	if s.pos == null:
@@ -414,7 +425,7 @@ func _go(to: Vector3, stop: float) -> bool:
 	if d.length() <= stop:
 		_blocked = 0
 		return true
-	if mode != "act1" and d.length() > stop + 6.0 and hud.window == null:
+	if mode != "act1" and d.length() > stop + 6.0 and hud.window == null and w.interior == null:
 		_jump(to + Vector3(-d.x, 0, -d.y).normalized() * (stop + 1.0))
 		return false
 	_check_t += _dt

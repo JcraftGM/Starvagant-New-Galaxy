@@ -27,6 +27,9 @@
 - `robot_rig.gd`: cuerpo de RIKO y los compañeros (`RobotRig.crear(id)`): malla con huesos del creador de personajes del original, árbol de animación, gestos y mirada; `robot_retoques.gd` mueve por código párpados, antenas y capas. `robot_faena.gd`: herramienta en la mano, rayo y chispas al cosechar.
 - `companion.gd`: los 8 robots (tareas, ánimo, frases). `vehicle.gd`: rover (deslizador que flota, con el robot sentado). `creature.gd`: plumbos y chispas.
 
+## Mecánicas
+- Cada mecánica (la noche, la luz capturada, las rutas…) es un archivo de `scripts/systems/` que hereda de `GameSystem`, con sus números en `data/systems/`, sus lecciones en `data/lessons/`, sus textos en `tools/i18n/m_<id>.py` y su prueba en `tools/test/sys_<id>.gd`. Enganches, reparto de archivos, teclas y pruebas: `docs/MECANICAS.md`.
+
 ## Interfaz
 - `scripts/ui/ui_theme.gd`: tema global (Exo 2 + Noto CJK), variaciones `PrimaryButton`, `TabButton`, `FlatButton`, `Card`, `Slot`, `SoftPanel`, `TutorialPanel`, y piezas reutilizables (teclas, chips de coste, iconos).
 - Texturas 9-slice en `assets/ui/skin` (`tools/icons/ui_skin.py`), glifos en `assets/ui/glyphs` (`tools/icons/ui_glyphs.py`) e iconos 3D en `assets/icons`: `tools/blender/build_items.py` modela los 30 objetos y `tools/icons/render_icons.gd` fotografía objetos, edificios, piezas, naves, robot y rover (`godot --path . -s tools/icons/render_icons.gd`, necesita pantalla o xvfb).

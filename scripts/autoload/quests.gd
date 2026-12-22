@@ -124,7 +124,8 @@ func objective_value(qid: String, i: int, o: Dictionary) -> int:
 		"echoes": return mini(Game.echoes.size(), n)
 		"cores": return mini(Game.count("robot_core") + Game.companions.size(), n)
 		"planet": return 1 if Game.planet_id == o.v else 0
-	return mini(progress(qid, i), n)
+	var own: int = Game.world.systems.objective_value(o) if Game.world else -1
+	return mini(own if own >= 0 else progress(qid, i), n)
 
 func is_complete(q: Dictionary) -> bool:
 	var objs: Array = q.get("obj", [])
@@ -287,4 +288,5 @@ func objective_label(o: Dictionary) -> String:
 		"cores": return tr("obj_cores")
 		"planet": return tr("obj_planet") % tr("planet_" + v)
 		"flag": return tr("obj_flag_" + v)
-	return o.t
+	var own: String = Game.world.systems.objective_label(o) if Game.world else ""
+	return own if own != "" else tr("obj_" + o.t)

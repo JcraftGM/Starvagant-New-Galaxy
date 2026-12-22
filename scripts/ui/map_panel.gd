@@ -10,10 +10,15 @@ func build() -> void:
 	title_label.text = tr("ui_map") + " — " + tr("planet_" + Game.planet_id)
 	glyph_name = "map"
 	custom_minimum_size = Vector2(700, 780)
-	var leg := HBoxContainer.new()
-	leg.add_theme_constant_override("separation", 18)
+	var leg := HFlowContainer.new()
+	leg.add_theme_constant_override("h_separation", 18)
 	body.add_child(leg)
 	for e in [[UiTheme.PINK, "ui_map_you"], [UiTheme.CYAN, "ui_map_colony"], [UiTheme.GOLD, "ui_map_parts"], [UiTheme.DIM, "ui_map_found"]]:
+		var h := HBoxContainer.new()
+		h.add_child(UiTheme.swatch(e[0], 12))
+		h.add_child(UiTheme.label(tr(e[1]), 14, UiTheme.DIM))
+		leg.add_child(h)
+	for e in Game.world.systems.map_legend():
 		var h := HBoxContainer.new()
 		h.add_child(UiTheme.swatch(e[0], 12))
 		h.add_child(UiTheme.label(tr(e[1]), 14, UiTheme.DIM))
@@ -82,6 +87,7 @@ func _draw_overlay() -> void:
 	for f in w.features:
 		if Game.planet_state().harvested.has(f.id) and f.kind != "part":
 			overlay.draw_circle(_to_map(f.pos), 2.5, UiTheme.DIM)
+	w.systems.draw_map(self)
 	var pp := _to_map(Vector2(w.player.global_position.x, w.player.global_position.z))
 	overlay.draw_circle(pp, 7.0, Color.WHITE)
 	overlay.draw_circle(pp, 4.0, UiTheme.PINK)

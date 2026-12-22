@@ -12,6 +12,13 @@ var planet_id: String
 var cfg: Dictionary
 var gen: PlanetGen
 var features: Array = []                 # {id, kind, model, pos: Vector2, clear}
+var systems: Node3D                      # las mecánicas (scripts/systems/systems.gd)
+var sites: Array = []                    # sitios que piden las mecánicas: {id, sys, pos: Vector2, r, flat}
+## Lugar cerrado en el que está RIKO (una grieta…) o null. Se montan fuera del mapa, a partir
+## de x = INSIDE_X: ahí el suelo, los choques y las cosas son los suyos (height_at, is_liquid_at,
+## resolve_collision, nearest_thing) y la colonia sigue funcionando en su sitio.
+var interior: Node = null
+const INSIDE_X := 2000.0
 var chunks := {}                         # Vector2i -> Chunk
 var pending := {}                        # Vector2i -> true (en cola o construyéndose)
 var ready_queue: Array = []
@@ -45,6 +52,10 @@ func _ready() -> void:
 	if ps.landing == null:
 		ps.landing = _choose_landing()
 	gen.landing = Vector2(ps.landing[0], ps.landing[1])
+	systems = preload("res://scripts/systems/systems.gd").new()
+	systems.name = "Systems"
+	add_child(systems)
+	systems.create(self)
 	_make_materials()
 	_compute_features()
 	_preload_models()
@@ -100,6 +111,7 @@ func _ready() -> void:
 	if Game.has_upgrade("rover"):
 		_spawn_vehicle(colony.find_one("garage"))
 	Game.set_flag("planet_" + planet_id)
+	systems.start()
 	_boot_done = true
 	Events.planet_ready.emit(planet_id)
 	world_ready.emit()
@@ -225,6 +237,12 @@ func _compute_features() -> void:
 			var model: String = {"robot_core": "robot_core", "echo": "echo_stone", "node_shard": "node_monolith"}.get(sk, sk)
 			var kind: String = {"robot_core": "core", "echo": "echo", "node_shard": "shard"}.get(sk, sk)
 			features.append({"id": "%s_%s_%d" % [planet_id, sk, i], "kind": kind, "model": model, "pos": pos, "clear": 3.5, "index": i})
+	# Los sitios de las mecánicas van después y con su propio azar: así no mueven lo anterior,
+	# que las partidas guardadas ya conocen.
+	sites = systems.sites(taken)
+	for e in sites:
+		if e.get("flat", false):
+			gen.flatten(e.pos, e.r)
 
 func _spot(rng: RandomNumberGenerator, mn: float, mx: float, biome: String, water: bool, taken: Array, sep: float) -> Vector2:
 	for attempt in 12:
@@ -270,14 +288,24 @@ func features_in_chunk(key: Vector2i) -> Array:
 			out.append(f)
 	return out
 
-## Claros de las piezas de la nave que tocan un chunk (aunque la pieza esté en el de al lado).
+## Claros de las piezas y de los sitios que tocan un chunk (aunque estén en el de al lado).
 func clearings_near(key: Vector2i) -> Array:
 	var out := []
 	var rect := Rect2(Vector2(key) * ChunkBuilder.SIZE, Vector2.ONE * ChunkBuilder.SIZE)
 	for f in features:
 		if f.has("clearing") and rect.grow(f.clearing + 4.0).has_point(f.pos):
-			out.append(Vector3(f.pos.x, f.pos.y, f.clearing))
+			out.append(Vector4(f.pos.x, f.pos.y, f.clearing, 6.5))
+	for e in sites:
+		if rect.grow(e.r + 4.0).has_point(e.pos):
+			out.append(Vector4(e.pos.x, e.pos.y, e.r, e.get("bare", e.r * 0.8)))
 	return out
+
+## ¿Es la zona de un sitio (una sala, un puesto…)? Ahí no se construye.
+func site_at(pos: Vector3, margin: float = 0.0) -> Dictionary:
+	for e in sites:
+		if e.pos.distance_to(Vector2(pos.x, pos.z)) < e.r + margin:
+			return e
+	return {}
 
 func feature(fid: String) -> Dictionary:
 	for f in features:
@@ -331,6 +359,9 @@ func _queue_build(key: Vector2i, feats: Array, blocked: Array) -> void:
 
 func _process(delta: float) -> void:
 	if not _boot_done:
+		return
+	if interior != null:      # dentro no hay chispas de noche ni terreno que cargar
+		_tick_audio()
 		return
 	_tick_hazards(delta)
 	_tick_audio()
@@ -401,6 +432,8 @@ func _exit_tree() -> void:
 
 # ------------------------------------------------------------------ consultas
 func height_at(x: float, z: float) -> float:
+	if interior != null and x > INSIDE_X:
+		return interior.height_at(x, z)
 	var key := Vector2i(int(floor(x / ChunkBuilder.SIZE)), int(floor(z / ChunkBuilder.SIZE)))
 	var c: Chunk = chunks.get(key)
 	if c:
@@ -408,10 +441,14 @@ func height_at(x: float, z: float) -> float:
 	return gen.height(x, z)
 
 func is_liquid_at(x: float, z: float) -> bool:
+	if interior != null and x > INSIDE_X:
+		return interior.is_liquid_at(x, z)
 	return height_at(x, z) < gen.water - 0.35
 
 ## Empuja una posición fuera de los obstáculos cercanos (troncos, rocas, edificios).
 func resolve_collision(pos: Vector3, radius: float) -> Vector3:
+	if interior != null and pos.x > INSIDE_X:
+		return interior.resolve_collision(pos, radius)
 	var p := Vector2(pos.x, pos.z)
 	var key := chunk_of(pos)
 	for dz in range(-1, 2):
@@ -440,6 +477,8 @@ func _push(p: Vector2, col: Vector3, radius: float) -> Vector2:
 
 ## Cosa interactiva más cercana (prioriza la que está delante).
 func nearest_thing(pos: Vector3, forward: Vector3, max_dist: float) -> Dictionary:
+	if interior != null and pos.x > INSIDE_X:
+		return interior.nearest_thing(pos, forward, max_dist)
 	var best := {}
 	var best_score := INF
 	var key := chunk_of(pos)
@@ -468,7 +507,8 @@ func nearest_thing(pos: Vector3, forward: Vector3, max_dist: float) -> Dictionar
 	return best
 
 ## Cosecha una cosa: aplica el rendimiento según la fase del día y la marca para reaparecer.
-func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = true) -> Dictionary:
+## `light` es una luz que cambia la hora para esta cosecha (blue, mixed, pink o night).
+func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = true, light: String = "") -> Dictionary:
 	# Un robot puede llegar cuando ese trozo del mundo ya se ha descargado.
 	if not is_instance_valid(target.chunk):
 		return {}
@@ -478,11 +518,9 @@ func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = 
 	if not t.alive:
 		return {}
 	var kd := Kinds.get_kind(t.k)
-	var phase := Clock.phase
+	var phase := light if light != "" else Clock.phase
 	var gained := {}
-	var y: Dictionary = kd.get("yield", {})
-	if kd.has("need") and not phase in kd.need:
-		y = kd.get("alt", {})
+	var y: Dictionary = kd.get("yield", {}) if Kinds.opens(t.k, phase) else kd.get("alt", {})
 	for id in y:
 		var amount := int(y[id])
 		if kd.get("double", "") == phase:
@@ -497,6 +535,10 @@ func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = 
 		for k2 in 2:
 			var e: Array = loot[randi() % loot.size()]
 			gained[e[0]] = gained.get(e[0], 0) + int(e[1])
+	var more: float = systems.mult("harvest", {"k": t.k, "by_player": by_player, "phase": phase})
+	if not is_equal_approx(more, 1.0):
+		for id in gained:
+			gained[id] = part_of(gained[id] * more)
 	var result := {"gained": gained, "kind": t.k, "pos": t.p}
 	for id in gained:
 		Game.add_item(id, gained[id], t.p + Vector3.UP * 1.5)
@@ -515,6 +557,10 @@ func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = 
 	Game.stats.harvested = int(Game.stats.get("harvested", 0)) + 1
 	Quests.on_event("harvest", t.k, 1)
 	return result
+
+## Un número con decimales, en unidades enteras: los decimales son la probabilidad de una más.
+static func part_of(n: float) -> int:
+	return int(n) + (1 if randf() < n - floorf(n) else 0)
 
 func _lore_for(t: Dictionary) -> String:
 	if t.k == "echo":
@@ -570,7 +616,9 @@ func ray_terrain(from: Vector3, dir: Vector3, max_len: float = 400.0) -> Variant
 
 func collect_save() -> void:
 	var ps := Game.planet_state()
-	ps.player = [player.global_position.x, player.global_position.z]
+	systems.save()
+	if interior == null:      # si se guarda dentro, se vuelve a donde se entró
+		ps.player = [player.global_position.x, player.global_position.z]
 	colony.save_to_state()
 
 
@@ -651,8 +699,31 @@ func _spawn_vehicle(near: Node) -> void:
 	base.y = height_at(base.x, base.z)
 	vehicle.global_position = base
 
+var _outside := Vector3.ZERO
+
+## RIKO entra en un lugar cerrado (ver `interior`) y aparece en `at`.
+func enter_interior(place: Node, at: Vector3) -> void:
+	_outside = player.global_position
+	Game.planet_state().player = [_outside.x, _outside.z]
+	interior = place
+	_move_player(at)
+
+## Vuelve al punto por el que entró.
+func leave_interior() -> void:
+	if interior == null:
+		return
+	interior = null
+	_move_player(_outside)
+
+func _move_player(at: Vector3) -> void:
+	player.harvesting = {}
+	player.acting = {}
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(at.x, height_at(at.x, at.z), at.z)
+	camera_rig.snap()
+
 func toggle_vehicle() -> void:
-	if vehicle == null:
+	if vehicle == null or interior != null:
 		return
 	if player.driving:
 		player.set_driving(false)
@@ -676,7 +747,7 @@ func _tick_hazards(delta: float) -> void:
 	if _hazard_t > 0.0:
 		return
 	_hazard_t = 4.0
-	if cfg.get("hazard", "") == "" or Clock.phase != "night":
+	if cfg.get("hazard", "") == "" or Clock.phase != "night" or systems.mult("wild") <= 0.0:
 		return
 	var n := 0
 	for c in creatures.get_children():

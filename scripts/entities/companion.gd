@@ -13,6 +13,10 @@ const TASK_KINDS := {
 	"ice": ["ice", "pearl"],
 	"exotic": ["exotic"],
 }
+const BLUE_DAY := 1.1         # con la luz de ALFA trabajan un 10 % más deprisa
+const ECHO_CHANCE := 0.3      # veces que PIXEL vuelve con el rastro de un eco, con su mejora
+const ECHO_TIME := 40.0       # y segundos que se queda señalado
+const LOOT_BONUS := 1.5       # lo que trae de más CHATARRA de sus viajes, con su mejora
 const TASKS := ["rest", "wood", "fiber", "stone", "ore", "crystal", "pollen", "sap", "ice", "exotic", "operate", "farm", "patrol", "explore"]
 
 var rid: String
@@ -61,11 +65,18 @@ func task() -> String:
 func mood() -> float:
 	return float(state.get("mood", 70.0))
 
+## Encargo que lo saca de la colonia («follow», «pilot»…); ver Game.set_duty().
+func duty() -> String:
+	return state.get("duty", "")
+
 func efficiency() -> float:
 	var t := task()
 	var aff: Dictionary = info.get("affinity", {})
 	var a: float = aff.get(t, 1.0)
 	var e := a * (0.7 + 0.6 * mood() / 100.0)
+	if Clock.phase == "blue":
+		e *= BLUE_DAY
+	e *= Game.world.systems.mult("crew", self)
 	for c in Game.companions:
 		if Data.robots.get(c.id, {}).has("morale_aura"):
 			e *= 1.0 + Data.robots[c.id].morale_aura * (2.0 if "lira_song" in c.get("perks", []) else 1.0)
@@ -85,6 +96,9 @@ func _process(delta: float) -> void:
 		talk_t = randf_range(90.0, 200.0)
 		if global_position.distance_to(w.player.global_position) < 25.0:
 			_say("idle_%d" % (1 + randi() % 4))
+	if duty() != "" and w.systems.companion_tick(self, delta):
+		_animate(delta)
+		return
 	var t := task()
 	match t:
 		"rest":
@@ -179,8 +193,7 @@ func _gather(delta: float, w: Node, t: String) -> void:
 			if found.is_empty():
 				return
 			# No usar recursos que necesitan otra fase (si no, daría la alternativa)
-			var kd := Kinds.get_kind(found.thing.k)
-			if kd.has("need") and not Clock.phase in kd.need:
+			if not Kinds.opens(found.thing.k, Clock.phase):
 				return
 			target = found
 			mode = "walking"
@@ -213,7 +226,7 @@ func _operated_building(w: Node, t: String) -> Node:
 
 func bonus_for(b: Node) -> float:
 	var t := task()
-	if t != "operate" and t != "farm":
+	if duty() != "" or t != "operate" and t != "farm":
 		return 0.0
 	if _operated_building(Game.world, t) != b:
 		return 0.0
@@ -247,19 +260,35 @@ func _explore(delta: float, w: Node) -> void:
 			global_position.y = w.height_at(global_position.x, global_position.z)
 			var loot := ["scrap", "crystal", "titanium_coin", "stone", "fiber", "sap"]
 			var got := {}
+			var more := LOOT_BONUS if "chatarra_deals" in state.get("perks", []) else 1.0
 			for i in 3:
 				var k: String = loot[randi() % loot.size()]
-				got[k] = got.get(k, 0) + randi_range(2, 5)
-			if "pixel_radar" in state.get("perks", []) and randf() < 0.3:
-				got["echo_hint"] = 1
+				got[k] = got.get(k, 0) + int(round(randi_range(2, 5) * more))
 			for k in got:
-				if k != "echo_hint":
-					Game.add_item(k, got[k], global_position + Vector3.UP * 2.0)
+				Game.add_item(k, got[k], global_position + Vector3.UP * 2.0)
 			_say("back")
+			if "pixel_radar" in state.get("perks", []) and randf() < ECHO_CHANCE:
+				_echo_trail(w)
 		return
 	if _move_to(_home(), delta, w, 3.0):
 		away_t = 90.0
 		_say("leave")
+
+## PIXEL ha visto un eco: queda señalado como si lo hubiera encontrado el escáner.
+func _echo_trail(w: Node) -> void:
+	var best := {}
+	var bd := INF
+	for f in w.features:
+		if f.kind == "echo" and not Game.planet_state().harvested.has(f.id):
+			var d: float = f.pos.distance_to(Vector2(w.player.global_position.x, w.player.global_position.z))
+			if d < bd:
+				bd = d
+				best = f
+	if best.is_empty():
+		return
+	Events.toast.emit(tr("toast_echo_trail").format({"n": info.name}), Color(info.color))
+	w.hud.show_scan(best, bd)
+	w.hud.scan_t = ECHO_TIME
 
 func _say(key: String) -> void:
 	var k := "rob_%s_%s" % [rid, key]

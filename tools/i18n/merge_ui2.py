@@ -1,12 +1,17 @@
 """Pasa a localization/zh, pt, ko y ja.json los textos de los módulos que llevan las 6 lenguas
-(s_ui2, s_tut y s_lessons) y quita de ellos las claves que ya no existen. build.py lo llama solo."""
+(s_ui2, s_tut, s_lessons y los m_<mecánica>.py) y quita de ellos las claves que ya no existen.
+build.py lo llama solo."""
+import glob
 import importlib.util
 import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-MODULES6 = ["s_ui2", "s_tut", "s_lessons"]
+# Cada mecánica trae sus textos en su propio módulo (docs/MECANICAS.md). Van los últimos: si
+# repiten una clave de los s_*.py, la suya sustituye a la antigua en los seis idiomas.
+EXTRA = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(HERE, "m_*.py")))
+MODULES6 = ["s_ui2", "s_tut", "s_lessons"] + EXTRA
 
 
 def load(name):
@@ -18,7 +23,10 @@ def load(name):
 
 def articles():
     """Nombres con artículo: a_thing_tree = «un árbol de fronda»."""
-    return load("s_lessons").ARTICLES
+    out = dict(load("s_lessons").ARTICLES)
+    for mod in EXTRA:
+        out.update(getattr(load(mod), "ARTICLES", {}))
+    return out
 
 
 def merge(valid=None):

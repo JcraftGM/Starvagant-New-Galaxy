@@ -52,7 +52,8 @@ func _read(dir: String, ext: String) -> String:
 		if f.ends_with(ext) and f != "lessons.json":
 			out += FileAccess.get_file_as_string(dir + "/" + f)
 	for d in DirAccess.get_directories_at(dir):
-		out += _read(dir + "/" + d, ext)
+		if d != "lessons":
+			out += _read(dir + "/" + d, ext)
 	return out
 
 # ------------------------------------------------------------------ datos
@@ -83,6 +84,7 @@ func _exists(c: String) -> bool:
 		"have": return Data.items.has(x)
 		"planet": return x in Data.planet_order
 		"upgrade": return ('"upgrade": "%s"' % x) in source
+		"sys": return Game.world.systems.get_system(x) != null
 		"near": return ('"%s"' % x) in source
 		"phase": return Array(x.split(",")).all(func(p): return Data.game.phases.any(func(f): return f.id == p))
 		"flag":

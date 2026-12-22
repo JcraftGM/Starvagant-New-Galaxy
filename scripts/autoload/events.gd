@@ -19,6 +19,9 @@ signal request_travel(planet_id: String)
 signal open_station(building: Node)
 signal companions_changed
 signal window_opened(kind: String)
+## Algo digno de recordar («night», «rift», «route»…). Lo guarda Game.note(): de ahí salen las
+## frases de los robots.
+signal happened(what: String, data: Dictionary)
 ## Cualquier acción que cuenta para misiones o lecciones: «harvest:tree», «craft:bioresin»,
 ## «build:workshop», «echo:», «core:», «chispa:»…
 signal tutorial_event(kind: String)

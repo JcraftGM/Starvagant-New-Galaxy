@@ -21,6 +21,8 @@ var _t := 0.0
 var _beam_t := 0.0
 var _spin_axis := Vector3.UP
 var _spin_v := 0.0
+var _note := ""                # lo que dice de él alguna mecánica
+var _note_t := randf() * 0.25
 
 func setup(p_id: String, saved: Dictionary) -> void:
 	id = p_id
@@ -45,7 +47,7 @@ func _ready() -> void:
 		light = OmniLight3D.new()
 		light.position = Vector3(0, 3.4 if id == "lamp" else 7.3, 0)
 		light.light_color = Color("ffd98a") if id == "lamp" else Color("9af0ff")
-		light.omni_range = def.get("light", 12.0)
+		light.omni_range = light_range()
 		light.light_energy = 0.0
 		light.shadow_enabled = false
 		add_child(light)
@@ -70,7 +72,48 @@ func to_dict() -> Dictionary:
 		"queue": queue, "progress": progress, "repeat": repeat_recipe, "extra": extra}
 
 func is_interactive() -> bool:
-	return def.has("station") or def.has("auto") or def.has("produce") or id == "beacon"
+	return def.has("station") or def.has("auto") or def.has("produce") or def.has("modes") or id == "beacon"
+
+# ------------------------------------------------------------------ mejoras A o B
+## Mejora elegida («modes» en data/buildings.json) o "".
+func mode() -> String:
+	return extra.get("mode", "")
+
+## Lo que cambia la mejora elegida: light y speed (alcance de la luz y ritmo) y use (consumo)
+## ya se aplican solos; los demás campos los lee quien los necesite.
+func mode_value(field: String, default_value: float = 1.0) -> float:
+	return def.get("modes", {}).get(mode(), {}).get(field, default_value)
+
+func set_mode(m: String) -> bool:
+	var d: Dictionary = def.get("modes", {}).get(m, {})
+	if d.is_empty() or m == mode() or not Game.take_items(d.get("cost", {})):
+		return false
+	extra["mode"] = m
+	if light:
+		light.omni_range = light_range()
+	Sfx.play("unlock", -6.0)
+	Events.tutorial_event.emit("mode:%s:%s" % [id, m])
+	return true
+
+## Metros que ilumina (0 si no es una farola ni la baliza).
+func light_range() -> float:
+	var r: float = 12.0 if id == "beacon" else def.get("light", 0.0)
+	return r * mode_value("light") * Game.world.systems.mult("light_range", self)
+
+## Energía que gasta por segundo cuando trabaja.
+func consumption() -> float:
+	return maxf(0.0, -float(def.get("power", 0.0))) * mode_value("use") * Game.world.systems.mult("use", self)
+
+## Energía que da por segundo: la suya fija y la de los soles.
+func output() -> float:
+	var p := maxf(0.0, def.get("power", 0.0))
+	if def.has("solar"):
+		p += def.solar * Clock.solar_factor() * Game.world.systems.mult("solar", self)
+	return p
+
+## Ritmo de trabajo: energía que llega, mejora, robots y lo que cambien las mecánicas.
+func pace() -> float:
+	return efficiency * mode_value("speed") * Game.world.companion_bonus(self) * Game.world.systems.mult("machine", self)
 
 ## ¿Le hace falta la red a un edificio así? (consume, produce, guarda o reparte energía)
 static func uses_grid(d: Dictionary) -> bool:
@@ -103,23 +146,28 @@ func _process(delta: float) -> void:
 		if _spin_v > 0.0:
 			spin.rotate(_spin_axis, _spin_v * delta)
 	# Estado
+	_note_t -= delta
+	if _note_t <= 0.0:
+		_note_t = 0.25
+		_note = Game.world.systems.building_status(self)
 	var s := ""
 	if not connected and needs_grid():
 		s = "⚡?"
 	elif def.get("power", 0.0) < 0.0 and efficiency < 0.5:
 		s = "⚡"
+	elif _note != "":
+		s = _note
 	elif queue.size() > 0:
 		s = "%d%%" % int(progress * 100.0 / maxf(_recipe_time(queue[0]), 0.01))
 	status.text = s
 	status.visible = s != ""
 	if not powered:
 		return
-	var eff := efficiency
 	# Estación con cola
 	if queue.size() > 0:
 		var rid: String = queue[0]
 		var rtime := _recipe_time(rid)
-		progress += delta * eff * Game.world.companion_bonus(self)
+		progress += delta * pace()
 		if progress >= rtime:
 			progress = 0.0
 			queue.pop_front()
@@ -130,18 +178,24 @@ func _process(delta: float) -> void:
 					queue.append(rid)
 	# Recolector automático
 	if def.has("auto"):
-		auto_t += delta * eff * Game.world.companion_bonus(self)
+		auto_t += delta * pace()
 		var period: float = def.auto.period
 		if auto_t >= period:
 			auto_t = 0.0
 			_auto_harvest()
 	# Productor
 	if def.has("produce"):
-		auto_t += delta * eff * (2.0 if Clock.phase == "pink" and id == "greenhouse" else 1.0) * Game.world.companion_bonus(self)
+		auto_t += delta * pace() * crop_factor()
 		if auto_t >= def.get("period", 20.0):
 			auto_t = 0.0
 			for k in def.produce:
 				Game.add_item(k, int(def.produce[k]), global_position + Vector3.UP * 3.0)
+
+## Los cultivos crecen el doble con la luz de OMEGA.
+func crop_factor() -> float:
+	if id != "greenhouse":
+		return 1.0
+	return (2.0 if Clock.phase == "pink" else 1.0) * Game.world.systems.mult("crop", self)
 
 func _auto_harvest() -> void:
 	var col: Node = Game.world.colony

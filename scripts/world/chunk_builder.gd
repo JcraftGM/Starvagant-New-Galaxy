@@ -32,7 +32,8 @@ const POIS := {
 
 ## Construye un chunk. `features` son cosas globales (piezas, núcleos, ecos) dentro del chunk.
 ## `blocked` son círculos (Vector3(x, z, r)) donde no se coloca vegetación (edificios).
-## `clearings` son círculos iguales alrededor de las piezas de la nave, también de chunks vecinos.
+## `clearings` son los claros (piezas de la nave y sitios de las mecánicas), también los de
+## chunks vecinos: Vector4(x, z, radio sin cosas, radio de suelo desnudo).
 static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Array, quality: float, clearings: Array = []) -> Dictionary:
 	var ox := cx * SIZE
 	var oz := cz * SIZE
@@ -79,7 +80,7 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 				has_liquid = true
 	var weights := PackedByteArray()
 	var ctrl := PackedByteArray()
-	_paint_ground(gen, ox, oz, hgrid, g, blocked + clearings.map(func(cl): return Vector3(cl.x, cl.y, 6.5)), features, colors, weights, ctrl)
+	_paint_ground(gen, ox, oz, hgrid, g, blocked + clearings.map(func(cl): return Vector3(cl.x, cl.y, cl.w)), features, colors, weights, ctrl)
 	var indices := PackedInt32Array()
 	indices.resize(RES * RES * 6)
 	var t := 0
@@ -193,7 +194,7 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 			if kind == "giant":
 				ctx.occ.append(Vector3(px, pz, 3.0))
 
-	# --- claros alrededor de las piezas de la nave: lo que las taparía se marca como «gone».
+	# --- claros (piezas de la nave, sitios): lo que los taparía se marca como «gone».
 	# No se quita de la lista porque las partidas guardadas identifican cada cosa por su índice.
 	for t2 in ctx.things:
 		if t2.has("fid"):
@@ -203,7 +204,7 @@ static func build(gen: PlanetGen, cx: int, cz: int, features: Array, blocked: Ar
 			if Vector2(t2.p.x - cl.x, t2.p.z - cl.y).length() < cl.z + extra:
 				t2["gone"] = true
 				break
-	ctx.occ.append_array(clearings.map(func(cl): return Vector3(cl.x, cl.y, 7.0)))
+	ctx.occ.append_array(clearings.map(func(cl): return Vector3(cl.x, cl.y, cl.w + 0.5)))
 
 	# --- decoración (no interactiva) con MultiMesh
 	var decor := {}      # modelo -> PackedFloat32Array (12 floats transform + 4 color)

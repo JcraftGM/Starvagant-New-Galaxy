@@ -48,6 +48,9 @@ func _rebuild() -> void:
 		"drydock": _drydock()
 		"node_station": _node()
 		"transmitter": _transmitter()
+	Game.world.systems.station_section(self, building)
+	if building.def.has("modes"):
+		_modes()
 	if Data.recipes.has(st):
 		_recipes(st)
 	elif building.def.has("auto") or building.def.has("produce"):
@@ -148,6 +151,45 @@ func _recipes(st: String) -> void:
 			rep.button_pressed = building.repeat_recipe == r.id
 			rep.toggled.connect(func(on): building.repeat_recipe = r.id if on else "")
 			bv.add_child(rep)
+
+## Mejoras A o B: cada máquina elige una, y siempre pierde algo a cambio. Se puede cambiar
+## pagando la otra.
+func _modes() -> void:
+	section(tr("ui_modes"), body)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	for m in building.def.modes:
+		var d: Dictionary = building.def.modes[m]
+		var on: bool = building.mode() == m
+		var open: bool = Game.has_flag(d.get("unlock", ""))
+		var p := PanelContainer.new()
+		p.theme_type_variation = "Card" if open else "CardLocked"
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.custom_minimum_size = Vector2(390, 0)
+		row.add_child(p)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 5)
+		p.add_child(v)
+		v.add_child(UiTheme.title(tr("mode_%s_%s" % [building.id, m]), 18, UiTheme.GREEN if on else UiTheme.TEXT))
+		v.add_child(UiTheme.wrap(tr("mode_%s_%s_desc" % [building.id, m]), 14, UiTheme.TEXT if open else UiTheme.DIM, 360))
+		var foot := HBoxContainer.new()
+		v.add_child(foot)
+		if on:
+			foot.add_child(UiTheme.label("✓ " + tr("ui_mode_on"), 15, UiTheme.GREEN))
+		elif not open:
+			foot.add_child(UiTheme.tex_rect(UiTheme.glyph("lock"), 14, UiTheme.PINK))
+			foot.add_child(UiTheme.wrap(tr("ui_locked_by") + " " + tr(d.unlock), 13, UiTheme.PINK, 320))
+		else:
+			var cr := UiTheme.cost_row(d.get("cost", {}), 14)
+			cr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			foot.add_child(cr)
+			var b := button(tr("ui_mode_pick"), func():
+				if building.set_mode(m):
+					_rebuild(), not Game.has_items(d.get("cost", {})))
+			b.theme_type_variation = "PrimaryButton"
+			foot.add_child(b)
+			_mark(b, "mode:" + m)
 
 ## Al rehacer la lista se queda donde estaba, salvo que la guía pida otra receta.
 func _settle(at: int, show_wanted: bool) -> void:

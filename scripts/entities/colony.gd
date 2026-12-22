@@ -66,6 +66,8 @@ func check_place(id: String, pos: Vector3) -> String:
 	for b in buildings:
 		if Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() < b.radius + r + 0.3:
 			return "toast_overlap"
+	if not w.site_at(pos, r).is_empty():
+		return "toast_overlap"
 	# Rocas grandes, árboles gigantes y ruinas no se pueden quitar
 	var key: Vector2i = w.chunk_of(pos)
 	for dz in range(-1, 2):
@@ -161,12 +163,11 @@ func near_charger(pos: Vector3) -> bool:
 ## ¿Está iluminado por una farola (o la baliza)?
 func lit(pos: Vector3) -> bool:
 	for b in buildings:
-		var r: float = b.def.get("light", 0.0)
-		if b.id == "beacon":
-			r = 12.0
-		if r > 0.0 and b.powered and Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() < r:
+		if not b.powered or b.light == null:
+			continue
+		if Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() < b.light_range():
 			return true
-	return false
+	return Game.world.systems.lights(pos)
 
 func find_resource(pos: Vector3, kinds: Array, rng_m: float) -> Dictionary:
 	var w: Node = Game.world
@@ -255,18 +256,14 @@ func _tick_power(dt: float) -> void:
 	var produced := 0.0
 	var consumed := 0.0
 	var capacity := 20.0
-	var sf := Clock.solar_factor()
 	for b in buildings:
 		if not b.connected:
 			continue
-		var p: float = b.def.get("power", 0.0)
-		if b.def.has("solar"):
-			p += b.def.solar * sf
-		if p > 0.0:
-			produced += p
-		elif p < 0.0 and b.is_working():
-			consumed += -p
+		produced += b.output()
+		if b.is_working():
+			consumed += b.consumption()
 		capacity += b.def.get("store", 0.0)
+	consumed += Game.world.systems.add("drain")
 	Game.power_capacity = capacity
 	var net := produced - consumed
 	if net >= 0.0:

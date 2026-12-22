@@ -1092,5 +1092,13 @@
  "gd_note_story": "É liberado seguindo a história.",
  "gd_trip": "a viagem a {p}",
  "opt_quality": "Qualidade gráfica",
- "opt_ultra": "Ultra"
+ "opt_ultra": "Ultra",
+ "ui_modes": "Melhoria: escolha uma",
+ "ui_mode_on": "Instalada",
+ "ui_mode_pick": "Instalar",
+ "mode_lamp_focus": "Holofote",
+ "mode_lamp_focus_desc": "Ilumina 19 metros em vez de 14, mas gasta metade a mais.",
+ "mode_lamp_trap": "Armadilha de luz",
+ "mode_lamp_trap_desc": "Atrai as chispas e transforma cada uma em 40 de energia para a rede. Só ilumina 9 metros.",
+ "toast_echo_trail": "{n} viu um eco e marcou para você"
 }

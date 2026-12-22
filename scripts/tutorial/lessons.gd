@@ -1,7 +1,7 @@
 extends Node
 ## Motor de lecciones: enseña una sola cosa cada vez, justo cuando aparece por primera vez.
-## Las lecciones viven en data/lessons.json; sus textos, en tools/i18n/s_lessons.py
-## (ls_<id>_title, ls_<id>_text, si pide hacer algo ls_<id>_do y, para la ayuda, ls_<id>_more).
+## Las lecciones viven en data/lessons.json y las de cada mecánica, en data/lessons/<id>.json;
+## sus textos, en tools/i18n/s_lessons.py y m_<id>.py (ls_<id>_title, ls_<id>_text, si pide hacer algo ls_<id>_do y, para la ayuda, ls_<id>_more).
 ##
 ## Campos de una lección:
 ##   when    condiciones para que salga (todas); «a|b» vale con una de las dos
@@ -41,8 +41,10 @@ var _watched := {}             # trozo del mundo -> cosas señaladas en WATCH
 var _slow := 0.0               # segundos seguidos con la red corta de energía
 
 static func all() -> Array:
-	if _list.is_empty() and FileAccess.file_exists("res://data/lessons.json"):
+	if _list.is_empty():
 		_list = JSON.parse_string(FileAccess.get_file_as_string("res://data/lessons.json")).lessons
+		for f in DirAccess.get_files_at("res://data/lessons"):
+			_list.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/lessons/" + f)).lessons)
 	return _list
 
 ## Texto de una lección con sus números puestos. part: title, text, do o more; "" si no tiene.
@@ -270,6 +272,7 @@ func check(c: String) -> bool:
 		"dark": return Game.world.player._in_dark()
 		"far": return _far(float(x))
 		"near": return _near(x, float(a[2]))
+		"sys": return Game.world.systems.check(c)
 	push_warning("Lección con una condición desconocida: " + c)
 	return false
 

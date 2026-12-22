@@ -1092,5 +1092,13 @@
  "gd_note_story": "이야기를 진행하면 해금됩니다.",
  "gd_trip": "{p} 여행",
  "opt_quality": "그래픽 품질",
- "opt_ultra": "울트라"
+ "opt_ultra": "울트라",
+ "ui_modes": "개조: 하나를 선택",
+ "ui_mode_on": "설치됨",
+ "ui_mode_pick": "설치",
+ "mode_lamp_focus": "투광등",
+ "mode_lamp_focus_desc": "14미터 대신 19미터를 비추지만 전력을 절반 더 씁니다.",
+ "mode_lamp_trap": "빛의 덫",
+ "mode_lamp_trap_desc": "치스파를 끌어들여 한 마리당 전력망 에너지 40으로 바꿉니다. 9미터만 비춥니다.",
+ "toast_echo_trail": "{n}가 메아리를 발견해 표시해 두었습니다"
 }

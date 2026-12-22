@@ -156,6 +156,9 @@ func _process(delta: float) -> void:
 	_draw_box(on and not step.is_empty())
 
 func _plan() -> Dictionary:
+	var inside: Node = Game.world.interior
+	if inside != null:      # dentro de una grieta solo cuenta salir de ella
+		return inside.guide_step(guide)
 	var s: Dictionary = guide.next_step(tracked())
 	# Lo primero de todo es saber andar.
 	if s.get("keys", "") == "E" and s.pos != null and float(Game.stats.get("distance", 0.0)) < 3.0:

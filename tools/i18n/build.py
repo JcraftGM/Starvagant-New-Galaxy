@@ -1,15 +1,17 @@
-"""Genera localization/*.json a partir de los módulos s_*.py y comprueba que todas las claves
-usadas por el código y los datos existen en los seis idiomas.
+"""Genera localization/*.json a partir de los módulos s_*.py y m_*.py y comprueba que todas las
+claves usadas por el código y los datos existen en los seis idiomas.
 
-es y en salen enteros de aquí. En zh, pt, ko y ja, los textos de s_ui2, s_tut y s_lessons
-también salen de aquí (llevan las 6 lenguas); el resto se traduce en el propio JSON."""
+es y en salen enteros de aquí. En zh, pt, ko y ja, los textos de s_ui2, s_tut, s_lessons y los
+m_<mecánica>.py también salen de aquí (llevan las 6 lenguas); el resto se traduce en el propio
+JSON. Los JSON no se fusionan a mano: si dos ramas chocan, se vuelve a lanzar esto."""
+import glob
 import json
 import os
 import re
 import sys
 
 import merge_ui2
-from merge_ui2 import ROOT, load
+from merge_ui2 import EXTRA, ROOT, load
 
 SPACED = ("es", "en", "pt")       # idiomas en los que se cuentan palabras; en el resto, letras
 MAX_WORDS, MAX_CHARS = 34, 90
@@ -22,6 +24,16 @@ for mod in ["s_ui", "s_ui2", "s_content", "s_story", "s_robots", "s_tut", "s_les
     if dup:
         print("Claves duplicadas:", dup)
     S.update(part)
+own = {}
+need = set()
+for mod in EXTRA:
+    m = load(mod)
+    for k in m.S6:
+        if k in own:
+            print("Claves duplicadas: %s está en %s y en %s" % (k, own[k], mod))
+        own[k] = mod
+    S.update({k: v[:2] for k, v in m.S6.items()})
+    need |= set(getattr(m, "NEED", []))
 for k, v in merge_ui2.articles().items():
     S["a_" + k] = v[:2]
 
@@ -33,7 +45,6 @@ for lang, d in T.items():
 T.update(merge_ui2.merge(S))
 
 # --- claves que tienen que existir
-need = set()
 code = ""
 for dp, _, fs in os.walk(os.path.join(ROOT, "scripts")):
     for fn in fs:
@@ -80,10 +91,15 @@ for kind, body in re.findall(r'^\t"(\w+)":\s*\{(.*)\},?$', kinds, re.M):
             need |= {"thing_" + kind, "a_thing_" + kind}
 for k in {b["needs"] for b in buildings.values() if "needs" in b}:
     need |= {"thing_" + k, "a_thing_" + k}
+for k, b in buildings.items():
+    for m in b.get("modes", {}):
+        need |= {"mode_%s_%s" % (k, m), "mode_%s_%s_desc" % (k, m)}
 need |= {"a_part_" + k[5:] for k in S if re.match(r"part_[a-z_]+$", k)}
 
 # Lecciones
 lessons = read("lessons")["lessons"]
+for p in sorted(glob.glob(os.path.join(data, "lessons", "*.json"))):
+    lessons += json.load(open(p, encoding="utf-8"))["lessons"]
 for l in lessons:
     need |= {"ls_%s_title" % l["id"], "ls_%s_text" % l["id"], "help_tab_" + l["topic"]}
     if "keys" in l:
@@ -104,7 +120,7 @@ for k in S:
         print("  HUECOS distintos en", k, holes)
         bad += 1
     if k.startswith("ls_") and k[3:].rsplit("_", 1)[0] not in ids:
-        print("  SOBRA", k, "(no está en data/lessons.json)")
+        print("  SOBRA", k, "(no está en data/lessons.json ni en data/lessons/)")
         bad += 1
     if re.match(r"ls_\w+_(text|more)$", k):
         for lang in T:

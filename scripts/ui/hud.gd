@@ -21,6 +21,7 @@ var battery_bar: ProgressBar
 var battery_label: Label
 var power_label: Label
 var power_row: HBoxContainer
+var status_box: VBoxContainer   # las mecánicas añaden aquí sus filas de estado
 var quest_box: VBoxContainer
 var guide_box: VBoxContainer
 var prompt: PanelContainer
@@ -44,6 +45,7 @@ var action_bar: HBoxContainer
 var _help_dot: Control
 var _action_buttons := {}
 var _action_seps := {}          # botón -> separador que va detrás
+var _shown_when := {}           # botón de una mecánica -> Callable que dice si se enseña
 var _hidden := {}               # partes de la interfaz que la guía aún no ha mostrado
 var window: Control = null
 var backdrop: ColorRect
@@ -184,6 +186,7 @@ func _build_status() -> void:
 	power_row.add_child(UiTheme.tex_rect(UiTheme.glyph("bolt"), 18, UiTheme.GOLD))
 	power_label = UiTheme.label("", 14, UiTheme.DIM)
 	power_row.add_child(power_label)
+	status_box = v
 	p.tooltip_text = tr("tip_status")
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -356,38 +359,48 @@ func _build_action_bar() -> void:
 		["help", "help", "F1", "ui_help"], ["pause", "gear", "Esc", "ui_menu"],
 	]
 	for d in defs:
-		var b := Button.new()
-		b.theme_type_variation = "FlatButton"
-		b.custom_minimum_size = Vector2(76, 66)
-		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = "%s  (%s)" % [tr(d[3]), d[2]]
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 1)
-		v.set_anchors_preset(Control.PRESET_FULL_RECT)
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(v)
-		var ic := UiTheme.tex_rect(UiTheme.glyph(d[1]), 28, UiTheme.TEXT)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(ic)
-		var nm := UiTheme.label(tr("help_tab_robots" if d[0] == "companions" else d[3]), 12, UiTheme.TEXT)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.clip_text = true
-		nm.custom_minimum_size = Vector2(72, 0)
-		v.add_child(nm)
-		var kc := UiTheme.keycap(d[2], 9)
-		kc.position = Vector2(46 if d[2].length() <= 2 else 36, 2)
-		kc.modulate.a = 0.75
-		b.add_child(kc)
-		var action: String = d[0]
-		b.pressed.connect(func(): press_action(action))
-		action_bar.add_child(b)
-		_action_buttons[action] = b
+		_action_button(d[0], d[1], d[2], tr(d[3]), tr("help_tab_robots" if d[0] == "companions" else d[3]))
 		if d[0] == "pulse" or d[0] == "vehicle":
 			var s := VSeparator.new()
 			s.add_theme_constant_override("separation", 6)
 			action_bar.add_child(s)
-			_action_seps[action] = s
+			_action_seps[d[0]] = s
+	_refresh_action_bar()
+
+func _action_button(action: String, glyph: String, key: String, tip: String, caption: String) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "FlatButton"
+	b.custom_minimum_size = Vector2(76, 66)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "%s  (%s)" % [tip, key]
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 1)
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var ic := UiTheme.tex_rect(UiTheme.glyph(glyph), 28, UiTheme.TEXT)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var nm := UiTheme.label(caption, 12, UiTheme.TEXT)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.clip_text = true
+	nm.custom_minimum_size = Vector2(72, 0)
+	v.add_child(nm)
+	var kc := UiTheme.keycap(key, 9)
+	kc.position = Vector2(46 if key.length() <= 2 else 36, 2)
+	kc.modulate.a = 0.75
+	b.add_child(kc)
+	b.pressed.connect(func(): press_action(action))
+	action_bar.add_child(b)
+	_action_buttons[action] = b
+	return b
+
+## Botón de una mecánica en la barra, detrás de `after`. `shown` dice si ya toca enseñarlo.
+func add_action(action: String, glyph: String, key: String, caption: String, shown: Callable, after: String = "pulse") -> void:
+	var b := _action_button(action, glyph, key, caption, caption)
+	action_bar.move_child(b, _action_buttons[after].get_index() + 1)
+	_shown_when[action] = shown
 	_refresh_action_bar()
 
 ## Los botones de robots y rover aparecen cuando hay robots y rover.
@@ -400,12 +413,15 @@ func _refresh_action_bar() -> void:
 			on = on and not Game.companions.is_empty()
 		elif k == "vehicle":
 			on = on and Game.has_upgrade("rover")
+		elif _shown_when.has(k):
+			on = on and _shown_when[k].call()
 		var b: Button = _action_buttons[k]
 		if on and not b.visible and is_inside_tree() and Game.world and Game.world.get("_boot_done"):
 			_pop(b)
 		b.visible = on
-	_action_seps.pulse.visible = _any_action(["build", "inventory", "map", "quests", "companions", "scan", "pulse"]) and _action_buttons.vehicle.visible
-	_action_seps.vehicle.visible = _any_action(["build", "inventory", "map", "quests", "companions", "scan", "pulse", "vehicle"])
+	var mine: Array = ["build", "inventory", "map", "quests", "companions", "scan", "pulse"] + _shown_when.keys()
+	_action_seps.pulse.visible = _any_action(mine) and _action_buttons.vehicle.visible
+	_action_seps.vehicle.visible = _any_action(mine + ["vehicle"])
 
 func _any_action(list: Array) -> bool:
 	return list.any(func(k): return _action_buttons[k].visible)
@@ -545,6 +561,7 @@ func _draw_radar() -> void:
 			if f.kind == "part" and not Game.planet_state().harvested.has(f.id):
 				var fp := _radar_pt(w, Vector3(f.pos.x, 0, f.pos.y) + Vector3(0, w.player.global_position.y, 0), c, r)
 				radar.draw_circle(fp, 4.5, UiTheme.GOLD)
+	w.systems.draw_radar(self, func(p: Vector3): return _radar_pt(w, p, c, r))
 	if scan_t > 0.0:
 		var sp := _radar_pt(w, scan_target, c, r)
 		var blink := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 120.0)
@@ -849,6 +866,9 @@ func _update_prompt(w: Node) -> void:
 		harvest_bar.value = hp
 		return
 	harvest_bar.visible = false
+	if not p.target_act.is_empty():
+		_set_prompt("E", p.target_act.text, p.target_act.get("extra", ""))
+		return
 	if p.target_building != null:
 		_set_prompt("E", tr("bld_" + p.target_building.id))
 		return
@@ -856,7 +876,7 @@ func _update_prompt(w: Node) -> void:
 		var t: Dictionary = p.target.thing
 		var kd := Kinds.get_kind(t.k)
 		var extra := ""
-		if kd.has("need") and not Clock.phase in kd.need:
+		if not Kinds.opens(t.k, Clock.phase):
 			extra = "(" + tr("need_" + kd.need[0]) + ")"
 		# Las piezas de la nave, por su nombre: es el que usan la misión y la guía.
 		var what := tr(t.fid) if t.k == "part" else tr("thing_" + t.k)
