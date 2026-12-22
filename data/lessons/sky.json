@@ -1,0 +1,12 @@
+{
+ "lessons": [
+  {"id": "forecast", "topic": "colony", "icon": "glyph:moon", "when": ["sys:sky:warned"], "spot": "radar"},
+  {"id": "swarm", "topic": "colony", "icon": "glyph:pulse", "when": ["sys:sky:stuck"], "done": ["sys:sky:freed"], "keys": "Space", "urgent": true},
+  {"id": "dawn", "topic": "colony", "icon": "item_titanium_coin", "when": ["sys:sky:dawned"], "quiet": true},
+  {"id": "trap", "topic": "colony", "icon": "bld_lamp", "when": ["flag:part_hull_panel", "built:lamp"]},
+  {"id": "happening", "topic": "explore", "icon": "glyph:star", "when": ["sys:sky:event"], "urgent": true, "spot": "radar"},
+  {"id": "vents", "topic": "travel", "icon": "bld_geothermal", "when": ["sys:sky:eruption"], "spot": "radar"},
+  {"id": "frost", "topic": "travel", "icon": "item_ice", "when": ["planet:nacar", "sys:sky:warned"]},
+  {"id": "storm", "topic": "travel", "icon": "bld_rod", "when": ["planet:umbra", "sys:sky:warned"]}
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "warn_hour": 15.0,
+ "safe_nights": 3,
+ "kinds": {
+  "calm": {"weight": 40, "waves": 1, "per": 3, "worth": 1},
+  "normal": {"weight": 40, "waves": 3, "per": 5, "worth": 2},
+  "hard": {"weight": 20, "waves": 4, "per": 8, "worth": 3}
+ },
+ "hours": {"only": 19.0, "first": 17.8, "last": 21.6, "late": 0.7},
+ "dawn": {"coin_max": 10, "sleep": 0.34},
+ "swarm": {"speed": 5.5, "lit": 0.55, "drink": 6.0, "fill": 120.0, "patience": 25.0, "far": [34.0, 44.0], "avoid_light": 35.0, "trap_pull": 30.0, "trap_reach": 26.0, "trap_rest": 7.0, "sleep_drink": 72.0, "sleep_caught": 2},
+ "events": {
+  "first_day": 2,
+  "hour": 7.15,
+  "probe": {"weight": 45, "near": [50.0, 95.0], "fall": 5.0, "hold": 2.5, "until": 17.0},
+  "bloom": {"weight": 55, "near": [38.0, 80.0], "count": 9, "spread": 8.5, "hold": 0.7}
+ },
+ "planets": {
+  "fronda": {
+   "fronts": ["swarm"],
+   "scale": 1.0,
+   "gift": {"sap": 2},
+   "probe": {"titanium_coin": 8, "scrap": 3, "circuit": 1},
+   "bloom": {"model": "flower_pink", "size": 2.6, "color": "#ff9ae8", "yield": {"pollen": 3}}
+  },
+  "ceniza": {
+   "fronts": ["swarm", "vents"],
+   "scale": 0.6,
+   "gift": {"sulfur": 2},
+   "probe": {"titanium_coin": 10, "scrap": 3, "iron_plate": 2},
+   "bloom": {"model": "ember_flower", "size": 2.4, "color": "#ff9a4a", "yield": {"sulfur": 3}}
+  },
+  "nacar": {
+   "fronts": ["frost", "ice_song"],
+   "scale": 0.8,
+   "gift": {"pearl": 1},
+   "probe": {"titanium_coin": 12, "scrap": 3, "cold_plasma": 1},
+   "bloom": {"model": "coral_crystal", "size": 1.3, "color": "#8fd8ff", "yield": {"crystal": 2}}
+  },
+  "umbra": {
+   "fronts": ["storm"],
+   "scale": 0.8,
+   "gift": {"exotic_matter": 1},
+   "probe": {"titanium_coin": 14, "scrap": 3, "circuit": 2},
+   "bloom": {"model": "exotic_crystal", "size": 1.2, "color": "#e07aff", "yield": {"exotic_matter": 1}}
+  }
+ },
+ "vents": {"count": 8, "near": [52, 74], "far": [95, 290], "warn": 10.0, "burn": 7.0, "burn_drain": 15, "spit": [6, 8], "cool": 46.0, "loot": {"obsidian": 60, "sulfur": 28, "titanium": 12}, "models": {"obsidian": "obsidian_spire_0", "sulfur": "sulfur_crystal", "titanium": "ore_titanium"}, "burst": 600, "burst_range": 42.0, "ash_range": 30.0, "ash_solar": 0.25, "ash_time": 150.0, "show": 140.0},
+ "frost": {"speed": 15.0, "from": 32.0, "hold": 48.0, "thaw": 70.0, "slow": 0.5, "hot": ["refinery", "foundry", "workshop", "robot_factory", "plasma_condenser"], "hot_range": 9.0, "chill": 5.0, "chill_speed": 0.72},
+ "ice_song": {"hour": 18.4, "tries": 2, "gap": 1.9, "near": [8.0, 13.0], "gap_m": 4.7, "first": 26.0, "beat": 3.4, "prize": {"pearl": 3, "titanium_coin": 4}},
+ "storm": {"every": 1.7, "warn": 2.8, "hold": 42.0, "rod_max": 3, "rod_rest": 7.0, "rod_energy": 60, "rod_sleep": 2, "wild_every": 4, "charge_range": 14.0, "charge_mult": 2.0, "burn": 3.2, "burn_drain": 18}
+}

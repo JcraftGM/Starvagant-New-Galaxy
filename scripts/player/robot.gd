@@ -5,6 +5,7 @@ extends Node3D
 
 const RADIUS := 0.45
 const REACH := 2.4
+const PULSE := 8.5             # metros que alcanza el pulso
 
 var speed := 6.5
 var sprint_speed := 10.0
@@ -307,8 +308,9 @@ func pulse() -> void:
 	var fx := preload("res://scripts/entities/fx.gd").ring(global_position + Vector3.UP * 0.6, Color(0.5, 0.9, 1.0), 8.0)
 	Game.world.add_child(fx)
 	for c in Game.world.creatures.get_children():
-		if c.has_method("on_pulse") and c.global_position.distance_to(global_position) < 8.5:
+		if c.has_method("on_pulse") and c.global_position.distance_to(global_position) < PULSE:
 			c.on_pulse(global_position)
+	Game.world.systems.on_pulse(global_position)
 
 func scan() -> void:
 	if _scan_cd > 0.0:

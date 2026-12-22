@@ -4,6 +4,8 @@ extends Node
 ## y ejecuta tools/test/sys_<id>.gd, que hereda de este archivo y rellena run(). Termina con
 ## «[id] BIEN» o con la lista de fallos, y código de salida 0 o 1. Los errores del motor también
 ## cuentan como fallo. Con --fixed-fps el tiempo corre tan rápido como dé el procesador.
+## Para capturas: un sys_<id>_fotos.gd que llame a shot(), lanzado sin --headless y con
+## --fotos=<ruta base>.
 
 class Ear extends Logger:
 	var heard: Array[String] = []
@@ -14,12 +16,17 @@ var w: Node                    # el mundo
 var who := ""
 var bad: Array[String] = []
 var checks := 0
+var photos := ""               # ruta base de las capturas
 var ear := Ear.new()
 
 func _ready() -> void:
 	OS.add_logger(ear)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	who = get_script().resource_path.get_file().trim_prefix("sys_").get_basename()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--fotos="):
+			photos = a.trim_prefix("--fotos=")
+	get_tree().root.disable_3d = photos != ""      # el mundo solo se dibuja en cada foto
 	await _world()
 	await run()
 	for t in ear.heard:
@@ -27,6 +34,8 @@ func _ready() -> void:
 	for b in bad:
 		print("[%s] MAL %s" % [who, b])
 	print("[%s] %s: %d comprobaciones" % [who, "BIEN" if bad.is_empty() else "%d fallos" % bad.size(), checks])
+	if photos != "":
+		OS.kill(OS.get_process_id())      # con el dibujado por software, el cierre normal se queda colgado
 	get_tree().quit(1 if bad else 0)
 
 ## Lo que prueba cada mecánica.
@@ -81,6 +90,8 @@ func give(items: Dictionary) -> void:
 
 ## Construye gratis, lo más cerca posible de `at`.
 func build(id: String, at: Vector3) -> Node:
+	if photos != "":
+		print("[t] %.1f s · construir %s" % [Time.get_ticks_msec() / 1000.0, id])
 	var had: Dictionary = Game.inventory.duplicate()
 	give(Data.building(id).get("cost", {}))
 	for i in 600:
@@ -97,6 +108,19 @@ func build(id: String, at: Vector3) -> Node:
 func move(at: Vector3) -> void:
 	w.player.global_position = Vector3(at.x, w.height_at(at.x, at.z), at.z)
 	await frames(3)
+
+## Guarda lo que se ve en <ruta base>_<name>.jpg. Dibuja unos fotogramas antes: la luz indirecta
+## y la niebla necesitan varios para asentarse.
+func shot(name: String, warm: int = 5) -> void:
+	if photos == "":
+		return
+	var t := Time.get_ticks_msec()
+	get_tree().root.disable_3d = false
+	for i in warm:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s_%s.jpg" % [photos, name], 0.88)
+	get_tree().root.disable_3d = true
+	print("[t] %.1f s · foto %s en %.1f s" % [t / 1000.0, name, (Time.get_ticks_msec() - t) / 1000.0])
 
 func press(action: String) -> void:
 	w.hud.press_action(action)

@@ -36,6 +36,10 @@ func mult(_what: String, _who: Variant) -> float:
 func add(_what: String, _who: Variant) -> float:
 	return 0.0
 
+## ¿Tiene parado este edificio (una chispa pegada, hielo…)? No gasta ni trabaja hasta que se vaya.
+func stops(_b: Node) -> bool:
+	return false
+
 ## ¿Hay aquí una luz que mantiene lejos a las chispas, además de las farolas?
 func lights(_pos: Vector3) -> bool:
 	return false
@@ -49,6 +53,14 @@ func convergence_events() -> Array:
 ## encargó. Devuelve true si es cosa de esta mecánica.
 func companion_tick(_robot: Node, _delta: float) -> bool:
 	return false
+
+## RIKO acaba de lanzar un pulso desde `from`.
+func on_pulse(_from: Vector3) -> void:
+	pass
+
+## Cosas que reparten energía sin ser edificios: [{pos, range}].
+func grid_sources() -> Array:
+	return []
 
 # ------------------------------------------------------------------ sitios del mundo
 ## Sitios propios de este planeta, antes de generar el terreno: [{id, pos: Vector2, r, flat}].
