@@ -92,7 +92,9 @@ func unlocked() -> bool:
 func convergence_events() -> Array:
 	if not unlocked() or int(here.get("day", -1)) == Clock.day or _mine().is_empty():
 		return []
-	return [{"id": "rift", "weight": float(cfg.open.weight), "begin": begin, "end": end}]
+	# La primera es segura; después entra en el sorteo del día con lo que ofrecen las demás
+	var weight := float(cfg.open.weight if int(state.get("runs", 0)) > 0 else cfg.open.first_weight)
+	return [{"id": "rift", "weight": weight, "begin": begin, "end": end}]
 
 func is_open() -> bool:
 	return spot != Vector2.INF

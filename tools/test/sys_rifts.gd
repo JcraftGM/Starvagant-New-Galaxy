@@ -56,7 +56,8 @@ func _opening() -> void:
 	Game.guide_state["act1"] = true
 	await hour(6.0)
 	ok(r.convergence_events().size() == 1 and r.convergence_events()[0].id == "rift", "se ofrece como acontecimiento")
-	await hour(7.1)
+	await _todays_is_rift()
+	await hour(7.2)
 	await until(func(): return r.is_open(), 2.0)
 	ok(r.is_open(), "se abre con los dos soles")
 	ok(r._dist() < 250, "a menos de 250 m (%d)" % r._dist())
@@ -76,11 +77,22 @@ func _opening() -> void:
 	await seconds(1.5)
 	ok(not r.is_open(), "se cierra al separarse los soles")
 
+## «El cielo manda» sortea qué pasa en cada Convergencia; aquí tiene que tocar la grieta.
+func _todays_is_rift() -> void:
+	var sky: Node = w.systems.get_system("sky")
+	if sky == null:
+		return
+	Clock.day = maxi(Clock.day, int(sky.cfg.events.first_day))
+	await seconds(0.3)
+	sky.state["event"] = {"day": Clock.day, "id": "rift", "planet": w.planet_id}
+
 # ------------------------------------------------------------------ dentro
 ## Abre una grieta nueva y entra con esta batería.
 func _go(battery: float, day: int) -> Node3D:
+	await hour(6.0)
 	Clock.day = day
 	r.here.erase("day")
+	await _todays_is_rift()
 	await hour(7.3)
 	await until(func(): return r.is_open(), 3.0)
 	Game.battery_max = maxf(battery, 100.0)
