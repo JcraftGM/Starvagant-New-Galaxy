@@ -9,6 +9,11 @@ NEED = (["route_%s_%s" % (z, r) for z in ZONES + ["broken"] for r in ROBOTS] + [
         + ["ship_%s_job" % s for s in SHIPS] + ["route_go_1", "route_go_2", "route_go_3"])
 
 S6 = {
+    "gd_route_open": ("Abre el mapa del sistema", "Open the system map", "打开星系地图", "Abra o mapa do sistema", "항성계 지도 열기", "星系図を開こう"),
+    "gd_route_send": ("Elige nave, piloto, zona y horas. Luego, pulsa «Enviar»", "Pick a ship, pilot, zone and hours. Then press Send", "选好飞船、驾驶员、区域和时长，再点击“出发”",
+                      "Escolha nave, piloto, zona e horas. Depois, aperte Enviar", "우주선, 조종사, 구역, 시간을 고르고 '보내기' 누르기", "船、操縦士、場所、時間を選んで「送り出す」を押そう"),
+    "gd_h_route": ("Para empezar vale lo que ya sale elegido: en la órbita baja casi no hay peligro.", "What's already picked is fine to start with: low orbit is almost risk-free.", "第一次用默认选项就好：近地轨道几乎没有危险。",
+                   "Para começar serve o que já vem escolhido: na órbita baixa quase não há perigo.", "처음에는 이미 골라진 대로도 괜찮습니다. 저궤도는 거의 위험하지 않습니다.", "最初は選ばれているままで大丈夫です。低軌道ならほとんど危険はありません。"),
     "help_k_routes": ("Rutas entre mundos", "Routes between worlds", "星际航线", "Rotas entre mundos", "세계를 잇는 항로", "世界をつなぐ航路"),
     "ui_routes": ("Rutas", "Routes", "航线", "Rotas", "항로", "航路"),
     "route_sub": ("Manda una nave con un robot al mando. Cuanto más lejos y más horas, más trae y más arriesga.",

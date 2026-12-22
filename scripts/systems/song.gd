@@ -483,9 +483,24 @@ func _transmitter(panel: Control) -> void:
 func companion_tick(robot: Node, delta: float) -> bool:
 	return stage != null and robot.duty() == "song" and stage.move(robot, delta)
 
+## Práctica «song»: sentarse junto a la piedra, elegir cuatro frases y cantar.
+func guide_practice(_what: String, guide: RefCounted) -> Dictionary:
+	if stage != null:
+		return guide._step("wait:song", "gd_song_hear", {}, {"wait": true})
+	if world.hud.window_kind() == "song_panel":
+		var left: int = world.hud.window.mix.filter(func(s): return s.p == "").size()
+		var at := {"window": "song_panel", "hint": tr("gd_h_song")}
+		if left > 0:
+			return guide._step("press:phrase:%d" % left, "gd_song_pick", {"n": left}, at.merged({"focus": {"button": "song:phrase"}}))
+		return guide._step("press:sing", "gd_song_sing", {}, at.merged({"focus": {"button": "song:sing"}}))
+	if not stone.visible or not ready_to_sing():
+		return {}
+	return guide._step("act:song", "gd_song_go", {}, {"pos": stone_pos(), "keys": "E", "name": tr("song_stone"), "size": 1.0})
+
 func check(cond: String) -> bool:
 	match cond:
 		"ready": return ready_to_sing() and int(state.get("count", 0)) == 0
+		"singing": return stage != null
 		"voices": return int(state.get("count", 0)) > 0 and not band().is_empty()
 		"book": return not state.get("found", {}).is_empty()
 		"robots_sang": return state.get("last", []).any(func(s): return not s.v.is_empty())

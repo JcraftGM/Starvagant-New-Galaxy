@@ -174,7 +174,9 @@ func section(text: String, parent: Control) -> void:
 	parent.add_child(h)
 
 ## Le pone a un botón el nombre por el que lo pide la guía (`focus.button`) y lo resalta si le toca.
+## Un nombre acabado en «:» pide a todos los que empiecen así, para que elija el jugador.
 func _mark(c: Control, id: String) -> void:
 	c.set_meta("guide", id)
-	if hud.tutorial.focus("button") == id:
+	var want: String = hud.tutorial.focus("button")
+	if want == id or (want.ends_with(":") and id.begins_with(want)):
 		UiTheme.glow(c)

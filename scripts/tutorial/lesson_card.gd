@@ -17,6 +17,7 @@ var _title: Label
 var _text: Label
 var _do_row: HBoxContainer
 var _do_mark: TextureRect
+var _guide: Button              # «Guíame», si se puede practicar y no se está haciendo ya
 var _tween: Tween
 
 func _init() -> void:
@@ -58,16 +59,31 @@ func _ready() -> void:
 	_do_row = HBoxContainer.new()
 	_do_row.add_theme_constant_override("separation", 8)
 	v.add_child(_do_row)
+	_guide = UiTheme.icon_button("arrow", tr("gd_guide_me"), func():
+		var l := _lesson
+		_leave(true)
+		hud.tutorial.guide_lesson(l))
+	_guide.focus_mode = Control.FOCUS_NONE
+	_guide.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_guide.add_theme_font_size_override("font_size", 15)
+	v.add_child(_guide)
 
 ## Un texto con saltos de línea tarda un fotograma en saber lo que ocupa: si la tarjeta salió
 ## más alta de la cuenta, se encoge y se vuelve a centrar.
 func _fit() -> void:
-	if size.y <= get_combined_minimum_size().y + 1.0:
-		return
-	var x := position.x
-	size = Vector2.ZERO
-	hud.place(self, Control.PRESET_CENTER_LEFT, 16)
-	position.x = x
+	if size.y > get_combined_minimum_size().y + 1.0:
+		var x := position.x
+		size = Vector2.ZERO
+		hud.place(self, Control.PRESET_CENTER_LEFT, 16)
+		position.x = x
+	_dock()
+
+## A media altura o, si la ficha de estado ha crecido hasta ahí (la noche, la tripulación, las
+## rutas…), justo debajo.
+func _dock() -> void:
+	var y := maxf((hud.root.size.y - size.y) * 0.5, hud.part_rect("status").end.y + 12.0)
+	if absf(position.y - y) > 0.5:
+		position.y = y
 
 func show_lesson(l: Dictionary) -> void:
 	_lesson = l
@@ -82,8 +98,10 @@ func show_lesson(l: Dictionary) -> void:
 	_text.text = Lessons.text(l.id, "text")
 	for c in _do_row.get_children():
 		c.queue_free()
-	var act: String = Lessons.text(l.id, "do")
+	# Si se está practicando, qué hacer ya lo dice la guía: la tarjeta cuenta solo la idea.
+	var act: String = Lessons.text(l.id, "do") if not hud.tutorial.practices.covers(l.id) else ""
 	var has_do := act != ""
+	_guide.visible = hud.tutorial.can_guide(l)
 	_do_row.visible = has_do
 	if has_do:
 		_do_mark = UiTheme.tex_rect(UiTheme.glyph("checkbox_off"), 18, UiTheme.PINK)
@@ -102,6 +120,7 @@ func show_lesson(l: Dictionary) -> void:
 		_tween.kill()
 	modulate.a = 0.0
 	hud.place(self, Control.PRESET_CENTER_LEFT, 16)
+	_dock()
 	var x0 := position.x
 	position.x = x0 - 60.0
 	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -146,6 +165,9 @@ func complete() -> void:
 		_do_mark.modulate = UiTheme.GREEN
 	modulate.a = 1.0
 	_out(1.1, false)
+
+func leave() -> void:
+	_leave(false)
 
 func _leave(by_player: bool) -> void:
 	if _busy:

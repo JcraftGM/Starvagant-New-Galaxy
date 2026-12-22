@@ -1,9 +1,9 @@
 {
  "lessons": [
-  {"id": "eco_cap", "topic": "colony", "icon": "bld_warehouse", "when": ["sys:economy:full"], "done": ["did:build:warehouse"], "keys": "B"},
-  {"id": "eco_modes", "topic": "colony", "icon": "bld_solar", "when": ["free", "sys:economy:modes"], "done": ["sys:economy:moded"], "keys": "E"},
+  {"id": "eco_cap", "topic": "colony", "icon": "bld_warehouse", "when": ["sys:economy:full"], "done": ["did:build:warehouse"], "keys": "B", "now": true, "guide": "pin:build:warehouse"},
+  {"id": "eco_modes", "topic": "colony", "icon": "bld_solar", "when": ["free", "sys:economy:modes"], "done": ["sys:economy:moded"], "keys": "E", "guide": "upgrade"},
   {"id": "eco_near", "topic": "colony", "icon": "bld_refinery", "when": ["free", "sys:economy:pair"], "until": ["sys:economy:linked"]},
-  {"id": "eco_post", "topic": "explore", "icon": "eco_post", "when": ["free", "sys:economy:post_lost"], "done": ["sys:economy:post"], "keys": "E"},
-  {"id": "eco_orders", "topic": "colony", "icon": "item_titanium_coin", "when": ["free", "quest_done:f07", "sys:economy:orders"], "done": ["did:eco:order_take"], "keys": "E"}
+  {"id": "eco_post", "topic": "explore", "icon": "eco_post", "when": ["free", "sys:economy:post_lost"], "done": ["sys:economy:post"], "keys": "E", "guide": "post"},
+  {"id": "eco_orders", "topic": "colony", "icon": "item_titanium_coin", "when": ["free", "quest_done:f07", "sys:economy:orders"], "done": ["did:eco:order_take"], "keys": "E", "guide": "order"}
  ]
 }

@@ -11,14 +11,17 @@ extends Node
 ##   piezas  de la misión del Reactor a la del Motor de salto: busca cada pieza y resuelve su reto
 ##           andando de verdad (el resto, con atajos) y dice cuánto se tarda en cada una
 ##   robots  las misiones personales de los ocho robots, con los mismos atajos
+##   manos   nada por su cuenta: hace el paso que marque la guía. Lo usa sys_practicas.gd
 ##   metas   no juega: pide la guía para cada edificio, receta y mejora en varios momentos
 ## Con --planet=ceniza (o nacar, umbra) «todo» empieza ahí, con lo anterior dado por hecho, y
 ## acaba al viajar al planeta siguiente: así los cuatro tramos se prueban a la vez.
 ## Con --ritmo=1 lee cada paso, mira los menús y no corre. Con 2 o 3, el doble o el triple de
 ## despacio: más o menos lo que tarda alguien que juega por primera vez.
+## Las prácticas que salen en «todo» se hacen, menos la grieta, que se aparta con G.
 ## Termina con «[jugador] BIEN» o «[jugador] MAL» y el código de salida 0 o 1.
 
 const Guide := preload("res://scripts/tutorial/guide.gd")
+const Practices := preload("res://scripts/tutorial/practices.gd")
 const BuildingScript := preload("res://scripts/entities/building.gd")
 const FILLER := ["tree", "bush", "rock", "log", "ore_copper", "ore_iron", "crystal", "flower", "scrap", "shroom", "glowtree"]
 const LIMIT := {"act1": 150.0, "todo": 90.0, "robots": 90.0, "piezas": 200.0}    # segundos sin avanzar que se dan por atasco
@@ -113,6 +116,11 @@ func _physics_process(delta: float) -> void:
 	_act_cd -= delta
 	if _t < 1.5:
 		return
+	if mode == "manos":
+		step = hud.tutorial.step if hud.tutorial.guide_visible() and w.interior == null else {}
+		if not step.is_empty():
+			_do(step)
+		return
 	if mode == "metas":
 		_goals()
 		return
@@ -143,7 +151,7 @@ func _physics_process(delta: float) -> void:
 				_press(_button(hud.tutorial.summary, [tr("gd_end_go"), tr("gd_recap_go")]))
 		return
 	if mode != "act1":
-		if not hud.tutorial.guide_visible():
+		if not hud.tutorial.guide_visible() or Practices.on() == "rift":
 			hud.tutorial.toggle_guide()
 			return
 		_shortcuts()
@@ -301,8 +309,8 @@ func _do(s: Dictionary) -> void:
 				_key("interact", 0.6)
 		"press":    # un botón de la ventana abierta
 			_press(_button(hud.window, [s.focus.button]))
-		"key":
-			_key(s.action, 1.0)
+		"key":      # «key:routes»: la tecla de una acción
+			_key(s.sig.get_slice(":", 1), 1.0)
 		_:
 			if not w.systems.bot_step(s, self):
 				_problem("el jugador automático no sabe hacer «%s»" % s.sig)
@@ -494,8 +502,27 @@ func _jump(to: Vector3) -> void:
 func _key(action: String, cd: float = 0.5) -> void:
 	if _act_cd > 0.0:
 		return
-	_act_cd = cd * maxf(1.0, _pace * 2.0)
+	# Quien va despacio también lleva el compás: los pulsos de una cerradura no esperan.
+	_act_cd = cd * (1.0 if _sig.begins_with("lock:") else maxf(1.0, _pace * 2.0))
 	hud.press_action(action)
+
+## Un toque con el botón derecho donde se ve en la pantalla un punto del mundo.
+func _right_click(at: Vector3) -> void:
+	if _act_cd > 0.0:
+		return
+	var cam: Camera3D = w.camera_rig.camera
+	var sp := cam.unproject_position(at)
+	if cam.is_position_behind(at) or not hud.root.get_viewport_rect().grow(-60.0).has_point(sp):
+		_go(at, 4.0)
+		return
+	_act_cd = maxf(1.0, _pace * 2.0)
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_RIGHT
+		ev.pressed = down
+		ev.position = sp
+		ev.global_position = sp
+		get_viewport().push_input(ev, true)
 
 func _press(b) -> bool:
 	if b == null or _act_cd > 0.0:
@@ -512,10 +539,10 @@ func _press(b) -> bool:
 	b.pressed.emit()
 	return true
 
-## Botón con uno de estos textos; si hay varios, uno que se pueda pulsar.
-## Un botón por su texto o por el nombre que le puso la ventana (WindowBase._mark).
+## Un botón por su texto o por el nombre que le puso la ventana (WindowBase._mark); un nombre
+## acabado en «:» vale por todos los que empiezan así. Si hay varios, uno que se pueda pulsar.
 func _button(root: Node, texts: Array) -> Button:
-	var known := func(n): return n is Button and (n.text in texts or n.get_meta("guide", "") in texts)
+	var known := func(n): return n is Button and ((n.text != "" and n.text in texts) or texts.any(func(t): return n.get_meta("guide", "") == t or (t.ends_with(":") and n.get_meta("guide", "").begins_with(t))))
 	var on := _find(root, func(n): return known.call(n) and not n.disabled)
 	return on if on != null else _find(root, known)
 
@@ -599,9 +626,9 @@ var _hunted := {}               # pieza -> segundos buscando y resolviendo
 var _walked := 0.0
 var _last_p := Vector3.INF
 
-## Un paso para buscar una pieza: se hace andando, sin saltos ni reloj adelantado.
+## Un paso para buscar una pieza o de una práctica: se hace andando, sin saltos ni reloj adelantado.
 func _on_foot() -> bool:
-	return mode == "piezas" and step.get("scan", "") == "part"
+	return mode == "manos" or (mode == "piezas" and step.get("scan", "") == "part")
 
 ## Empieza con lo anterior al Reactor hecho y acaba con las ocho piezas. true si ha terminado.
 func _hunt() -> bool:

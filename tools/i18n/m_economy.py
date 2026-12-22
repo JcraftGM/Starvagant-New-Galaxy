@@ -1,6 +1,7 @@
 # Economía con decisiones (docs/mecanicas/economy.md). (es, en, zh, pt, ko, ja)
 
 ARTICLES = {
+    "eco_post": ("el puesto de trueque", "the trading post", "o posto de troca"),
     "bld_warehouse": ("un Almacén", "a Warehouse", "um Armazém"),
 }
 
@@ -174,6 +175,10 @@ S6 = {
     "order_from": ("Encargo de {x}", "Order from {x}", "{x} 的订单", "Encomenda de {x}", "{x}의 의뢰", "{x}の依頼"),
     "eco_hours_left": ("quedan {n} h", "{n} h left", "剩 {n} 小时", "faltam {n} h", "{n}시간 남음", "残り{n}時間"),
     "obj_deliver": ("Entregarlo en la baliza", "Hand it in at the beacon", "在信标处交付", "Entregar na baliza", "비컨에 납품하기", "ビーコンで納品"),
+    "gd_post_fix": ("Repara {x}", "Repair {x}", "修复{x}", "Conserte {x}", "{x} 수리하기", "{x}を修理しよう"),
+    "gd_order_go": ("Mira los encargos en la Baliza", "Check the orders at the Camp beacon", "到营地信标查看订单", "Veja as encomendas na Baliza", "캠프 비컨에서 의뢰 살펴보기", "キャンプビーコンで依頼を見よう"),
+    "gd_order_take": ("Elige un encargo y pulsa «Aceptar»", "Choose an order and press Accept", "选一个订单，点击“接受”", "Escolha uma encomenda e aperte Aceitar", "의뢰를 골라 '수락' 누르기", "依頼を選んで「引き受ける」を押そう"),
+    "gd_mode_pick_one": ("Elige una de las dos mejoras", "Pick one of the two upgrades", "两种改装中选一种", "Escolha uma das duas melhorias", "두 개조 중 하나 고르기", "二つの改造から一つ選ぼう"),
     "gd_deliver": ("Lleva a la baliza lo que pide el encargo: {x}", "Take what the order asks for to the beacon: {x}", "把订单要求的东西带到信标：{x}", "Leve à baliza o que a encomenda pede: {x}", "의뢰품을 비컨으로 가져가세요: {x}", "依頼の品をビーコンへ届けよう：{x}"),
     "gd_deliver_now": ("Pulsa «Entregar»", "Press “Deliver”", "点击“交付”", "Aperte “Entregar”", "‘납품’을 누르세요", "「納品する」を押そう"),
 
@@ -195,12 +200,12 @@ S6 = {
                           "ソーラーパネルや抽出機を開き、二つの改造から一つを選びましょう。どちらにも代償があります。同じ機械でも別々の改造にできます。"),
     "ls_eco_modes_do": ("Elige una mejora", "Pick an upgrade", "选择一种改装", "Escolha uma melhoria", "개조 고르기", "改造を選ぶ"),
     "ls_eco_near_title": ("Buenos vecinos", "Good neighbours", "好邻居", "Bons vizinhos", "좋은 이웃", "よき隣人"),
-    "ls_eco_near_text": ("Una máquina pegada a la que la abastece trabaja un 15 % más rápido: la Refinería junto a un Extractor, por ejemplo. Una barra verde las une al construir.",
-                         "A machine right next to its supplier works 15% faster: a Refinery beside an Extractor, for example. A green bar links them while you build.",
-                         "机器紧邻供料建筑时快 15%，例如精炼厂挨着提取器。建造时会有绿色连线。",
-                         "Uma máquina encostada em quem a abastece trabalha 15 % mais rápido: a Refinaria ao lado de um Extrator, por exemplo. Uma barra verde as une na construção.",
-                         "재료를 대는 건물 바로 옆의 기계는 15% 빨라집니다. 추출기 옆의 정제소처럼요. 지을 때 초록 막대로 이어집니다.",
-                         "供給元のすぐ隣にある機械は15%速く動きます。抽出機の隣の精錬所などです。建てるとき、緑の線でつながって見えます。"),
+    "ls_eco_near_text": ("Una máquina pegada a la que la abastece trabaja un {near_pct} % más rápido: la Refinería junto a un Extractor, por ejemplo. Una barra verde las une al construir.",
+                         "A machine right next to its supplier works {near_pct}% faster: a Refinery beside an Extractor, for example. A green bar links them while you build.",
+                         "机器紧邻供料建筑时快 {near_pct}%，例如精炼厂挨着提取器。建造时会有绿色连线。",
+                         "Uma máquina encostada em quem a abastece trabalha {near_pct} % mais rápido: a Refinaria ao lado de um Extrator, por exemplo. Uma barra verde as une na construção.",
+                         "재료를 대는 건물 바로 옆의 기계는 {near_pct}% 빨라집니다. 추출기 옆의 정제소처럼요. 지을 때 초록 막대로 이어집니다.",
+                         "供給元のすぐ隣にある機械は{near_pct}%速く動きます。抽出機の隣の精錬所などです。建てるとき、緑の線でつながって見えます。"),
     "ls_eco_post_title": ("Un sitio donde gastar", "Somewhere to spend", "花钱的地方", "Um lugar para gastar", "돈 쓸 곳", "使い道ができた"),
     "ls_eco_post_text": ("Repara la sonda del mapa y será un puesto de trueque. Vende lo que te sobra y compra lo que aquí no hay: cuanto más repitas, peor precio.",
                          "Repair the probe on your map and it becomes a trading post. Sell what you don't need and buy what isn't found here: the more you repeat, the worse the price.",

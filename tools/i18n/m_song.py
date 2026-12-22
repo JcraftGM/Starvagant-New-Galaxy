@@ -45,6 +45,13 @@ INSTRUMENTS = {
 }
 
 S6 = {
+    "song_stone": ("Piedra que brilla", "Glowing stone", "发光的石头", "Pedra que brilha", "빛나는 돌", "光る石"),
+    "gd_song_go": ("Siéntate en la piedra que brilla, junto a la baliza", "Sit on the glowing stone by the beacon", "坐到信标旁发光的石头上", "Sente-se na pedra que brilha, junto à baliza", "비컨 옆 빛나는 돌에 앉기", "ビーコンのそばの光る石に座ろう"),
+    "gd_song_pick": ("Elige las frases que más te gusten. Faltan {n}", "Pick the phrases you like best. {n} to go", "挑选你喜欢的乐句，还差 {n} 段", "Escolha as frases de que mais gostar. Faltam {n}", "마음에 드는 악구 고르기: {n}개 남음", "好きなフレーズを選ぼう：あと{n}つ"),
+    "gd_song_sing": ("Pulsa «Tocar»", "Press Play it", "点击“演奏”", "Aperte Tocar", "'연주하기' 누르기", "「演奏する」を押そう"),
+    "gd_song_hear": ("Escucha tu canción", "Listen to your song", "听听你的歌", "Ouça sua canção", "내 노래 듣기", "自分の歌を聴こう"),
+    "gd_h_song": ("No hay ninguna mezcla mala. Si quieres, elige también quién toca cada frase.", "There are no bad mixes. If you like, choose who plays each phrase too.", "怎么搭配都不会错。愿意的话，也可以选谁来演奏每段乐句。",
+                  "Não há mistura ruim. Se quiser, escolha também quem toca cada frase.", "나쁜 조합은 없습니다. 원하면 악구마다 누가 연주할지도 고르세요.", "悪い組み合わせはありません。よければ、誰が演奏するかも選びましょう。"),
     "song_title": ("La canción de las ocho voces", "The song of eight voices", "八声之歌", "A canção das oito vozes", "여덟 목소리의 노래", "八つの声の歌"),
     "song_how": ("Elige cuatro frases y decide quién toca cada una. Suena al momento.",
                  "Pick four phrases and decide who plays each one. You hear it right away.",

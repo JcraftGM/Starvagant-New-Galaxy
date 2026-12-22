@@ -9,18 +9,24 @@ extends Node
 ##   until   lo mismo, pero solo cuenta mientras la tarjeta está en pantalla
 ##   keys    teclas de lo que hay que hacer      spot    parte de la interfaz que se ilumina
 ##   urgent  se cuela en la cola                 during  «placing»: sale mientras se construye
+##   now     va de lo que se está haciendo ahora: pasa delante de lo que puede esperar
+##   guide   lo que hace el botón «Guíame»: una práctica (practices.gd) o «pin:build:<edificio>»
 ##   quiet   no saca tarjeta: va directa a la ayuda (F1)
+##   inside  sale dentro de un lugar cerrado (una grieta); las demás esperan fuera
 ##
 ## Una lección espera su turno mientras se cumpla `when`; si su momento pasa sin haber salido,
-## queda como «nueva» en la ayuda y tiene otra oportunidad la próxima vez que se cumpla.
+## queda como «nueva» en la ayuda y tiene otra oportunidad la próxima vez que se cumpla. La que
+## presenta una práctica sale cuando empieza la práctica, y mientras dura solo salen las suyas y
+## lo que no puede esperar.
 ## Estado por lección en Game.guide_state.lessons: s = new | seen | done, n = veces mostrada.
 
 const Card := preload("res://scripts/tutorial/lesson_card.gd")
 const StationPanel := preload("res://scripts/ui/station_panel.gd")
-const TOPICS := ["survive", "colony", "explore", "robots", "travel"]
-const GAP := 24.0              # respiro entre dos tarjetas en los primeros pasos…
-const GAP_FREE := 45.0         # …y después, cuando ya se juega a su aire
-const URGENT_GAP := 3.0        # lo urgente espera solo esto
+const TOPICS := ["survive", "colony", "night", "explore", "robots", "travel"]
+# Segundos sin ninguna tarjeta antes de que salga otra: de la práctica en marcha, urgente, de lo
+# que se está haciendo ahora y del resto.
+const CALM := [2.0, 3.0, 24.0, 24.0]           # en los primeros pasos…
+const CALM_FREE := [2.0, 3.0, 12.0, 45.0]      # …y después, cuando ya se juega a su aire
 const AGAIN := 300.0           # una lección sin practicar puede volver a salir tras este rato
 const MAX_SHOWS := 2
 const WATCH := ["probe", "hollow", "altar", "pearl", "vent"]
@@ -32,8 +38,7 @@ var hud: Node
 var skip_known := false        # partida de antes de la guía: lo que ya se vive no se explica
 var card: PanelContainer
 var current := {}
-var _gap := 9.0                # la primera no sale nada más aterrizar
-var _quiet := 0.0              # segundos sin ninguna tarjeta
+var _quiet := 15.0             # segundos sin ninguna tarjeta; la primera no sale nada más aterrizar
 var _waiting: Array = []       # lecciones cuyo momento es ahora
 var _yaw := INF
 var _dist := 0.0
@@ -44,7 +49,9 @@ static func all() -> Array:
 	if _list.is_empty():
 		_list = JSON.parse_string(FileAccess.get_file_as_string("res://data/lessons.json")).lessons
 		for f in DirAccess.get_files_at("res://data/lessons"):
-			_list.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/lessons/" + f)).lessons)
+			if f.ends_with(".json"):
+				for l in JSON.parse_string(FileAccess.get_file_as_string("res://data/lessons/" + f)).lessons:
+					_list.append(l.merged({"sys": f.get_basename()}))
 	return _list
 
 ## Texto de una lección con sus números puestos. part: title, text, do o more; "" si no tiene.
@@ -72,8 +79,13 @@ static func facts() -> Dictionary:
 		"day_min": Data.game.day_hours * Data.game.hour_seconds / 60.0,
 	}
 	var li := Data.system("light")
-	if not li.is_empty():
-		f.merge({"flasks": li.flasks, "s": li.burn, "n": li.charge})
+	var sky := Data.system("sky")
+	f.merge({
+		"flasks": li.flasks, "s": li.burn, "n": li.charge,
+		"trap": b.lamp.modes.trap.trap, "rod": b.rod.rod, "burst": sky.vents.burst, "burn": sky.vents.burn,
+		"near_pct": (Data.system("economy").neighbour.boost - 1.0) * 100.0,
+		"pact_pct": Data.system("rifts").pacts.bonus * 100.0, "trail_m": Data.system("search").trail,
+	})
 	for i in Data.game.phases.size():
 		f["h%d" % (i + 1)] = Data.game.phases[i].end
 	var names := {"robot": {"alloy": "alloy", "circuit": "circuit"},
@@ -107,10 +119,13 @@ func _set_state(id: String, s: String) -> void:
 		Game.guide_state.lessons[id] = {"n": 0}
 	Game.guide_state.lessons[id]["s"] = s
 
-## Apunta que el jugador ya ha hecho algo («craft:bioresin» cuenta también como «craft»).
+## Apunta que el jugador ya ha hecho algo. «mode:solar:blue» cuenta también como «mode:solar» y
+## como «mode».
 func did(kind: String) -> void:
-	Game.guide_state.did[kind.trim_suffix(":")] = true
-	Game.guide_state.did[kind.get_slice(":", 0)] = true
+	kind = kind.trim_suffix(":")
+	while kind != "":
+		Game.guide_state.did[kind] = true
+		kind = kind.substr(0, maxi(0, kind.rfind(":")))
 
 ## Lecciones que aún no se han leído y ya no esperan su turno: la ayuda las marca como nuevas.
 func unread() -> int:
@@ -125,8 +140,10 @@ func restart() -> void:
 	Game.guide_state.did.clear()
 	_waiting.clear()
 	_yaw = INF
-	_gap = 2.0
+	hud.tutorial.practices.restart()
+	current = {}
 	card.dismiss()
+	_quiet = CALM[3] - 2.0
 
 # ------------------------------------------------------------------ bucle
 func tick(delta: float) -> void:
@@ -134,10 +151,9 @@ func tick(delta: float) -> void:
 	if skip_known:
 		skip_known = false
 		for l in all():
-			if state(l.id) == "" and _all(l.when):
+			if state(l.id) == "" and not l.has("sys") and _all(l.when):
 				_set_state(l.id, "seen")
 	if current.is_empty():
-		_gap = maxf(0.0, _gap - delta)
 		_quiet += delta
 	var off: bool = hud.tutorial.mode() == "off"
 	_waiting.clear()
@@ -157,8 +173,11 @@ func tick(delta: float) -> void:
 			_set_state(l.id, "seen" if off else "new")
 		if not l.get("quiet", false):
 			_waiting.append(l)
-	if current.is_empty() and not off:
-		_show_next()
+	if current.is_empty():
+		if not off:
+			_show_next()
+	elif not _fits(current):
+		make_room()
 
 ## ¿Pide hacer algo? Entonces no basta con leerla.
 static func _practice(l: Dictionary) -> bool:
@@ -170,20 +189,31 @@ func _again(l: Dictionary) -> bool:
 	var n := int(e.get("n", 0))
 	return _practice(l) and n > 0 and n < MAX_SHOWS and float(Game.guide_state.t) - float(e.get("at", 0.0)) > AGAIN
 
+## Turno de una lección: 0 la de la práctica en marcha, 1 lo urgente, 2 lo de ahora, 3 lo demás.
+func _rank(l: Dictionary) -> int:
+	if hud.tutorial.practices.covers(l.id):
+		return 0
+	return 1 if l.get("urgent", false) else (2 if l.get("now", false) else 3)
+
+## ¿Es de aquí? Dentro de una grieta no se habla de lo de fuera, ni al revés.
+func _fits(l: Dictionary) -> bool:
+	return (Game.world.interior != null) == l.get("inside", false)
+
 func _show_next() -> void:
 	if _waiting.is_empty() or hud.window != null or hud.talking() or hud.tutorial.summary_open():
 		return
+	var practices: RefCounted = hud.tutorial.practices
 	var pick := {}
+	var best := 4
 	for l in _waiting:
-		var urgent: bool = l.get("urgent", false)
-		if hud.build_ctrl.active and not urgent and l.get("during", "") != "placing":
+		var r := _rank(l)
+		if r >= best or not _fits(l) or practices.leads(l.id) or (r == 3 and practices.on() != ""):
 			continue
-		if urgent:
-			pick = l
-			break
-		if pick.is_empty():
-			pick = l
-	if pick.is_empty() or (_gap > 0.0 and not (pick.get("urgent", false) and _quiet > URGENT_GAP)):
+		if hud.build_ctrl.active and not l.get("urgent", false) and l.get("during", "") != "placing":
+			continue
+		pick = l
+		best = r
+	if pick.is_empty() or _quiet < (CALM if hud.tutorial.act1_on() else CALM_FREE)[best]:
 		return
 	current = pick
 	_set_state(pick.id, "seen")
@@ -191,6 +221,18 @@ func _show_next() -> void:
 	e["n"] = int(e.get("n", 0)) + 1
 	e["at"] = Game.guide_state.t
 	card.show_lesson(pick)
+
+## La tarjeta que haya deja el sitio a algo que no puede esperar y vuelve a la cola, como si no
+## hubiera salido.
+func make_room() -> void:
+	if current.is_empty():
+		return
+	if state(current.id) != "done":
+		_set_state(current.id, "new")
+		Game.guide_state.lessons[current.id]["n"] = int(Game.guide_state.lessons[current.id].get("n", 1)) - 1
+	current = {}
+	_quiet = CALM[0] - 0.5
+	card.leave()
 
 func _on_closed(by_player: bool) -> void:
 	if current.is_empty():
@@ -202,7 +244,6 @@ func _on_closed(by_player: bool) -> void:
 		elif by_player:
 			Game.guide_state.lessons[id]["n"] = MAX_SHOWS
 	current = {}
-	_gap = GAP if hud.tutorial.act1_on() else GAP_FREE
 	_quiet = 0.0
 
 ## Lo que no avisa con una señal se mira aquí.

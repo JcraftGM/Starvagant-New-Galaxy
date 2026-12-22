@@ -63,6 +63,10 @@ func row() -> Dictionary:
 func interaction(_pos: Vector3) -> Dictionary:
 	return {}
 
+## Condición propia de este frente para las lecciones ("sys:sky:…").
+func check(_cond: String) -> bool:
+	return false
+
 ## Paso de la guía para volver a poner en marcha un edificio que este frente ha parado.
 func blocked(_b: Node, _guide: RefCounted) -> Dictionary:
 	return {}

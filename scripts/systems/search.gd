@@ -425,7 +425,7 @@ func draw_map(map: Control) -> void:
 		for b in list:
 			for p in Geometry2D.intersect_polygons(box, wedge(b, 0.5)):
 				var q: PackedVector2Array = to.call(p)
-				o.draw_colored_polygon(q, Color(c, 0.18 if main else 0.05))
+				_fill(o, q, Color(c, 0.18 if main else 0.05))
 				q.append(q[0])
 				if main:
 					o.draw_polyline(q, Color(0.03, 0.07, 0.08, 0.45), 3.0, true)
@@ -442,7 +442,7 @@ func draw_map(map: Control) -> void:
 			var q: PackedVector2Array = to.call(z.poly)
 			for v in q:
 				tag.y = minf(tag.y, v.y)      # el rótulo, por encima de la zona
-			o.draw_colored_polygon(q, Color(c, 0.45))
+			_fill(o, q, Color(c, 0.45))
 			q.append(q[0])
 			o.draw_polyline(q, Color(0.03, 0.07, 0.08, 0.7), 5.0, true)
 			o.draw_polyline(q, c, 2.5, true)
@@ -454,6 +454,11 @@ func draw_map(map: Control) -> void:
 			o.draw_string(font, tag + Vector2(-90, -10), label, HORIZONTAL_ALIGNMENT_CENTER, 180, 13, c if main else Color(c, 0.7))
 	for t in tasks.values():
 		t.draw_map(map)
+
+## Rellena un polígono, si se puede: un recorte casi sin área no tiene triángulos y Godot protesta.
+static func _fill(on: Control, q: PackedVector2Array, c: Color) -> void:
+	if not Geometry2D.triangulate_polygon(q).is_empty():
+		on.draw_colored_polygon(q, c)
 
 func map_legend() -> Array:
 	return [[Color(UiTheme.GOLD, 0.5), "search_map_zone"]] if not here.get("bear", {}).is_empty() else []
@@ -481,7 +486,7 @@ func draw_radar(hud: Node, at: Callable) -> void:
 			var q := PackedVector2Array()
 			for v in p:
 				q.append(at.call(Vector3(v.x, world.player.global_position.y, v.y)))
-			hud.radar.draw_colored_polygon(q, Color(col, fill))
+			_fill(hud.radar, q, Color(col, fill))
 			q.append(q[0])
 			hud.radar.draw_polyline(q, Color(col, line), 1.0, true)
 	for b in list:

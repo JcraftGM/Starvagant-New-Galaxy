@@ -246,12 +246,16 @@ func _build_post() -> void:
 func is_open() -> bool:
 	return here.get("post", false)
 
-## La sonda sale en el mapa cuando se pasa cerca o cuando SOLA la oye, tras los primeros pasos.
+## La sonda sale en el mapa cuando se pasa cerca o cuando SOLA la oye. La primera vez espera a que
+## aparezca el Reactor: antes, con la búsqueda larga recién abierta, sería otra cosa más que atender.
 func _find_post() -> void:
 	if here.get("known", false) or world.interior != null or not started():
 		return
 	var near: bool = world.player.global_position.distance_to(post) < cfg.post.see
-	var heard: bool = float(Game.guide_state.get("t", 0.0)) - float(here.get_or_add("since", Game.guide_state.get("t", 0.0))) > 40.0
+	var heard := false
+	if state.get("told", false) or Game.has_flag("part_reactor"):
+		var t := float(Game.guide_state.get("t", 0.0))
+		heard = t - float(here.get_or_add("since", t)) > 40.0
 	if not near and not heard:
 		return
 	here["known"] = true
@@ -625,7 +629,41 @@ func guide_objective(o: Dictionary, _left: int, guide: RefCounted) -> Dictionary
 	var focus := {"focus": {"button": "order:give"}, "window": "station_panel"}
 	if guide._inside(beacon):
 		return guide._step("press:deliver", "gd_deliver_now", {}, focus)
-	return guide._step("enter:deliver", "gd_deliver", {"x": guide.low(tr("item_" + o.v))}, {"keys": "E", "pos": beacon.global_position, "name": tr("bld_beacon"), "size": beacon.radius, "hint": tr("gd_h_station")})
+	return guide._step("enter:deliver", "gd_deliver", {"x": guide.low(tr("item_" + o.v))}, _at(beacon))
+
+## Prácticas: «post» (reparar el puesto de trueque), «order» (aceptar un encargo) y «upgrade»
+## (elegir una mejora para una máquina).
+func guide_practice(what: String, guide: RefCounted) -> Dictionary:
+	match what:
+		"post":
+			if is_open():
+				return {}
+			if not Game.has_items(cfg.post.cost):
+				return guide._items(cfg.post.cost, guide._a("eco_post"))
+			return guide._step("act:post", "gd_post_fix", {"x": guide._a("eco_post")}, {"pos": post, "keys": "E", "name": tr("eco_post"), "size": POST_SOLID, "tall": 4.0,
+				"cost": cfg.post.cost, "for": guide._a("eco_post")})
+		"order":
+			var beacon: Node = world.colony.find_one("beacon")
+			if beacon == null or not order().is_empty():
+				return {}
+			if guide._inside(beacon):
+				return guide._step("press:order", "gd_order_take", {}, {"focus": {"button": "order:take:"}, "window": "station_panel"})
+			return guide._step("enter:order", "gd_order_go", {}, _at(beacon))
+		"upgrade":
+			var best: Node = null
+			var me: Vector3 = world.player.global_position
+			for b in world.colony.buildings:
+				if b.mode() == "" and b.modes_open() and (best == null or me.distance_to(b.global_position) < me.distance_to(best.global_position)):
+					best = b
+			if best == null:
+				return {}
+			if guide._inside(best):
+				return guide._step("press:mode", "gd_mode_pick_one", {}, {"focus": {"button": "mode:"}, "window": "station_panel"})
+			return guide._step("enter:mode", "gd_mode_go", {"x": guide._a("bld_" + best.id)}, _at(best))
+	return {}
+
+func _at(b: Node) -> Dictionary:
+	return {"keys": "E", "pos": b.global_position, "name": tr("bld_" + b.id), "size": b.radius, "hint": tr("gd_h_station")}
 
 # ------------------------------------------------------------------ en el panel de los edificios
 func station_section(panel: Control, b: Node) -> void:

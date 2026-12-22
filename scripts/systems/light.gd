@@ -539,8 +539,62 @@ func _is_lit(b: Variant, what: String) -> bool:
 func building_status(b: Node) -> String:
 	return "%d s" % int(ceil(lit[b.get_instance_id()].left)) if lit.has(b.get_instance_id()) else ""
 
+# ------------------------------------------------------------------ guía y lecciones
+## Prácticas: «flask» (llenar el primer frasco) y «release» (soltar una luz sobre algo a lo que le
+## haga falta ahora).
+func guide_practice(what: String, guide: RefCounted) -> Dictionary:
+	if what == "flask":
+		if _source.has("no"):
+			return guide._step("wait:sky", "", {}, {"text": _source.no, "wait": true})
+		return guide._step("key:light_store", "gd_light_store", {}, {"keys": "Z", "hint": tr("gd_h_light_store")})
+	var t := useful()
+	if t.is_empty():
+		return {}
+	if color() != t.color:
+		var i := flasks().find(t.color)
+		return guide._step("key:flask_%d" % (i + 1), "gd_light_pick", {"n": i + 1}, {"keys": str(i + 1)})
+	var mark := {"pos": t.pos, "name": t.name, "size": t.size, "hint": tr("gd_h_light_use")}
+	if goal.get("what", "") != t.what:
+		return guide._step("light:go", "gd_light_go", {"x": t.x}, mark)
+	return guide._step("key:light_use", "gd_light_use", {"x": t.x}, mark.merged({"keys": "T", "action": "light_use"}))
+
+## Lo más cercano a lo que hoy le serviría alguna luz de los frascos, a menos de `guide_near`
+## metros: {color, what, pos, x: nombre con artículo, name, size}, o {}. Un panel solo cuenta si
+## el sol no le llega ya.
+func useful() -> Dictionary:
+	if not has() or world.interior != null:
+		return {}
+	var guide: RefCounted = world.hud.tutorial.guide
+	var me: Vector3 = world.player.global_position
+	var best := {}
+	var bd: float = cfg.guide_near
+	var tried := {}
+	for c: String in flasks():
+		if c == "" or tried.has(c):
+			continue
+		tried[c] = true
+		var kinds: Array = guide.natives(world.planet_id).filter(func(k): return thing_effect(k, c) != "")
+		var t: Dictionary = guide._nearest(kinds) if not kinds.is_empty() else {}
+		if not t.is_empty() and flat(t.p, me) < bd:
+			bd = flat(t.p, me)
+			best = {"color": c, "what": thing_effect(t.k, c), "pos": t.p, "x": guide._a("thing_" + t.k), "name": tr("thing_" + t.k), "size": maxf(Kinds.collide_radius(t.k) * t.s, 0.6)}
+		for b in world.colony.buildings:
+			var what := building_effect(b, c)
+			if what == "" or lit.has(b.get_instance_id()) or flat(b.global_position, me) >= bd or (what == "solar" and Clock.solar_factor() > 0.4):
+				continue
+			bd = flat(b.global_position, me)
+			best = {"color": c, "what": what, "pos": b.global_position, "x": guide._a("bld_" + b.id), "name": tr("bld_" + b.id), "size": b.radius}
+	return best
+
+func bot_step(step: Dictionary, bot: Node) -> bool:
+	if step.sig != "light:go":
+		return false
+	bot._go(step.pos, step.size + 0.8)
+	return true
+
 func check(cond: String) -> bool:
 	match cond:
+		"useful": return not useful().is_empty()
 		"has": return has()
 		"full": return has() and flasks().any(func(c): return c != "")
 		"used": return int(state.get("used", 0)) > 0

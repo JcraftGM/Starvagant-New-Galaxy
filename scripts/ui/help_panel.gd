@@ -1,17 +1,20 @@
 extends WindowBase
 ## Ayuda (F1): los controles y todas las lecciones, por temas, para releerlas cuando se
 ## quiera. Las que aún no han salido se resumen en una línea para no adelantar nada, con un
-## botón para verlas todas. Abajo se elige cuánta ayuda da el juego.
+## botón para verlas todas; las que se pueden practicar ahora mismo llevan «Guíame». Abajo se elige
+## cuánta ayuda da el juego.
 
 const Lessons := preload("res://scripts/tutorial/lessons.gd")
 const Card := preload("res://scripts/tutorial/lesson_card.gd")
 const Tutorial := preload("res://scripts/ui/tutorial.gd")
+## Teclas, texto y, si todavía no sirven para nada, la condición para enseñarlas (las de lessons.gd).
 const CONTROLS := [
 	["W+A+S+D", "help_k_move"], ["Shift", "help_k_sprint"], ["E", "help_k_use"], ["Space", "help_k_pulse"],
 	["F", "help_k_scan"], ["Q+R", "help_k_rotate"], ["Wheel", "help_k_zoom"], ["B", "help_k_build"],
 	["Tab", "help_k_inventory"], ["M", "help_k_map"], ["J", "help_k_journal"], ["C", "help_k_robots"],
 	["V", "help_k_vehicle"], ["G", "help_k_guide"], ["N", "help_k_routes", "sys:routes:open"], ["Enter", "help_k_dialog"], ["F1", "help_k_help"],
-	["Esc", "help_k_menu"], ["Z", "help_k_store", "lantern"], ["T", "help_k_light", "lantern"], ["1+2+3", "help_k_flask", "lantern"],
+	["Esc", "help_k_menu"], ["Rmb", "help_k_crew", "robots:1"],
+	["Z", "help_k_store", "sys:light:has"], ["T", "help_k_light", "sys:light:has"], ["1+2+3", "help_k_flask", "sys:light:has"],
 ]
 static var _last_page := 0
 static var _show_all := false
@@ -90,8 +93,7 @@ func _controls() -> void:
 	g.add_theme_constant_override("v_separation", 10)
 	page_box.add_child(g)
 	for c in CONTROLS:
-		# Teclas de algo que todavía no sirve: una condición de una mecánica o una mejora que falta
-		if c.size() > 2 and not (Game.world.systems.check(c[2]) if c[2].begins_with("sys:") else Game.has_upgrade(c[2])):
+		if c.size() > 2 and not hud.tutorial.lessons.check(c[2]):
 			continue
 		var h := HBoxContainer.new()
 		h.custom_minimum_size = Vector2(410, 0)
@@ -127,6 +129,15 @@ func _lesson(l: Dictionary) -> void:
 		hud.tutorial.lessons.mark(l.id, "seen")
 	elif state == "done":
 		th.add_child(UiTheme.tex_rect(UiTheme.glyph("check"), 15, UiTheme.GREEN))
+	if hud.tutorial.can_guide(l):
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		th.add_child(gap)
+		var b := UiTheme.icon_button("arrow", tr("gd_guide_me"), func():
+			hud.tutorial.guide_lesson(l)
+			hud.close_window())
+		b.add_theme_font_size_override("font_size", 14)
+		th.add_child(b)
 	v.add_child(UiTheme.wrap(Lessons.text(l.id, "text"), 15, Color("d8e8e4"), 780))
 	var act := Lessons.text(l.id, "do")
 	if act != "":

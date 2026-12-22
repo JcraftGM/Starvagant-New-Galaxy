@@ -64,6 +64,21 @@ S6 = {
 
     # ------------------------------------------------------------------ ayuda (F1)
     "help_k_store": ("Guardar luz en un frasco", "Store light in a flask", "把光装进小瓶", "Guardar luz em um frasco", "병에 빛 담기", "小瓶に光をためる"),
+    # ------------------------------------------------------------------ prácticas
+    "gd_light_store": ("Guarda esta luz en un frasco", "Store this light in a flask", "把这道光装进小瓶", "Guarde esta luz em um frasco", "이 빛을 병에 담기", "この光を小瓶にためよう"),
+    "gd_h_light_store": ("No te muevas mientras se llena. Tiene que ser a cielo abierto: bajo los árboles gigantes no llega la luz.",
+                         "Don't move while it fills. It has to be under the open sky: the light doesn't reach below giant trees.",
+                         "装满之前别动。必须在露天处：巨树之下照不到天光。",
+                         "Não se mexa enquanto ele enche. Tem que ser a céu aberto: debaixo das árvores gigantes a luz não chega.",
+                         "차오르는 동안 움직이지 마세요. 트인 하늘 아래여야 합니다. 거대한 나무 밑에는 빛이 닿지 않습니다.",
+                         "たまるまで動かないで。空が開けた場所で行いましょう。巨木の下には光が届きません。"),
+    "gd_light_pick": ("Elige el frasco {n}", "Choose flask {n}", "选择 {n} 号小瓶", "Escolha o frasco {n}", "{n}번 병 고르기", "{n}番の小瓶を選ぼう"),
+    "gd_light_go": ("Lleva la luz hasta {x}", "Take the light to {x}", "把光带到{x}旁边", "Leve a luz até {x}", "{x} 앞으로 빛 가져가기", "光を{x}の前まで運ぼう"),
+    "gd_light_use": ("Suelta la luz sobre {x}", "Release the light on {x}", "对{x}放出光", "Solte a luz sobre {x}", "{x}에 빛 쓰기", "{x}に光を放とう"),
+    "gd_h_light_use": ("Ponte delante y muy cerca. Encima de la E se lee lo que va a pasar.", "Stand close, right in front of it. What will happen is written above the E.", "靠近并站到它正前方。E 的上方会写明效果。",
+                       "Chegue bem perto, de frente. Acima do E está escrito o que vai acontecer.", "바로 앞에 가까이 서세요. E 위에 어떤 일이 일어날지 나옵니다.", "すぐ目の前に立ちましょう。E の上に、何が起きるか表示されます。"),
+
+    # ------------------------------------------------------------------ ayuda
     "help_k_light": ("Soltar la luz elegida", "Release the chosen light", "放出选中的光", "Soltar a luz escolhida", "고른 빛 쓰기", "選んだ光を放つ"),
     "help_k_flask": ("Elegir frasco", "Choose a flask", "选择小瓶", "Escolher frasco", "병 고르기", "小瓶を選ぶ"),
 

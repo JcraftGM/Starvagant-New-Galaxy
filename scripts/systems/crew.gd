@@ -14,6 +14,7 @@ const Bubble := preload("res://scripts/ui/speech_bubble.gd")
 const Fx := preload("res://scripts/entities/fx.gd")
 const CompanionScript := preload("res://scripts/entities/companion.gd")
 const ORDERS := ["follow", "work", "wait", "home"]      # las cuatro de la rueda
+const SIGHT := 13.0           # metros a los que se puede señalar algo sin que se salga de la pantalla
 
 var spots: Node3D
 var talk: Node
@@ -780,8 +781,47 @@ func guide_objective(o: Dictionary, _left: int, guide: RefCounted) -> Dictionary
 		return guide._step("crew:vigia", "gd_crew_vigia", {}, {"keys": tr("key_rmb"), "hint": tr("gd_h_crew_vigia")})
 	return {}
 
-func bot_step(step: Dictionary, _bot: Node) -> bool:
-	if step.sig == "crew:vigia":
-		order("vigia", "home")
-		return true
-	return false
+## Práctica «crew»: llevarse al robot libre más cercano y mandarle a lo primero que haya a mano, un
+## sitio de los suyos o algo que recoger.
+func guide_practice(_what: String, guide: RefCounted) -> Dictionary:
+	var me: Vector3 = world.player.global_position
+	var team := party()
+	if team.is_empty():
+		var who: Node = null
+		for c in Game.companions:
+			var n := robot(c.id)
+			if n != null and n.visible and n.duty() == "" and (who == null or flat(n.global_position, me) < flat(who.global_position, me)):
+				who = n
+		if who == null:
+			return {}
+		var it := {"node": who, "pos": who.global_position, "name": who.info.name, "size": 0.7}
+		if flat(who.global_position, me) > SIGHT:
+			return guide._step("crew:find", "gd_crew_find", {"n": who.info.name}, it)
+		return guide._step("crew:join", "gd_crew_join", {"n": who.info.name}, it.merged({"keys": tr("key_rmb"), "hint": tr("gd_h_crew_join")}))
+	var at := {}
+	for s in spots.list:
+		var d := flat(s.global_position, me)
+		if s.wants_robot() and s.fits(team[0]) and d < 70.0 and d < at.get("d", INF):
+			at = {"d": d, "pos": s.global_position, "x": guide._a("crew_kind_" + s.kind), "name": tr("crew_kind_" + s.kind), "size": 2.6}
+	if at.is_empty():
+		var kinds := []
+		for t in CompanionScript.TASK_KINDS:
+			if _taste(team[0], t) >= 1.0:
+				kinds.append_array(CompanionScript.TASK_KINDS[t].filter(func(k): return Clock.phase in Kinds.get_kind(k).get("need", [Clock.phase])))
+		var t: Dictionary = guide._nearest(kinds)
+		if t.is_empty():
+			return {}
+		at = {"d": flat(t.p, me), "pos": t.p, "x": guide._a("thing_" + t.k), "name": tr("thing_" + t.k), "size": 1.2}
+	var mark := {"pos": at.pos, "name": at.name, "size": at.size}
+	if at.d > SIGHT:
+		return guide._step("crew:go", "gd_go", {"x": at.x}, mark)
+	return guide._step("crew:send", "gd_crew_send", {"x": at.x, "n": Data.robots[team[0]].name}, mark.merged({"keys": tr("key_rmb"), "hint": tr("gd_h_crew_send")}))
+
+## El jugador automático usa el botón derecho de verdad: donde se ve en la pantalla lo que marca la guía.
+func bot_step(step: Dictionary, bot: Node) -> bool:
+	match step.sig:
+		"crew:vigia": order("vigia", "home")
+		"crew:find", "crew:go": bot._go(step.pos, SIGHT - 2.0)
+		"crew:join", "crew:send": bot._right_click(step.pos + Vector3.UP * (1.1 if step.sig == "crew:join" else 0.0))
+		_: return false
+	return true

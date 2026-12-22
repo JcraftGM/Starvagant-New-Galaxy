@@ -1,6 +1,8 @@
-{"lessons": [
-  {"id": "rift", "topic": "explore", "icon": "glyph:star", "when": ["sys:rifts:open"], "done": ["did:rift:enter"], "urgent": true},
-  {"id": "rift_seal", "topic": "explore", "icon": "glyph:battery", "when": ["sys:rifts:room"], "done": ["did:rift:leave", "did:rift:fall"], "urgent": true},
-  {"id": "rift_rest", "topic": "explore", "icon": "glyph:target", "when": ["sys:rifts:rest"], "done": ["did:rift:rest:2"], "urgent": true},
-  {"id": "rift_pact", "topic": "explore", "icon": "glyph:lock", "when": ["sys:rifts:altar"], "done": ["did:rift:rest:3"], "urgent": true}
-]}
+{
+ "lessons": [
+  {"id": "rift", "topic": "explore", "icon": "glyph:star", "when": ["sys:rifts:open"], "done": ["did:rift:enter"], "urgent": true, "guide": "rift"},
+  {"id": "rift_seal", "topic": "explore", "icon": "glyph:battery", "when": ["sys:rifts:room"], "done": ["did:rift:leave", "did:rift:fall"], "urgent": true, "inside": true},
+  {"id": "rift_rest", "topic": "explore", "icon": "glyph:target", "when": ["sys:rifts:rest"], "done": ["did:rift:rest:2"], "urgent": true, "inside": true},
+  {"id": "rift_pact", "topic": "explore", "icon": "glyph:lock", "when": ["sys:rifts:altar"], "done": ["did:rift:rest:3"], "urgent": true, "inside": true}
+ ]
+}

@@ -371,6 +371,28 @@ func guide_blocked(b: Node, guide: RefCounted) -> Dictionary:
 			return s
 	return {}
 
+## Prácticas: «swarm» (soltar la primera chispa pegada) y «trap» (poner una lámpara trampa).
+func guide_practice(what: String, guide: RefCounted) -> Dictionary:
+	var best := _nearest(func(b): return stops(b)) if what == "swarm" else _nearest(func(b): return b.id == "lamp" and b.mode() != "trap")
+	if what == "swarm":
+		return guide_blocked(best, guide) if best != null else {}
+	if best == null:
+		return guide._building("lamp") if not _nearest(func(b): return b.id == "lamp") else {}
+	var cost: Dictionary = best.def.modes.trap.cost
+	if not Game.has_items(cost):
+		return guide._items(cost, guide._a("mode_lamp_trap"))
+	if guide._inside(best):
+		return guide._step("press:trap", "gd_mode_pick", {"x": tr("mode_lamp_trap")}, {"window": "station_panel", "focus": {"button": "mode:trap"}, "cost": cost})
+	return guide._step("enter:trap", "gd_mode_go", {"x": guide._a("bld_lamp")}, {"keys": "E", "pos": best.global_position, "name": tr("bld_lamp"), "size": best.radius, "hint": tr("gd_h_station")})
+
+## El edificio más cercano a RIKO que cumpla algo, o null.
+func _nearest(good: Callable) -> Node:
+	var best: Node = null
+	for b in world.colony.buildings:
+		if good.call(b) and (best == null or world.player.global_position.distance_to(b.global_position) < world.player.global_position.distance_to(best.global_position)):
+			best = b
+	return best
+
 ## «free:<máquina>»: acercarse y lanzar el pulso.
 func bot_step(step: Dictionary, bot: Node) -> bool:
 	if not step.sig.begins_with("free:"):
@@ -389,7 +411,7 @@ func check(cond: String) -> bool:
 		"event": return not _event.is_empty()
 		"eruption": return here.has("vents_seen")
 		"night": return Clock.phase == "night" and waves() > 0
-	return false
+	return fronts.any(func(f): return f.check(cond))
 
 # ------------------------------------------------------------------ interfaz
 func _build_row() -> HBoxContainer:

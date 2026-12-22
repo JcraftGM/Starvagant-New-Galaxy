@@ -19,6 +19,7 @@ var _stones: Array[Vector3] = []       # piedras de la cicatriz más cercana (x,
 var _closing := false                  # se acabó la Convergencia con RIKO dentro
 var _hud: Control
 var _look := 0.0
+var _filling := false                  # la guía manda a cargar antes de entrar
 
 func provides() -> Array:
 	return ["move_speed"]
@@ -382,7 +383,22 @@ func station_section(panel: Control, b: Node) -> void:
 	for i in n:
 		panel.body.add_child(UiTheme.wrap("%d. %s" % [i + 1, tr("rift_mem_%d" % (i + 1))], 14, UiTheme.TEXT, 560.0))
 
-# ------------------------------------------------------------------ lecciones
+# ------------------------------------------------------------------ lecciones y guía
+## Práctica «rift»: llegar a la primera grieta y, dentro, hasta el primer Remanso. Dentro se gasta
+## batería a cada paso, así que con poca y con tiempo de sobra se carga antes.
+func guide_practice(_what: String, guide: RefCounted) -> Dictionary:
+	if inside != null:
+		return inside.guide_step(guide)
+	if not is_open():
+		return {}
+	_filling = Game.battery < Game.battery_max * (0.95 if _filling else 0.6) and left() > 75.0
+	if _filling:
+		var s: Dictionary = guide.recharge()
+		if not s.is_empty():
+			s["note"] = tr("gd_note_rift")
+			return s
+	return guide._step("act:rift", "gd_rift_go", {}, {"pos": ground(spot), "keys": "E", "name": tr("rift_name"), "size": 2.4, "tall": 9.0, "hint": tr("gd_h_rift")})
+
 func check(cond: String) -> bool:
 	match cond.get_slice(":", 0):
 		"open": return is_open() and inside == null

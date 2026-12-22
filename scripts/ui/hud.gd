@@ -472,6 +472,7 @@ var parts := {}                # partes de la interfaz que añaden las mecánica
 func part_rect(part: String) -> Rect2:
 	var c: Control = null
 	match part:
+		"status": c = status_box.get_parent()
 		"clock": c = day_strip
 		"battery": c = battery_bar.get_parent()
 		"power": c = power_row

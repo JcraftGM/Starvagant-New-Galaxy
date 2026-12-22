@@ -1,7 +1,7 @@
 {
  "lessons": [
-  {"id": "flasks", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:has"], "done": ["did:light_fill"], "keys": "Z", "spot": "flasks"},
-  {"id": "release", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:full", "did:light_fill"], "done": ["did:light_use"], "keys": "T", "spot": "flasks"},
-  {"id": "nightlight", "topic": "explore", "icon": "glyph:moon", "when": ["phase:night", "sys:light:spark"], "done": ["did:light_fill:night"], "keys": "Z", "urgent": true}
+  {"id": "flasks", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:has"], "done": ["did:light_fill"], "keys": "Z", "spot": "flasks", "guide": "flask"},
+  {"id": "release", "topic": "explore", "icon": "glyph:flask", "when": ["sys:light:full", "did:light_fill"], "done": ["did:light_use"], "keys": "T", "spot": "flasks", "guide": "release"},
+  {"id": "nightlight", "topic": "night", "icon": "glyph:moon", "when": ["phase:night", "sys:light:spark"], "done": ["did:light_fill:night"], "keys": "Z", "urgent": true}
  ]
 }

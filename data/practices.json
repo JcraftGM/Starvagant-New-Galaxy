@@ -1,0 +1,16 @@
+{
+ "practices": [
+  {"id": "swarm", "sys": "sky", "lesson": "swarm", "when": ["planet:fronda|planet:ceniza", "sys:sky:stuck", "!far:70"], "done": ["did:unstuck"], "now": true, "act1": true},
+  {"id": "rift", "sys": "rifts", "lesson": "rift", "more": ["rift_seal", "rift_rest"], "when": ["sys:rifts:open"], "hold": ["sys:rifts:open|sys:rifts:inside"], "done": ["did:rift:rest:1", "did:rift:fall"], "now": true},
+  {"id": "song", "sys": "song", "lesson": "song", "when": ["sys:song:ready"], "hold": ["sys:song:ready|sys:song:singing"], "done": ["did:song:sung"], "now": true},
+  {"id": "search", "lesson": "bearings", "more": ["trail"], "when": ["quest:f07", "planet:fronda"], "done": ["flag:part_reactor"]},
+  {"id": "flask", "sys": "light", "lesson": "flasks", "when": ["sys:light:source", "!phase:night"], "hold": ["sys:light:has"], "done": ["did:light_fill"]},
+  {"id": "release", "sys": "light", "lesson": "release", "when": ["did:light_fill", "sys:light:useful"], "done": ["did:light_use"]},
+  {"id": "crew", "sys": "crew", "lesson": "crew_invite", "more": ["crew_send"], "when": ["sys:crew:can_invite", "flag:assigned_task"], "hold": ["sys:crew:can_invite|sys:crew:party"], "done": ["did:crew_send"]},
+  {"id": "routes", "sys": "routes", "lesson": "routes_first", "when": ["sys:routes:ready", "quest_done:c06"], "done": ["did:route:depart"]},
+  {"id": "post", "sys": "economy", "lesson": "eco_post", "when": ["sys:economy:post_lost"], "done": ["did:eco:post"], "auto": false},
+  {"id": "order", "sys": "economy", "lesson": "eco_orders", "when": ["sys:economy:orders"], "done": ["did:eco:order_take"], "auto": false},
+  {"id": "upgrade", "sys": "economy", "lesson": "eco_modes", "when": ["sys:economy:modes"], "done": ["did:mode"], "auto": false},
+  {"id": "trap", "sys": "sky", "lesson": "trap", "when": ["flag:part_hull_panel"], "done": ["did:mode:lamp:trap"], "auto": false}
+ ]
+}

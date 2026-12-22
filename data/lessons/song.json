@@ -1,5 +1,5 @@
 {
  "lessons": [
-  {"id": "song", "topic": "colony", "icon": "glyph:note", "when": ["free", "sys:song:ready"], "done": ["did:song:sung"], "until": ["!sys:song:ready"], "keys": "E"}
+  {"id": "song", "topic": "night", "icon": "glyph:note", "when": ["free", "sys:song:ready"], "done": ["did:song:sung"], "keys": "E", "now": true, "guide": "song"}
  ]
 }

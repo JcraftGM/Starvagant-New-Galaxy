@@ -21,6 +21,7 @@ var _page: VBoxContainer
 var _singing := false
 
 func build() -> void:
+	live = true
 	custom_minimum_size = Vector2(1190, 640)
 	title_label.text = tr("song_title")
 	glyph_name = "note"
@@ -53,6 +54,10 @@ func _process(delta: float) -> void:
 	var on: bool = song.player.playing and looping
 	for s in _scores:
 		s[0].at(song.player.beat() if on and s[1] >= 0 else -1.0)
+
+## La guía pide otra cosa: hay que resaltarla.
+func refresh() -> void:
+	_rebuild()
 
 func _rebuild() -> void:
 	_scores = []
@@ -361,10 +366,6 @@ func _sing() -> void:
 	_singing = true
 	hud.close_window()
 	song.sing(mix, night)
-
-func _mark(c: Control, id: String) -> void:
-	if hud.tutorial.focus("button") == id:
-		UiTheme.glow(c)
 
 # ------------------------------------------------------------------ cuaderno
 func _book() -> void:

@@ -58,6 +58,12 @@ func open_panel() -> void:
 	p.routes = self
 	world.hud.open_window(p)
 
+## Práctica «routes»: abrir el mapa del sistema y mandar una nave.
+func guide_practice(_what: String, guide: RefCounted) -> Dictionary:
+	if world.hud.window_kind() == "routes_panel":
+		return guide._step("press:route", "gd_route_send", {}, {"window": "routes_panel", "focus": {"button": "route:send"}, "hint": tr("gd_h_route")})
+	return guide._step("key:routes", "gd_route_open", {}, {"keys": "N", "action": "routes"})
+
 func check(cond: String) -> bool:
 	match cond:
 		"open": return is_open()

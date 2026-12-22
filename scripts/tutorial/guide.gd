@@ -18,6 +18,7 @@ extends RefCounted
 ##   tall    altura de lo que se señala, si es más alto que un matorral
 ##   walk    nombre con artículo de lo que hay en pos, para «Camina hacia…»
 ##   window  ventana en la que se hace, si no es una de las de siempre
+##   node    si lo marcado se mueve (un robot), el nodo al que sigue pos
 
 const StationPanel := preload("res://scripts/ui/station_panel.gd")
 const MAX_BATCH := 6              # unidades que se piden de una vez
@@ -38,20 +39,30 @@ var _memo_key := ""
 var _sites := {}                  # tipo de yacimiento -> el más cercano a la red
 static var _sources := {}         # objeto -> {yield: tipos de cosa que lo dan, alt: los que lo dan fuera de su hora}
 static var _native := {}          # planeta -> tipos de cosa que tiene
+static var _joins := {}           # idioma -> [[RegEx, contracción]]
 
 # ------------------------------------------------------------------ entrada
 ## Siguiente paso de una misión (o de cualquier diccionario con «obj»).
 func next_step(q: Dictionary) -> Dictionary:
-	_path.clear()
 	if Game.world == null or q.is_empty():
 		return {}
+	_begin()
+	var low := _charge()
+	return low if not low.is_empty() else _quest(q)
+
+## Siguiente paso de una práctica (practices.gd). Lo da la mecánica, que es quien la conoce.
+func practice_step(sys: GameSystem, what: String) -> Dictionary:
+	_begin()
+	var low := _charge()
+	return low if not low.is_empty() else sys.guide_practice(what, self)
+
+func _begin() -> void:
+	_path.clear()
 	var now := str([Game.planet_id, _colony().buildings.size(), Game.flags.size()])
 	if now != _memo_key:
 		_memo_key = now
 		_memo.clear()
 		_sites.clear()
-	var low := _charge()
-	return low if not low.is_empty() else _quest(q)
 
 func _quest(q: Dictionary) -> Dictionary:
 	var steps := []
@@ -91,9 +102,25 @@ func _objective(o: Dictionary, left: int) -> Dictionary:
 	return Game.world.systems.guide_objective(o, left, self)
 
 func _step(sig: String, key: String, args: Dictionary = {}, extra: Dictionary = {}) -> Dictionary:
-	var s := {"sig": sig, "text": tr(key).format(args) if key != "" else "", "keys": "", "pos": null, "name": "", "wait": false, "note": "", "hint": "", "scan": "", "action": "", "focus": {}}
+	var s := {"sig": sig, "text": join(tr(key).format(args)) if key != "" else "", "keys": "", "pos": null, "name": "", "wait": false, "note": "", "hint": "", "scan": "", "action": "", "focus": {}}
 	s.merge(extra, true)
 	return s
+
+## Los nombres llegan con su artículo («el Reactor»), así que tras una preposición hay que
+## contraer: «de el Reactor» es «del Reactor». Solo hace falta en español y en portugués.
+static func join(text: String) -> String:
+	const PAIRS := {
+		"es": [["\\b([Dd]e|[Aa]) el\\b", "$1l"]],
+		"pt": [["\\b([Dd])e ([oa]s?)\\b", "$1$2"], ["\\bem ([oa]s?)\\b", "n$1"], ["\\bpor ([oa]s?)\\b", "pel$1"], ["\\b([Aa]) (os?)\\b", "$1$2"], ["\\ba a(s?)\\b", "à$1"]],
+	}
+	var lang := TranslationServer.get_locale().substr(0, 2)
+	if not PAIRS.has(lang):
+		return text
+	if not _joins.has(lang):
+		_joins[lang] = PAIRS[lang].map(func(p): return [RegEx.create_from_string(p[0]), p[1]])
+	for j in _joins[lang]:
+		text = j[0].sub(text, j[1], true)
+	return text
 
 ## Entre varios caminos, el primero que se pueda hacer ya; si no, el primero de espera.
 func _best(steps: Array) -> Dictionary:
@@ -152,6 +179,10 @@ func _charge() -> Dictionary:
 		_charging = false
 	if not _charging or Game.world.player.driving:
 		return {}
+	return recharge()
+
+## Ir a recargarse a la baliza o al cargador con energía más cercano.
+func recharge() -> Dictionary:
 	var best: Node = null
 	var bd := INF
 	for b in _colony().buildings:

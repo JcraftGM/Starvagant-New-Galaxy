@@ -166,6 +166,11 @@ func guide_objective(_o: Dictionary, _left: int, _guide: RefCounted) -> Dictiona
 func guide_blocked(_b: Node, _guide: RefCounted) -> Dictionary:
 	return {}
 
+## Siguiente paso de una práctica guiada de esta mecánica (data/practices.json): la primera vez
+## que se puede hacer algo, la guía lleva hasta hacerlo una vez. {} si ahora no se puede.
+func guide_practice(_what: String, _guide: RefCounted) -> Dictionary:
+	return {}
+
 ## Cómo se llega a algo escondido (pieza, eco, núcleo…), si no basta con seguir la señal.
 func guide_spot(_f: Dictionary, _guide: RefCounted) -> Dictionary:
 	return {}

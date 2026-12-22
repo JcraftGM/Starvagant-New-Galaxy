@@ -2,17 +2,20 @@ extends Node
 ## Coordina todo lo que enseña a jugar. Cada pieza tiene un solo trabajo:
 ##   scripts/tutorial/guide.gd         calcula el siguiente paso del objetivo (qué y cómo)
 ##   scripts/tutorial/guide_marker.gd  lo señala en el mundo (dónde)
+##   scripts/tutorial/practices.gd     trae la guía de vuelta la primera vez de cada mecánica
 ##   scripts/tutorial/lessons.gd       explica una idea la primera vez que hace falta
 ##   scripts/ui/help_panel.gd          la ayuda (F1): los controles y las lecciones, para releerlas
 ## En los primeros pasos la guía va siempre a la vista y la interfaz aparece poco a poco.
-## Después se esconde y se pide con G. Cómo ampliarlo: docs/TUTORIALES.md.
+## Después se esconde y se pide con G; vuelve sola, un rato, cuando hay algo nuevo que probar.
+## Cómo ampliarlo: docs/TUTORIALES.md.
 
 const Guide := preload("res://scripts/tutorial/guide.gd")
+const Practices := preload("res://scripts/tutorial/practices.gd")
 const Lessons := preload("res://scripts/tutorial/lessons.gd")
 const Marker := preload("res://scripts/tutorial/guide_marker.gd")
 const Summary := preload("res://scripts/tutorial/summary_card.gd")
 
-## full = guía y lecciones · tips = solo lecciones · off = nada que salga por su cuenta
+## full = guía, prácticas y lecciones · tips = solo lecciones · off = nada que salga por su cuenta
 const MODES := ["full", "tips", "off"]
 const TICK := 0.4
 const STUCK := 35.0                   # segundos en el mismo paso antes de enseñar la pista
@@ -26,6 +29,7 @@ const PARTS := ["radar", "power", "action:build", "action:inventory", "action:ma
 
 var hud: Node
 var guide: RefCounted
+var practices: RefCounted
 var lessons: Node
 var marker: Control
 var summary: Control
@@ -66,7 +70,11 @@ func act1_on() -> bool:
 	return mode() == "full" and not Game.guide_state.get("act1", false)
 
 func guide_visible() -> bool:
-	return act1_on() or Game.guide_state.get("asked", "") != ""
+	return act1_on() or Practices.on() != "" or Game.guide_state.get("asked", "") != ""
+
+## ¿Está guiando hacia algo que ha elegido el jugador? Entonces no se le cambia de tema.
+func busy() -> bool:
+	return Game.guide_state.get("asked", "") in ["pin", "track"]
 
 func summary_open() -> bool:
 	return is_instance_valid(summary) and not summary.is_queued_for_deletion()
@@ -80,6 +88,8 @@ func start() -> void:
 	var veteran := _init_state()
 	guide = Guide.new()
 	guide.hud = hud
+	practices = Practices.new()
+	practices.hud = hud
 	lessons = Lessons.new()
 	lessons.hud = hud
 	lessons.skip_known = veteran
@@ -131,11 +141,14 @@ func _process(delta: float) -> void:
 	_lost += delta
 	_idle += delta
 	_offer -= delta
+	if is_instance_valid(step.get("node")):      # lo marcado se mueve: el marcador, con ello
+		step.pos = step.node.global_position
 	if _since < TICK:
 		return
 	var dt := _since
 	_since = 0.0
 	_check_asked()
+	practices.tick(dt)
 	lessons.tick(dt)
 	var on := guide_visible()
 	if on != _shown:
@@ -150,6 +163,7 @@ func _process(delta: float) -> void:
 		if _revealed(p):
 			hud.reveal(p, true)
 	hud.help_badge(lessons.unread() > 0)
+	on = on and practices.won == ""      # un momento para celebrarlo
 	_light(step.get("action", "") if on else "")
 	marker.show_step(step if on else {})
 	marker.show_spot(lessons.card.spot())
@@ -159,6 +173,8 @@ func _plan() -> Dictionary:
 	var inside: Node = Game.world.interior
 	if inside != null:      # dentro de una grieta solo cuenta salir de ella
 		return inside.guide_step(guide)
+	if Practices.on() != "":
+		return practices.step()
 	var s: Dictionary = guide.next_step(tracked())
 	# Lo primero de todo es saber andar.
 	if s.get("keys", "") == "E" and s.pos != null and float(Game.stats.get("distance", 0.0)) < 3.0:
@@ -208,7 +224,10 @@ func _on_travel(to: String) -> void:
 func toggle_guide() -> void:
 	lessons.did("guide")
 	Sfx.play("click", -8.0)
-	if act1_on():
+	if Practices.on() != "":
+		practices.put_off()
+		Game.guide_state.asked = ""
+	elif act1_on():
 		_ask_hint = not _ask_hint
 	elif guide_visible():
 		Game.guide_state.asked = ""
@@ -239,6 +258,24 @@ func track(qid: String) -> void:
 	Quests.unpin()
 	Game.guide_state.track = "" if Quests.current_main().get("id", "") == qid else qid
 	ask()
+
+## ¿Se puede guiar ahora lo que cuenta una lección? Su campo «guide» es el nombre de una práctica o
+## una meta, «pin:build:warehouse».
+func can_guide(l: Dictionary) -> bool:
+	var g: String = l.get("guide", "")
+	if g.begins_with("pin:build:"):
+		var id := g.get_slice(":", 2)
+		return not act1_on() and Game.has_flag(Data.building(id).get("unlock", "start")) and Game.guide_state.get("pin", {}).get("id", "") != "pin_" + id
+	return g != "" and practices.can(g)
+
+## Botón «Guíame» de una lección.
+func guide_lesson(l: Dictionary) -> void:
+	var g: String = l.guide
+	if g.begins_with("pin:"):
+		pin(g.get_slice(":", 1), g.get_slice(":", 2))
+	else:
+		practices.begin(g, true)
+	_touch()
 
 ## Lo que hay que resaltar en la ventana abierta: «building», «recipe» o «button».
 func focus(kind: String) -> String:
@@ -333,11 +370,13 @@ func _draw_box(on: bool) -> void:
 		_ask_hint = false
 	var hint: bool = on and step.hint != "" and (_ask_hint or _stuck > (STUCK_WAIT if step.wait else STUCK))
 	var look := ""
-	if on:
+	if practices.won != "":
+		look = "won:" + practices.won
+	elif on:
 		var have := []
 		for id in step.get("cost", {}):
 			have.append(Game.count(id))
-		look = str([_sig, step.keys, step.note, step.get("for", ""), have, hint, act1_on()])
+		look = str([_sig, step.keys, step.note, step.get("for", ""), have, hint, act1_on(), Practices.on()])
 	elif mode() != "off" and not Quests.active().is_empty():
 		look = "ask" if _offer <= 0.0 else "offer"
 	if look != _look:
@@ -362,32 +401,25 @@ func _rebuild_box(on: bool, hint: bool) -> void:
 	if _look == "":
 		return
 	box.add_child(HSeparator.new())
+	if practices.won != "":
+		_cheer(box)
+		return
 	if not on:
 		var row := UiTheme.key_hint("G", tr("gd_ask"), 14, UiTheme.GOLD if _look == "offer" else UiTheme.DIM)
 		box.add_child(row)
 		if _look == "offer":
 			UiTheme.glow(row, UiTheme.GOLD, 9.0)
 		return
-	var frame := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UiTheme.GOLD, 0.08)
-	sb.border_color = UiTheme.CYAN if step.wait else UiTheme.GOLD
-	sb.border_width_left = 3
-	sb.corner_radius_top_right = 6
-	sb.corner_radius_bottom_right = 6
-	sb.content_margin_left = 12
-	sb.content_margin_right = 10
-	sb.content_margin_top = 7
-	sb.content_margin_bottom = 8
-	frame.add_theme_stylebox_override("panel", sb)
-	box.add_child(frame)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	frame.add_child(v)
+	# Una práctica se distingue de la misión: rosa y con el nombre de lo que se aprende.
+	var practice: String = Practices.get_def(Practices.on()).get("lesson", "")
+	var tint := UiTheme.CYAN if step.wait else (UiTheme.PINK if practice != "" else UiTheme.GOLD)
+	var v := _frame(box, tint)
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	var hl := UiTheme.title(tr("gd_title").to_upper(), 12, UiTheme.CYAN if step.wait else UiTheme.GOLD)
+	var hl := UiTheme.title(tr("gd_title").to_upper() if practice == "" else "%s · %s" % [tr("pr_title").to_upper(), Lessons.text(practice, "title")], 12, tint)
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hl.clip_text = true
+	hl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(hl)
 	_dist = UiTheme.title("", 13, UiTheme.GOLD)
 	head.add_child(_dist)
@@ -429,7 +461,10 @@ func _rebuild_box(on: bool, hint: bool) -> void:
 	box.add_child(foot)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if act1_on():
+	if practice != "":
+		foot.add_child(gap)
+		foot.add_child(UiTheme.key_hint("G", tr("pr_later"), 12, UiTheme.DIM))
+	elif act1_on():
 		if step.hint != "" and not hint:
 			foot.add_child(UiTheme.key_hint("G", tr("gd_hint"), 12, UiTheme.DIM))
 		foot.add_child(gap)
@@ -444,3 +479,37 @@ func _rebuild_box(on: bool, hint: bool) -> void:
 	else:
 		foot.add_child(gap)
 		foot.add_child(UiTheme.key_hint("G", tr("gd_hide"), 12, UiTheme.DIM))
+
+## Recuadro con una raya de color a la izquierda, dentro de la ficha del objetivo.
+func _frame(box: Control, tint: Color) -> VBoxContainer:
+	var frame := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(tint, 0.08)
+	sb.border_color = tint
+	sb.border_width_left = 3
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_right = 6
+	sb.content_margin_left = 12
+	sb.content_margin_right = 10
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 8
+	frame.add_theme_stylebox_override("panel", sb)
+	box.add_child(frame)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	frame.add_child(v)
+	return v
+
+## Práctica aprendida: visto bueno y el nombre de lo que ya se sabe hacer.
+func _cheer(box: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_frame(box, UiTheme.GREEN).add_child(row)
+	row.add_child(UiTheme.tex_rect(UiTheme.glyph("check"), 26, UiTheme.GREEN))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	row.add_child(v)
+	v.add_child(UiTheme.title(tr("pr_done"), 17, UiTheme.GREEN))
+	v.add_child(UiTheme.label(Lessons.text(practices.won, "title"), 14, UiTheme.TEXT))
+	box.modulate = Color(1.6, 1.8, 1.4, 0.3)
+	box.create_tween().tween_property(box, "modulate", Color.WHITE, 0.4)

@@ -268,8 +268,28 @@ S6 = {
     "crew_wake": ("Elegir", "Choose", "选择", "Escolher", "고르기", "選ぶ"),
     "crew_picked": ("Despertará", "Will wake next", "即将苏醒", "Vai acordar", "다음에 깨어남", "次に目覚める"),
     # ------------------------------------------------------------- guía
+    "gd_crew_find": ("Acércate a {n}", "Walk up to {n}", "走到 {n} 身边", "Chegue perto de {n}", "{n}에게 다가가기", "{n}のそばへ行こう"),
+    "gd_crew_join": ("Llévate a {n} contigo", "Take {n} with you", "带上 {n} 同行", "Leve {n} com você", "{n} 데려가기", "{n}を連れていこう"),
+    "gd_h_crew_join": ("Haz clic derecho encima del robot. Si lo mantienes pulsado, salen más órdenes.", "Right-click right on the robot. Hold it down for more orders.", "对着机器人点右键。按住会出现更多指令。",
+                       "Clique com o botão direito em cima do robô. Se segurar, aparecem mais ordens.", "로봇 위에서 우클릭하세요. 길게 누르면 다른 명령이 나옵니다.", "ロボットの上で右クリックします。長押しすると、ほかの指示も出せます。"),
+    "gd_crew_send": ("Manda a {n} hasta {x}", "Send {n} to {x}", "派 {n} 去{x}那里", "Mande {n} até {x}", "{x} 쪽으로 {n} 보내기", "{x}へ{n}を送ろう"),
+    "gd_h_crew_send": ("Haz clic derecho encima de lo marcado. Cada robot sabe abrir cosas distintas.", "Right-click right on what's marked. Each robot can open different things.", "对着标记处点右键。每个机器人能打开的东西都不同。",
+                       "Clique com o botão direito em cima do que está marcado. Cada robô sabe abrir coisas diferentes.", "표시된 것 위에서 우클릭하세요. 로봇마다 열 수 있는 것이 다릅니다.", "印のついたものの上で右クリックします。開けられるものはロボットごとに違います。"),
     "gd_crew_vigia": ("Manda a VIGÍA a casa: con su luz no se acerca ninguna chispa", "Send VIGÍA home: chispas won't come near the light", "让 VIGÍA 回家：有它的光，奇斯帕不会靠近", "Mande VIGÍA para casa: com a luz dele, nenhuma chispa se aproxima", "VIGÍA를 집으로 보내기: 그 빛 때문에 치스파가 오지 않습니다", "VIGÍAを家に戻そう：その光でチスパが寄ってこない"),
     "gd_h_crew_vigia": ("Mantén pulsado el clic derecho y elige «Vuelve a casa».", "Hold right click and choose Go home.", "按住右键，选择“回家”。", "Segure o botão direito e escolha «Volte para casa».", "우클릭을 길게 눌러 '집으로 돌아가'를 고르세요.", "右クリックを長押しして「家に戻って」を選びましょう。"),
+    "ls_crew_spot_title": ("Un trabajo para un robot", "A job for a robot", "适合机器人的活", "Um trabalho para um robô", "로봇이 잘하는 일", "ロボット向きの仕事"),
+    "ls_crew_spot_text": ("Derrumbes, nidos, raíces dormidas… Puedes abrirlos a solas, pero cuesta más y sacas menos. El robot adecuado lo hará mejor: quizá valga la pena volver con él.",
+                          "Rockfalls, nests, sleeping roots… You can open them alone, but it costs more and gives less. The right robot does it better: it may be worth coming back together.",
+                          "塌方、高巢、沉睡的树根……你可以独自打开，但更费力，收获也更少。合适的机器人做得更好：也许值得带它再来。",
+                          "Desmoronamentos, ninhos, raízes adormecidas… Dá para abrir sozinho, mas custa mais e rende menos. O robô certo faz melhor: talvez valha a pena voltar com ele.",
+                          "낙석, 둥지, 잠든 뿌리… 혼자서도 열 수 있지만 더 힘들고 덜 나옵니다. 알맞은 로봇이 더 잘하니 함께 다시 오는 것도 방법입니다.",
+                          "落石、高い巣、眠れる根……一人でも開けられますが、手間がかかり、得るものも減ります。得意なロボットと出直すのも手です。"),
+    "help_k_crew": ("Un clic: mandar a tu robot. Mantenido: más órdenes",
+                    "Click: send your robot. Hold: more orders",
+                    "点按：派出机器人。按住：更多指令",
+                    "Um clique: mandar seu robô. Segurando: mais ordens",
+                    "클릭: 로봇 보내기. 길게: 다른 명령",
+                    "クリック：ロボットを送る。長押し：ほかの指示"),
 }
 
 # ------------------------------------------------------------------ lecciones (data/lessons/crew.json)
@@ -319,6 +339,19 @@ LESSONS = {
                  "ときどきロボットが小さな頼みごとをします。近づいて話しましょう。期限はなく、元気がぐっと上がり、必ずお礼をくれます。"),
         "do": ("Habla con quien te busca", "Talk to whoever is asking", "和找你的机器人说话", "Fale com quem procura você", "찾는 로봇과 이야기하기", "頼みたがっている相手と話す"),
     },
+}
+
+# Nombres con artículo: (es, en, pt). En chino, coreano y japonés se usa el nombre tal cual.
+ARTICLES = {
+    "crew_kind_buried": ("una caja enterrada", "a buried crate", "uma caixa enterrada"),
+    "crew_kind_rockfall": ("un derrumbe", "a rockfall", "um desmoronamento"),
+    "crew_kind_islet": ("un islote con una caja", "an islet with a crate", "uma ilhota com uma caixa"),
+    "crew_kind_nest": ("un nido en lo alto", "a nest up high", "um ninho no alto"),
+    "crew_kind_roots": ("una raíz dormida", "a sleeping root", "uma raiz adormecida"),
+    "crew_kind_garden": ("un jardín dormido", "a sleeping garden", "um jardim adormecido"),
+    "crew_kind_machine": ("una máquina uriana", "a Urian machine", "uma máquina uriana"),
+    "crew_kind_tunnel": ("un túnel tapado", "a blocked tunnel", "um túnel bloqueado"),
+    "crew_kind_sparks": ("un nido de chispas", "a chispa nest", "um ninho de chispas"),
 }
 
 NEED = []

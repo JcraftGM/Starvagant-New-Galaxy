@@ -1,6 +1,6 @@
 {
  "lessons": [
-  {"id": "bearings", "topic": "explore", "icon": "glyph:scan", "when": ["sys:search:bearing"], "done": ["did:search:cross"], "until": ["sys:search:bearing"], "keys": "F", "spot": "radar"},
-  {"id": "trail", "topic": "explore", "icon": "glyph:star", "when": ["sys:search:trail"], "done": ["did:search:found"], "until": ["sys:search:trail"]}
+  {"id": "bearings", "topic": "explore", "icon": "glyph:scan", "when": ["sys:search:bearing"], "done": ["did:search:cross"], "keys": "F", "now": true, "spot": "radar", "guide": "search"},
+  {"id": "trail", "topic": "explore", "icon": "glyph:star", "when": ["sys:search:trail"], "done": ["did:search:found"], "now": true}
  ]
 }
