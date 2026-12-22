@@ -68,6 +68,9 @@ func add(what: String, who: Variant = null) -> float:
 func lights(pos: Vector3) -> bool:
 	return list.any(func(s): return s.lights(pos))
 
+func stops(b: Node) -> bool:
+	return list.any(func(s): return s.stops(b))
+
 func convergence_events() -> Array:
 	var out := []
 	for s in list:

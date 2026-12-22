@@ -1,7 +1,7 @@
 extends SceneTree
 ## Fotografía la búsqueda de piezas tal como se juega: rumbos, mapa, rastro y los seis retos.
 ## Uso (vale xvfb):  godot --fixed-fps 12 --path . -s tools/test/search_shots.gd -- --autostart --lang=es --seed=7 --out=/tmp/busca
-##   [--only=conos,mapa,rastro,reactor,antena,tren,escudo,ala,motor,guiado] [--hud=0] [--at=9]
+##   [--only=conos,mapa,opciones,rastro,reactor,antena,tren,escudo,ala,motor] [--hud=0] [--at=9]
 
 var out := "/tmp/busca"
 var only := PackedStringArray()
@@ -116,6 +116,12 @@ func _run() -> void:
 			await _wait(0.5)
 			await _shot("mapa")
 			w.hud.close_window()
+	if _want("opciones"):
+		w.hud.open_window(load("res://scripts/ui/pause_menu.gd").new())
+		await _wait(0.5)
+		await _shot("opciones")
+		w.hud.close_window()
+		root.get_tree().paused = false
 	if _want("rastro"):
 		await _go(f.pos - dir * 44.0, f.pos)
 		await _wait(0.8)

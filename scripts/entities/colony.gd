@@ -160,10 +160,10 @@ func near_charger(pos: Vector3) -> bool:
 				return true
 	return false
 
-## ¿Está iluminado por una farola (o la baliza)?
-func lit(pos: Vector3) -> bool:
+## ¿Está iluminado por una farola (o la baliza)? `except` no cuenta: una farola no se protege sola.
+func lit(pos: Vector3, except: Node = null) -> bool:
 	for b in buildings:
-		if not b.powered or b.light == null:
+		if not b.powered or b.light == null or b == except:
 			continue
 		if Vector2(b.global_position.x - pos.x, b.global_position.z - pos.z).length() < b.light_range():
 			return true
@@ -260,7 +260,7 @@ func _tick_power(dt: float) -> void:
 		if not b.connected:
 			continue
 		produced += b.output()
-		if b.is_working():
+		if b.is_working() and not Game.world.systems.stops(b):
 			consumed += b.consumption()
 		capacity += b.def.get("store", 0.0)
 	consumed += Game.world.systems.add("drain")
@@ -281,6 +281,6 @@ func _tick_power(dt: float) -> void:
 	Game.power_produced = produced
 	Game.power_consumed = consumed
 	for b in buildings:
-		b.powered = b.connected and (efficiency > 0.05 or b.def.get("power", 0.0) >= 0.0)
+		b.powered = b.connected and (efficiency > 0.05 or b.def.get("power", 0.0) >= 0.0) and not Game.world.systems.stops(b)
 		b.efficiency = efficiency if b.connected else 0.0
 	Events.power_changed.emit(produced, consumed, Game.power_stored, capacity)

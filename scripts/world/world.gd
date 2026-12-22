@@ -19,6 +19,10 @@ var sites: Array = []                    # sitios que piden las mecánicas: {id,
 ## resolve_collision, nearest_thing) y la colonia sigue funcionando en su sitio.
 var interior: Node = null
 const INSIDE_X := 2000.0
+## Lo que ponen las mecánicas en el terreno: obstáculos Vector3(x, z, radio) y pasarelas por las
+## que se camina por encima del agua, {a, b: Vector3 a su altura, w: ancho, arc: lo que sube en medio}.
+var solids: Array[Vector3] = []
+var decks: Array[Dictionary] = []
 var chunks := {}                         # Vector2i -> Chunk
 var pending := {}                        # Vector2i -> true (en cola o construyéndose)
 var ready_queue: Array = []
@@ -436,9 +440,19 @@ func height_at(x: float, z: float) -> float:
 		return interior.height_at(x, z)
 	var key := Vector2i(int(floor(x / ChunkBuilder.SIZE)), int(floor(z / ChunkBuilder.SIZE)))
 	var c: Chunk = chunks.get(key)
-	if c:
-		return c.height_local(x - c.position.x, z - c.position.z)
-	return gen.height(x, z)
+	var h := c.height_local(x - c.position.x, z - c.position.z) if c else gen.height(x, z)
+	return h if decks.is_empty() else maxf(h, _deck_at(Vector2(x, z)))
+
+## Altura de la pasarela que pasa por este punto, o -INF.
+func _deck_at(p: Vector2) -> float:
+	var best := -INF
+	for d in decks:
+		var a := Vector2(d.a.x, d.a.z)
+		var ab := Vector2(d.b.x, d.b.z) - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.01), 0.0, 1.0)
+		if p.distance_to(a + ab * t) <= d.w * 0.5:
+			best = maxf(best, lerpf(d.a.y, d.b.y, t) + d.arc * 4.0 * t * (1.0 - t))
+	return best
 
 func is_liquid_at(x: float, z: float) -> bool:
 	if interior != null and x > INSIDE_X:
@@ -460,9 +474,8 @@ func resolve_collision(pos: Vector3, radius: float) -> Vector3:
 				p = _push(p, col, radius)
 	for col in colony.colliders:
 		p = _push(p, col, radius)
-	for s in systems.list:
-		for col in s.solids:
-			p = _push(p, col, radius)
+	for col in solids:
+		p = _push(p, col, radius)
 	# Límites del mundo
 	var lim := gen.half - 12.0
 	p.x = clampf(p.x, -lim, lim)
@@ -538,7 +551,7 @@ func harvest(target: Dictionary, harvester_mult: float = 1.0, by_player: bool = 
 		for k2 in 2:
 			var e: Array = loot[randi() % loot.size()]
 			gained[e[0]] = gained.get(e[0], 0) + int(e[1])
-	var more: float = systems.mult("harvest", {"k": t.k, "by_player": by_player, "phase": phase})
+	var more: float = systems.mult("harvest", {"k": t.k, "id": t.id, "by_player": by_player, "phase": phase})
 	if not is_equal_approx(more, 1.0):
 		for id in gained:
 			gained[id] = part_of(gained[id] * more)

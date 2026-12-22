@@ -37,6 +37,7 @@ var _cone_t := 0.0
 var _zones := {}                 # id -> zona calculada
 var _next := {}                  # id -> punto que propone la guía
 var _wanted := ["", 0.0]         # lo que pide la guía y cuándo lo pidió
+var _solids: Array = []
 var _bot := {}
 
 # ------------------------------------------------------------------ vida
@@ -123,10 +124,15 @@ func _discover(f: Dictionary) -> void:
 	if tasks.has(f.get("part", "")):
 		tasks[f.part].on_seen()
 
+## Lo que ponen los retos y no se atraviesa, en la lista común del mundo.
 func solids_changed() -> void:
-	solids.clear()
+	for v in _solids:
+		world.solids.erase(v)
+	_solids.clear()
 	for t: Task in tasks.values():
-		solids.append_array(t.solids)
+		_solids.append_array(t.solids)
+	for v in _solids:
+		world.solids.append(v)
 
 # ------------------------------------------------------------------ preguntas
 func _me() -> Vector2:

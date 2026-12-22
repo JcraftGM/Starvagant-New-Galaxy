@@ -22,6 +22,7 @@
   "cryo_drill":   {"model": "bld_cryo_drill", "spin": {"pos": [0, 3.3, 0], "speed": 2.2}, "radius": 1.8, "cost": {"alloy": 6, "circuit": 4}, "unlock": "planet_nacar", "power": -6, "auto": {"kinds": ["ice", "pearl"], "range": 8, "period": 8, "infinite": true}},
   "shipyard":     {"model": "bld_shipyard", "radius": 5.5, "cost": {"alloy": 20, "hull_frame": 6, "circuit": 10}, "unlock": "planet_nacar", "power": -10, "station": "shipyard", "unique": true},
   "plasma_condenser": {"model": "bld_plasma_condenser", "spin": {"pos": [0, 2.38, 0], "speed": 1.8}, "radius": 1.5, "cost": {"alloy": 6, "ice": 6}, "unlock": "planet_nacar", "power": -4, "produce": {"cold_plasma": 1}, "period": 25},
+  "rod":          {"model": "bld_rod", "radius": 0.7, "cost": {"alloy": 3, "copper_wire": 6, "crystal": 2}, "unlock": "planet_umbra", "store": 200, "rod": 18},
   "exotic_lab":   {"model": "bld_exotic_lab", "spin": {"pos": [0, 2.45, 0], "speed": 1.0}, "radius": 2.4, "cost": {"alloy": 12, "cold_plasma": 6}, "unlock": "planet_umbra", "power": -8, "station": "exotic_lab"},
   "node_station": {"model": "bld_node", "spin": {"pos": [0, 10.4, 0], "axis": [0, 0, 1], "speed": 0.35}, "radius": 9.0, "cost": {"alloy": 40, "node_core": 1, "hull_frame": 12, "cold_plasma": 12}, "unlock": "node_ready", "power": -20, "station": "node", "unique": true},
   "transmitter":  {"model": "bld_transmitter", "radius": 3.4, "cost": {"alloy": 20, "circuit": 16, "exotic_matter": 10, "pearl": 6}, "unlock": "node_ready", "power": -12, "station": "transmitter", "unique": true}

@@ -10,8 +10,6 @@ var world: Node
 var cfg: Dictionary            # números de data/systems/<id>.json
 var state: Dictionary          # se guarda con la partida
 var here: Dictionary           # se guarda con la partida, uno por planeta
-## Lo que esta mecánica pone en el mundo y choca (un pilar, una roca): Vector3(x, z, radio).
-var solids: Array = []
 
 # ------------------------------------------------------------------ vida
 ## Multiplicadores y sumas que esta mecánica cambia (los nombres, en docs/MECANICAS.md).
@@ -37,6 +35,10 @@ func mult(_what: String, _who: Variant) -> float:
 
 func add(_what: String, _who: Variant) -> float:
 	return 0.0
+
+## ¿Tiene parado este edificio (una chispa pegada, hielo…)? No gasta ni trabaja hasta que se vaya.
+func stops(_b: Node) -> bool:
+	return false
 
 ## ¿Hay aquí una luz que mantiene lejos a las chispas, además de las farolas?
 func lights(_pos: Vector3) -> bool:

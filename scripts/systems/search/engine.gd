@@ -89,7 +89,7 @@ func build() -> void:
 	_ship = MeshInstance3D.new()
 	_ship.mesh = Models.mesh("part_jump_engine")
 	stage.add_child(_ship)
-	_ghost = Ground.veil_mat(GHOST, 0.75, 2.2)
+	_ghost = Ground.veil_mat(GHOST, 0.42, 2.2)
 	_lamp = Ground.lamp(Vector3.ZERO, Color("bfe8ff"), 13.0, 2.0)
 	stage.add_child(_lamp)
 	_place()
