@@ -27,7 +27,7 @@ func _ready() -> void:
 	shade.texture = gt
 	shade.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	shade.custom_minimum_size = Vector2(760, 0)
-	shade.size = Vector2(760, 900)
+	shade.offset_right = 760
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)

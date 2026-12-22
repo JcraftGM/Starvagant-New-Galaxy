@@ -99,6 +99,12 @@ func music(name: String) -> void:
 	tw.tween_property(from, "volume_db", -40.0, 3.0)
 	tw.chain().tween_callback(from.stop)
 
+## Para del todo la música de fondo: la próxima empezará de cero.
+func still() -> void:
+	_music_name = ""
+	music_a.stop()
+	music_b.stop()
+
 ## Calla la música de fondo (o la devuelve) sin pararla.
 func hush(on: bool, secs: float = 1.2) -> void:
 	var i := AudioServer.get_bus_index("Score")

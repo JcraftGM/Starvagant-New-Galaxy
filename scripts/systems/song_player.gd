@@ -16,6 +16,7 @@ const BUS := "Song"
 const FADE := 0.07
 const LEAD := 0.35             # aire antes de la primera nota
 const EXTRA_DB := 2.4          # cuánto baja cada voz cuando suenan ocho en vez de cuatro
+const PER_FRAME := 2           # voces que entran por fotograma: colocar cada una cuesta 1 o 2 ms
 
 static var _streams := {}
 
@@ -31,10 +32,11 @@ var _next := 0                 # vuelta que falta por lanzar
 var _heard := -1               # última vuelta anunciada con `cycle`
 var _voices := {}              # voz -> [AudioStreamPlayer, AudioStreamPlayer, cuál toca ahora]
 var _on := {}                  # AudioStreamPlayer -> {key, until, fade}
+var _queue := []               # voces que aún no han entrado en su vuelta
 var _paused_at := 0
 ## De dónde sale la hora. Es la del reloj de verdad, que es el del altavoz; las pruebas aceleradas
 ## ponen la suya.
-var clock := Callable()
+static var clock := Callable()
 
 func _init() -> void:
 	cfg = Data.system("song")
@@ -74,6 +76,7 @@ func loop(parts: Array) -> void:
 
 ## Cambia el bucle sin esperar: lo que se quita se apaga y lo nuevo entra ya, en su sitio.
 func change(parts: Array) -> void:
+	_enter_all()
 	var keep := {}
 	for p in parts:
 		keep[_key(p)] = true
@@ -103,6 +106,7 @@ func stop(fade: float = 0.5) -> void:
 	_looping = false
 	_plan = []
 	_live = []
+	_queue = []
 	_heard = -1
 	_next = 0
 	for pl: AudioStreamPlayer in _on.keys():
@@ -166,6 +170,8 @@ func _notification(what: int) -> void:
 		_t0 += lost
 		for pl in _on:
 			_on[pl].until += lost
+		for e in _queue:
+			e.at += lost
 
 func _process(_delta: float) -> void:
 	var now := _now()
@@ -180,6 +186,10 @@ func _process(_delta: float) -> void:
 		var c: Dictionary = {"bed": _next % 4, "parts": _live} if _looping else _plan[_next]
 		_next += 1
 		_launch(c.parts, int(c.get("bed", -1)), _next - 1, false)
+	# De dos en dos mientras dura el margen; si el fotograma llega tarde, todas las que falten.
+	if not _queue.is_empty():
+		for i in (PER_FRAME if now < int(_queue[0].at) - 30000 else _queue.size()):
+			_enter()
 	var e := elapsed()
 	var n := int(floor(e / spin)) if e >= 0.0 else -1
 	if n > _heard and (_looping or n < _plan.size()):
@@ -189,8 +199,7 @@ func _process(_delta: float) -> void:
 		playing = false
 		finished.emit()
 
-## Lanza varias voces en el mismo instante. El candado impide que el hilo de audio mezcle a
-## medias: todas empiezan en el mismo bloque y no se descolocan entre sí.
+## Pone en cola las voces de una vuelta. Las que se añaden a mitad (`late`) entran ya.
 func _launch(parts: Array, bed: int, turn: int, late: bool) -> void:
 	var at := _t0 + int(turn * spin * 1e6)
 	var pre: float = cfg.preroll
@@ -198,14 +207,28 @@ func _launch(parts: Array, bed: int, turn: int, late: bool) -> void:
 	var list: Array = parts.map(func(p): return [p[0], int(_index.get(p[1], 0)), _key(p), db])
 	if bed >= 0:
 		list.append(["bed", bed, "bed", 0.0])
-	AudioServer.lock()
 	for e in list:
-		var off := (_now() - at) / 1e6 + AudioServer.get_time_to_next_mix() + pre
-		if off > float(cfg.slot) - 0.5:
-			continue
-		var pl := _start(e[0], float(cfg.slot) * e[1] + maxf(off, 0.0), e[3], late)
+		_queue.append({"voice": e[0], "slot": e[1], "key": e[2], "db": e[3], "at": at, "turn": turn, "late": late})
+	if late:
+		_enter_all()
+
+func _enter_all() -> void:
+	while not _queue.is_empty():
+		_enter()
+
+## Entra la primera voz de la cola, en el punto exacto de su casilla. El candado, que dura lo que
+## una sola voz, impide que el hilo de audio pase de bloque entre que se mira la hora y se lanza.
+func _enter() -> void:
+	if _queue.is_empty():
+		return
+	var e: Dictionary = _queue.pop_front()
+	var pre: float = cfg.preroll
+	AudioServer.lock()
+	var off: float = (_now() - int(e.at)) / 1e6 + AudioServer.get_time_to_next_mix() + pre
+	if off < float(cfg.slot) - 0.5:
+		var pl := _start(e.voice, float(cfg.slot) * e.slot + maxf(off, 0.0), e.db, e.late)
 		if pl != null:
-			_on[pl] = {"key": e[2], "until": at + int((float(cfg.slot) - pre - 0.06) * 1e6), "turn": turn}
+			_on[pl] = {"key": e.key, "until": e.at + int((float(cfg.slot) - pre - 0.06) * 1e6), "turn": e.turn}
 	AudioServer.unlock()
 
 func _start(voice: String, from: float, db: float, soft: bool) -> AudioStreamPlayer:

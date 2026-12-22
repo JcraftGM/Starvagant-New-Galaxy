@@ -538,7 +538,7 @@ func _card(s: Dictionary) -> Control:
 	return p
 
 static func portrait(rid: String) -> Texture2D:
-	return UiTheme.icon("robot" if rid == "riko" else "robot_" + rid)
+	return UiTheme.icon("robot_" + rid)
 
 func _dark(on: bool, secs: float = FADE) -> void:
 	var tw := create_tween()

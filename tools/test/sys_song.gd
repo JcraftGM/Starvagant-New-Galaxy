@@ -174,6 +174,59 @@ func run() -> void:
 	await reload()
 	_take()
 	ok(s.known().size() == Game.echoes.size() and s.book().filter(s.found).is_empty(), "una partida antigua trae sus frases y el cuaderno en blanco")
+	await _ending(all)
+
+## El final: como siempre sin la canción; con ella, la escena sigue la mezcla, el mensaje lleva la
+## canción entera y cuatro pulsaciones bastan para salir. La música de fondo vuelve siempre.
+func _ending(all: Array) -> void:
+	var main: Node = get_parent()
+	var score := AudioServer.get_bus_index("Score")
+	Events.request_travel.emit("__ending__")
+	await seconds(1.0)
+	ok(main.current._song == null and Sfx._music_name == "finale", "sin la canción, el final de siempre")
+	main.current._finish()
+	await seconds(0.5)
+	Game.systems["song"] = {"final": all.duplicate(true)}
+	Game.systems["song"] = JSON.parse_string(JSON.stringify(Game.systems["song"]))
+	Events.request_travel.emit("__ending__")
+	await seconds(2.0)
+	var c: Node = main.current
+	var e: SongEnding = c._song
+	ok(e != null and e.player.playing and AudioServer.get_bus_volume_db(score) < -60.0, "la mezcla suena y la música de fondo calla")
+	near(e.until(1), e.player.spin + SongPlayer.LEAD - 2.0, "la escena va con la música", 0.2)
+	await until(func(): return e.until(2) <= 0.0, 20.0)
+	await seconds(0.3)
+	ok(e._plan[2].parts.size() == 6 and e._faces.values().filter(func(f): return f.modulate.a > 0.0).size() == 6, "entran de dos en dos")
+	ok(c.space.subtitle.text == tr("cin_end_2"), "se enciende el transmisor")
+	await until(func(): return e.until(4) <= 0.0, 30.0)
+	ok(c.space.subtitle.text == tr("end_song"), "y con él, una canción")
+	await until(func(): return e._whole[0].playing, 12.0)
+	await seconds(1.0)
+	ok(e._from == 0.0 and e._t < 1.5 and c.space.subtitle.text == "", "la canción entera empieza con el mensaje")
+	await until(func(): return e.left(SongEnding.CREW_BAR) <= 0.0, 40.0)
+	await seconds(1.0)
+	ok(e._from == 0.0, "la banda entra sin cortar la canción")
+	c._skip = true
+	await seconds(1.0)
+	near(e._from, SongEnding.LAST_BAR * SongEnding.BAR, "saltar lleva la canción a la despedida")
+	await until(func(): return main.current != c, e.rest() + 3.0)
+	ok(Game.has_flag("game_completed") and main.current != c, "acaba y vuelve al menú")
+	await seconds(2.5)
+	near(AudioServer.get_bus_volume_db(score), 0.0, "la música de fondo vuelve", 0.1)
+	# saltándolo todo, y saliendo de golpe
+	Events.request_travel.emit("__ending__")
+	await seconds(0.5)
+	c = main.current
+	for i in 4:
+		c._skip = true
+		await seconds(0.3)
+	await frames(2)
+	ok(main.current != c, "cuatro pulsaciones y fuera")
+	Events.request_travel.emit("__ending__")
+	await seconds(0.3)
+	main.current._finish()
+	await seconds(2.6)
+	ok(AudioServer.get_bus_volume_db(score) > -0.2 and Sfx._music_name == "menu" and (Sfx.music_a.playing or Sfx.music_b.playing), "salir de golpe no deja el menú en silencio")
 
 func _take() -> void:
 	s = w.systems.get_system("song")

@@ -766,6 +766,8 @@ func _tick_hazards(delta: float) -> void:
 	cr.global_position = p
 
 func _tick_audio() -> void:
+	if Game.world != self:
+		return               # ya se está cerrando: que no pise la música de la cinemática
 	var m: String
 	if planet_id == "fronda":
 		m = "fronda_" + Clock.phase

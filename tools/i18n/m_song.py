@@ -125,7 +125,6 @@ S6 = {
     "say_song_eight": ("Las ocho voces. A la vez. Los ecos cantaban trozos de esto… Guardo la canción entera: Saily tiene que oírla.", "All eight voices. At once. The echoes were singing pieces of this… I'm keeping the whole song: Saily has to hear it.", "八个声音，同时响起。那些回响唱的就是它的片段……我会保存整首歌：Saily 必须听到。",
                        "As oito vozes. Ao mesmo tempo. Os ecos cantavam pedaços disto… Guardei a canção inteira: Saily precisa ouvir.", "여덟 목소리가 한꺼번에. 메아리들은 이 노래의 조각을 부르고 있었던 거야… 전부 저장해 둘게. Saily가 꼭 들어야 해.", "八つの声が、いっしょに。エコーたちはこの歌のかけらを歌っていたんだ……全部残しておくね。Sailyに聴かせなきゃ。"),
     "end_song": ("Y con él, una canción.", "And with it, a song.", "随之而去的，还有一首歌。", "E com ela, uma canção.", "그리고 함께, 노래 하나.", "そして、ひとつの歌も。"),
-    "end_song_by": ("Tocada por {names}", "Played by {names}", "演奏：{names}", "Tocada por {names}", "연주: {names}", "演奏：{names}"),
     # --- lección
     "ls_song_title": ("Una canción junto a la baliza", "A song by the beacon", "信标旁的歌", "Uma canção junto à baliza", "비컨 곁의 노래", "ビーコンのそばで歌を"),
     "ls_song_text": ("La noche está en calma. Cada eco guarda una melodía: mezcla cuatro en la piedra que brilla junto a la baliza. Lo que toques puede dejar un regalo para mañana, y nada suena mal.",

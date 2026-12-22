@@ -113,7 +113,39 @@ func run() -> void:
 		w.hud.open_station(w.colony.find_one("beacon"))
 		await seconds(0.6)
 		await shot("beacon")
+	if only.any(func(k): return k.begins_with("end")):
+		await ending()
 	OS.kill(OS.get_process_id())
+
+## El final con la canción: la escena del nodo, el mensaje, la banda, los ecos y los créditos.
+func ending() -> void:
+	s.state["final"] = _mix(["fronda_1", "ceniza_4", "nacar_2", "umbra_6"], [["brisa", "musgo"], ["kobalt", "orbita"], ["chatarra", "lira"], ["pixel", "vigia"]])
+	Events.request_travel.emit("__ending__")
+	await seconds(3.0)
+	var cine: Node = get_parent().current
+	var e: SongEnding = cine._song
+	if want("end1"):
+		await shot("end1_a")
+	await until(func(): return e.until(4) <= 0.0, 60.0)
+	await seconds(3.0)
+	if want("end1"):
+		await shot("end1_b")
+	cine._skip = true
+	await seconds(3.0)
+	if want("end2"):
+		await shot("end2_mensaje")
+	cine._skip = true
+	await seconds(12.0)
+	if want("end3"):
+		await shot("end3_banda")
+	await until(func(): return e.left(SongEnding.ECHO_BAR) <= 0.0, 60.0)
+	await seconds(4.0)
+	if want("end4"):
+		await shot("end4_ecos")
+	cine._skip = true
+	await seconds(2.0)
+	if want("end5"):
+		await shot("end5_creditos")
 
 func want(k: String) -> bool:
 	return only.is_empty() or k in only

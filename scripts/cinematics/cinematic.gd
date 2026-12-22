@@ -10,6 +10,7 @@ var space: Node3D
 var _skip := false
 var _done := false
 var _debris: Array = []
+var _song: SongEnding          # el final con la canción de las ocho voces, si se ha tocado
 
 func _ready() -> void:
 	space = preload("res://scripts/cinematics/space_scene.gd").new()
@@ -181,8 +182,12 @@ func _travel() -> void:
 	_finish()
 
 # ------------------------------------------------------------------ final
+const VOCAL := "res://assets/audio/music/credits_vocal.ogg"     # «Coordenadas», cuando exista
+
 func _ending() -> void:
-	Sfx.music("finale")
+	_song = SongEnding.make(self)
+	if _song == null:
+		Sfx.music("finale")
 	var cam: Camera3D = space.camera
 	var umbra: MeshInstance3D = space.planets["umbra"]
 	space.ship.visible = false
@@ -210,7 +215,7 @@ func _ending() -> void:
 	var tw0 := create_tween()
 	tw0.tween_property(space.flash, "color:a", 0.0, 2.0)
 	_say("cin_end_1")
-	if not await _wait(5.0):
+	if not await _wait(_song.until(1) if _song else 5.0):
 		_end_text()
 		return
 	_say("cin_end_2")
@@ -228,12 +233,21 @@ func _ending() -> void:
 	bm.emission = Color("ff9af0")
 	bm.emission_energy_multiplier = 6.0
 	beam.material_override = bm
-	beam.position = node.position + Vector3(-400, 10, -60)
-	beam.rotation_degrees = Vector3(0, 10, 90)
+	# Sale del anillo del nodo y pasa por delante de UMBRA.
+	var from := node.position + Vector3(0, 10, 0)
+	var way := Vector3(-150, 34, 24)
+	beam.position = from + way.normalized() * cm.height * 0.5
+	beam.quaternion = Quaternion(Vector3.UP, way.normalized())
 	space.add_child(beam)
 	var tw := create_tween()
-	tw.tween_property(cam, "position", node.position + Vector3(-30, 20, 80), 10.0)
-	for i in 200:
+	tw.tween_property(cam, "position", node.position + Vector3(-30, 20, 80), _song.until(5) if _song else 10.0)
+	if _song:
+		_song.ray = [from, from + way * 0.8]
+	var i := 0
+	while (_song.until(5) > 0.0) if _song else (i < 200):
+		i += 1
+		if _song and _song.until(3) == 0.0:
+			_say("end_song")
 		cam.look_at(node.position + Vector3(0, 8, 0))
 		if not await _wait(0.05):
 			_end_text()
@@ -259,8 +273,21 @@ func _end_text() -> void:
 	space.canvas.add_child(l)
 	l.modulate.a = 0.0
 	create_tween().tween_property(l, "modulate:a", 1.0, 2.0)
-	await _wait(14.0)
+	if _song:
+		_song.whole()
+	await _wait(_song.left(SongEnding.CREW_BAR) if _song else 14.0)
 	_skip = false
+	if _song:
+		create_tween().tween_property(l, "modulate:a", 0.0, 0.5)
+		await _song.encore()
+		create_tween().tween_property(l, "modulate:a", 1.0, 0.8)
 	l.text = tr("credits")
-	await _wait(16.0)
+	var secs := maxf(16.0, _song.rest() if _song else 0.0)
+	if ResourceLoader.exists(VOCAL):
+		if _song:
+			_song.bow_out(2.5)
+			Sfx.hush(false, 0.5)
+		Sfx.music("credits_vocal")
+		secs = maxf(16.0, load(VOCAL).get_length())
+	await _wait(secs)
 	_finish()
