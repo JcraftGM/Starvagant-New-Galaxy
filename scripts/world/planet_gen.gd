@@ -3,6 +3,8 @@ extends RefCounted
 ## Generador procedural de un planeta: alturas, biomas y color del suelo.
 ## Es determinista (semilla) y se puede llamar desde hilos: solo lee.
 
+const WALK := 4.0                 # casilla de walkable()
+
 var cfg: Dictionary
 var seed_value: int
 var size: float
@@ -179,6 +181,34 @@ func ground_at(x: float, z: float, h: float) -> Dictionary:
 	return {"color": col, "weights": Color(w[0], w[1], w[2], w[3]), "grass": GrassField.density_of(bc)}
 
 ## Busca una posición que cumpla una regla (para piezas de la nave y especiales).
+## Tierra a la que se llega andando desde el aterrizaje sin cruzar líquido, en casillas de WALK
+## metros: Vector2i -> true. Vacío si el líquido es hielo, que se pisa.
+func walkable() -> Dictionary:
+	var out := {}
+	if liquid == "ice":
+		return out
+	var n := int(size / WALK)
+	var start := Vector2i(((landing + Vector2(half, half)) / WALK).floor())
+	var seen := {start: true}
+	var queue: Array[Vector2i] = [start]
+	var i := 0
+	while i < queue.size():
+		var c := queue[i]
+		i += 1
+		out[c] = true
+		for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var q := c + d
+			if q.x < 0 or q.y < 0 or q.x >= n or q.y >= n or seen.has(q):
+				continue
+			seen[q] = true
+			var p := walk_pos(q)
+			if height(p.x, p.y) >= water - 0.2:
+				queue.append(q)
+	return out
+
+func walk_pos(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * WALK - Vector2(half, half)
+
 func find_spot(rng: RandomNumberGenerator, min_d: float, max_d: float, want_biome: String = "", near_water: bool = false, tries: int = 400) -> Vector2:
 	var best := Vector2.ZERO
 	var best_score := -INF

@@ -241,12 +241,34 @@ func _compute_features() -> void:
 			var model: String = {"robot_core": "robot_core", "echo": "echo_stone", "node_shard": "node_monolith"}.get(sk, sk)
 			var kind: String = {"robot_core": "core", "echo": "echo", "node_shard": "shard"}.get(sk, sk)
 			features.append({"id": "%s_%s_%d" % [planet_id, sk, i], "kind": kind, "model": model, "pos": pos, "clear": 3.5, "index": i})
+	_bring_ashore(taken)
 	# Los sitios de las mecánicas van después y con su propio azar: así no mueven lo anterior,
 	# que las partidas guardadas ya conocen.
 	sites = systems.sites(taken)
 	for e in sites:
 		if e.get("flat", false):
 			gen.flatten(e.pos, e.r)
+
+## Lo que haya caído en un islote sin paso a pie se lleva a la tierra más cercana.
+func _bring_ashore(taken: Array) -> void:
+	var land := gen.walkable()
+	if land.is_empty():
+		return
+	for i in features.size():
+		var f: Dictionary = features[i]
+		var c := Vector2i(((f.pos + Vector2(gen.half, gen.half)) / PlanetGen.WALK).floor())
+		if range(-1, 2).any(func(x): return range(-1, 2).any(func(y): return land.has(c + Vector2i(x, y)))):
+			continue
+		var best: Vector2 = f.pos
+		var best_d := INF
+		for q in land:
+			var p := gen.walk_pos(q)
+			var d := p.distance_to(f.pos)
+			if d < best_d and gen.height(p.x, p.y) >= gen.water + 0.4 and taken.all(func(o): return p.distance_to(o) > 24.0):
+				best = p
+				best_d = d
+		taken[i + 1] = best            # taken[0] es el aterrizaje
+		f.pos = _flattest(best) if f.kind == "part" else best
 
 func _spot(rng: RandomNumberGenerator, mn: float, mx: float, biome: String, water: bool, taken: Array, sep: float) -> Vector2:
 	for attempt in 12:
