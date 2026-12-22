@@ -240,8 +240,8 @@ func _build_post() -> void:
 		l.omni_range = 9.0
 		l.light_energy = 1.3
 		post_node.add_child(l)
-	world.systems.solids = world.systems.solids.filter(func(s): return Vector2(s.x, s.y).distance_to(Vector2(p[0], p[1])) > 1.0)
-	world.systems.solids.append(Vector3(p[0], p[1], POST_SOLID))
+	world.solids = world.solids.filter(func(s): return Vector2(s.x, s.y).distance_to(Vector2(p[0], p[1])) > 1.0)
+	world.solids.append(Vector3(p[0], p[1], POST_SOLID))
 
 func is_open() -> bool:
 	return here.get("post", false)

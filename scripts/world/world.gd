@@ -19,6 +19,8 @@ var sites: Array = []                    # sitios que piden las mecánicas: {id,
 ## resolve_collision, nearest_thing) y la colonia sigue funcionando en su sitio.
 var interior: Node = null
 const INSIDE_X := 2000.0
+## Obstáculos que ponen las mecánicas en el terreno: Vector3(x, z, radio).
+var solids: Array[Vector3] = []
 var chunks := {}                         # Vector2i -> Chunk
 var pending := {}                        # Vector2i -> true (en cola o construyéndose)
 var ready_queue: Array = []
@@ -460,7 +462,7 @@ func resolve_collision(pos: Vector3, radius: float) -> Vector3:
 				p = _push(p, col, radius)
 	for col in colony.colliders:
 		p = _push(p, col, radius)
-	for col in systems.solids:
+	for col in solids:
 		p = _push(p, col, radius)
 	# Límites del mundo
 	var lim := gen.half - 12.0

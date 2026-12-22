@@ -7,8 +7,6 @@ const ORDER := ["sky", "light", "search", "crew", "economy", "routes", "song", "
 
 var world: Node
 var list: Array[GameSystem] = []
-## Bultos de las mecánicas con los que se choca (un puesto, una puerta…): Vector3(x, z, radio).
-var solids: Array[Vector3] = []
 var _by_id := {}
 var _by_key := {}              # multiplicador o suma -> mecánicas que lo cambian
 var _started := false
