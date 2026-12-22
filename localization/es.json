@@ -1112,6 +1112,8 @@
  "toast_needs_vent": "Tiene que estar junto a una fumarola",
  "toast_no_energy": "Batería agotada: busca luz o un cargador",
  "toast_no_items": "Faltan materiales",
+ "toast_no_pulse": "Aquí dentro el pulso no suena",
+ "toast_not_inside": "Eso no funciona aquí dentro",
  "toast_overlap": "Hay algo en medio",
  "toast_part_found": "¡Pieza recuperada!",
  "toast_pin_done": "Meta conseguida: {x}",

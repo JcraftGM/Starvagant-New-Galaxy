@@ -1225,5 +1225,7 @@
  "ls_release_more": "另外：粉光让温室享受 {s} 秒粉昼，混合光让一台机器 {s} 秒内双倍运转；面对奇斯帕，不同的光能减慢、引诱或收服它们。",
  "ls_nightlight_title": "夜之光",
  "ls_nightlight_text": "夜里，光在奇斯帕身上。靠近一只，把它的光装进小瓶：白天能唤醒柳树和蘑菇，能让你躲开其他奇斯帕，或充入 {n} 点能量。",
- "ls_nightlight_do": "收集一只奇斯帕的光"
+ "ls_nightlight_do": "收集一只奇斯帕的光",
+ "toast_not_inside": "在这里面无法使用",
+ "toast_no_pulse": "在这里面无法使用脉冲"
 }
